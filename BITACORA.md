@@ -4,6 +4,23 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 6 dic 2026 (tarde) — Línea de tiempo y sonido de cada nota
+**Pedido de Jorge:** una línea de tiempo para saber qué nota tocar y poder oír cómo suena cada nota. Aprobó la maqueta (incluida la velocidad para practicar, que propuse yo).
+
+**Cambios:**
+- Cada golpe guarda su segundo exacto (línea `@` debajo de cada renglón del .txt). Los archivos viejos sin `@` se leen igual y el tiempo se estima por los guiones.
+- `TabView`: dibuja el renglón con la raya roja que avanza entre golpes, la nota actual en amarillo y las ya tocadas en verde claro. Tocar un número hace sonar esa nota (o el golpe entero si se toca fuera de los números).
+- `Sonido`: 45 grabaciones reales de guitarra de acero (FreePats, GPL 3 con excepción para sonidos; licencia en assets/notas). «Solo las notas» arma la tablatura con esas grabaciones; cuando una cuerda vuelve a sonar se apaga la nota anterior de esa cuerda.
+- Velocidad 50–100 %: la guitarra con PlaybackParams (no cambia el tono); las notas se separan más.
+
+**Pruebas en la computadora:** guardar y volver a leer da las mismas columnas, trastes y tiempos (38 golpes). La mezcla de «Solo las notas», pasada otra vez por Basic Pitch, se oye en su tiempo: 42 de 56 a velocidad normal y 43 de 56 a la mitad (el límite es el detector, no la mezcla).
+
+**Checklist:** 1) MEJORAS.md ✔ 2) maqueta aprobada ✔ 3) Tablatura.kt probado ✔ 4) mezcla probada ✔ 5) pantalla ✔ 6) subir y compilar 7) que Jorge pruebe
+
+**Respaldo:** el .txt de Descargas ahora también guarda los tiempos.
+
+---
+
 ## 6 dic 2026 — v1
 **Pedido de Jorge:** una app aparte (repo tablaturas_jat) que cree tablaturas a partir de la pista de guitarra.
 

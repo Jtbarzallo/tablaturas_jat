@@ -192,8 +192,11 @@ object Tablatura {
      * Tablatura en texto, en renglones de [ancho] caracteres (para que se lea en el celular sin achicar letra).
      * Cada renglón empieza con el minuto:segundo. La separación entre golpes sigue el tiempo (más guiones = más espera).
      */
-    /** Un renglón de la tablatura: desde qué segundo empieza y su dibujo (6 líneas). */
-    data class Bloque(val segundo: Double, val dibujo: String)
+    /** Un golpe dentro del dibujo: cuándo suena, en qué columna está y qué cuerda/traste se pisa. */
+    data class GolpeVista(val t: Double, val col: Int, val cuerdas: Map<Int, Int>)
+
+    /** Un renglón de la tablatura: desde qué segundo empieza, su dibujo (6 líneas) y sus golpes con tiempo. */
+    data class Bloque(val segundo: Double, val dibujo: String, val golpes: List<GolpeVista>)
 
     /**
      * Tablatura en renglones de [ancho] caracteres (para que se lea en el celular sin achicar letra).
@@ -204,6 +207,7 @@ object Tablatura {
         var i = 0
         while (i < gs.size) {
             val lineas = Array(6) { StringBuilder() }
+            val vistas = ArrayList<GolpeVista>()
             val desde = gs[i].ini / FPS
             while (i < gs.size) {
                 val p = ps[i]
@@ -211,6 +215,7 @@ object Tablatura {
                 val espera = if (i + 1 < gs.size) (gs[i + 1].ini - gs[i].ini) / FPS else 0.25
                 val guiones = (espera / 0.15).toInt().coerceIn(1, 4)
                 if (lineas[0].isNotEmpty() && lineas[0].length + w + guiones > ancho - 2) break
+                vistas.add(GolpeVista(gs[i].ini / FPS, lineas[0].length + 2, p.cuerdas))
                 for (c in 0 until 6) {
                     val t = p.cuerdas[c]?.toString() ?: ""
                     lineas[c].append(t.padEnd(w, '-')).append("-".repeat(guiones))
@@ -219,7 +224,7 @@ object Tablatura {
             }
             val sb = StringBuilder()
             for (c in 5 downTo 0) { sb.append(NOMBRES[c]).append('|').append(lineas[c]); if (c > 0) sb.append('\n') }
-            out.add(Bloque(desde, sb.toString()))
+            out.add(Bloque(desde, sb.toString(), vistas))
         }
         return out
     }
@@ -231,8 +236,13 @@ object Tablatura {
         val sb = StringBuilder()
         sb.append(titulo).append('\n')
         sb.append("Afinación estándar (E A D G B e) · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
-        sb.append("Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)\n\n")
-        for (b in bs) sb.append(tiempo(b.segundo)).append('\n').append(b.dibujo).append("\n\n")
+        sb.append("Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)\n")
+        sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n\n")
+        for (b in bs) {
+            sb.append(tiempo(b.segundo)).append('\n').append(b.dibujo).append('\n')
+            // tiempos exactos de cada golpe (para la línea de tiempo al volver a abrir)
+            sb.append("@ ").append(b.golpes.joinToString(" ") { String.format(java.util.Locale.US, "%.2f", it.t) }).append("\n\n")
+        }
         sb.append("JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador\n")
         return sb.toString()
     }
@@ -245,14 +255,49 @@ object Tablatura {
         var i = 0
         while (i < l.size) {
             val m = hora.find(l[i].trim())
-            if (m != null && i + 6 < l.size + 1 && (1..6).all { i + it < l.size && l[i + it].length > 2 && l[i + it][1] == '|' }) {
+            if (m != null && (1..6).all { i + it < l.size && l[i + it].length > 2 && l[i + it][1] == '|' }) {
                 val seg = m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
-                out.add(Bloque(seg.toDouble(), (1..6).joinToString("\n") { l[i + it] }))
-                i += 7
+                val renglones = (1..6).map { l[i + it] }
+                val tiempos = l.getOrNull(i + 7)?.takeIf { it.startsWith("@") }
+                    ?.substring(1)?.trim()?.split(' ')?.mapNotNull { it.toDoubleOrNull() }
+                out.add(Bloque(seg.toDouble(), renglones.joinToString("\n"), golpesDe(renglones, seg.toDouble(), tiempos)))
+                i += if (tiempos != null) 8 else 7
             } else i++
         }
         return out
     }
+
+    /** Encuentra en el dibujo dónde está cada golpe y qué traste tiene cada cuerda. */
+    fun golpesDe(renglones: List<String>, desde: Double, tiempos: List<Double>?): List<GolpeVista> {
+        // renglones[0] = 1ª cuerda (e) … renglones[5] = 6ª (E); en el mapa, cuerda 0 = 6ª
+        val largo = renglones.maxOf { it.length }
+        fun car(r: Int, j: Int) = if (j < renglones[r].length) renglones[r][j] else '-'
+        val out = ArrayList<GolpeVista>()
+        var j = 2
+        var t = desde
+        var ultimaCol = -1
+        while (j < largo) {
+            val empieza = (0 until 6).any { car(it, j).isDigit() && !car(it, j - 1).isDigit() }
+            if (empieza) {
+                val cuerdas = HashMap<Int, Int>()
+                var fin = j
+                for (r in 0 until 6) if (car(r, j).isDigit()) {
+                    var k = j; while (k < largo && car(r, k).isDigit()) k++
+                    cuerdas[5 - r] = renglones[r].substring(j, k).toInt(); fin = maxOf(fin, k)
+                }
+                // sin tiempos guardados (archivos viejos): se estima por los guiones (0,15 s cada uno)
+                if (ultimaCol >= 0) t += (j - ultimaCol - 1).coerceAtLeast(1) * 0.15 * 0.6
+                val tt = tiempos?.getOrNull(out.size) ?: t
+                out.add(GolpeVista(tt, j, cuerdas))
+                ultimaCol = j; j = fin
+            } else j++
+        }
+        return out
+    }
+
+    /** Nombre de la cuerda para mostrar: 0 → "6ª (Mi grave)" … 5 → "1ª (Mi agudo)". */
+    fun nombreCuerda(c: Int): String = arrayOf("6ª cuerda (Mi grave)", "5ª cuerda (La)", "4ª cuerda (Re)",
+        "3ª cuerda (Sol)", "2ª cuerda (Si)", "1ª cuerda (Mi agudo)")[c]
 
     /** Nombre de una nota para mostrar (ej. 57 → "La3"). */
     fun nombreNota(midi: Int): String {

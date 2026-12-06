@@ -66,7 +66,6 @@ class MainActivity : Activity() {
     @Volatile private var cancelar = false
     @Volatile private var trabajando = false
     private var reproductor: MediaPlayer? = null
-    private var vistasBloques = listOf<Pair<Double, TextView>>()
     private var scroll: ScrollView? = null
     private var enLista = true
 
@@ -78,7 +77,7 @@ class MainActivity : Activity() {
         if (tienePermiso()) mostrarLista() else { mostrarLista(); pedirPermisos() }
     }
 
-    override fun onDestroy() { pararMusica(); cancelar = true; super.onDestroy() }
+    override fun onDestroy() { pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -263,75 +262,171 @@ class MainActivity : Activity() {
         ver(g.titulo, g.uri, bs)
     }
 
-    // ---------------- Pantalla 2: ver la tablatura ----------------
+    // ---------------- Pantalla 2: ver la tablatura (con línea de tiempo) ----------------
+
+    private var tabs = listOf<TabView>()
+    private var audioActual: Uri? = null
+    private var velocidad = 1.0
+    private var bloqueActivo = -1
+    private lateinit var txtAhora: TextView
+    private var btnGuitarra: Button? = null
+    private lateinit var btnNotas: Button
 
     private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>) {
         enLista = false
         pararMusica()
-        lateinit var btnPlay: Button
-        val vistas = ArrayList<Pair<Double, TextView>>()
-        pantalla("Tablaturas JAT") {
-            addView(texto(titulo, 20f, negrita = true))
-            val fila = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
-            fila.addView(boton("← Lista", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { pararMusica(); mostrarLista() } })
-            if (audio != null) {
-                btnPlay = boton("▶ Escuchar la guitarra", VERDE).apply { setOnClickListener { alternarMusica(audio, this) } }
-                fila.addView(btnPlay, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
-            }
-            addView(fila)
-            addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire.", 14f, GRIS).apply { setPadding(0, 0, 0, dp(8)) })
-            for (b in bloques) {
-                addView(texto(Tablatura.tiempo(b.segundo), 15f, AZUL, true).apply { setPadding(dp(4), dp(8), 0, dp(2)) })
-                val tv = TextView(this@MainActivity).apply {
-                    text = b.dibujo; typeface = Typeface.MONOSPACE; textSize = 18f; setTextColor(TEXTO)
-                    setPadding(dp(6), dp(6), dp(6), dp(6))
-                    background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(8).toFloat() }
-                    setHorizontallyScrolling(true)
+        audioActual = audio
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
+        // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
+        raiz.addView(texto(titulo, 20f, negrita = true))
+        val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(4)) }
+        fila.addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { pararMusica(); mostrarLista() } })
+        val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) } }
+        if (audio != null) {
+            btnGuitarra = boton("▶ Guitarra", VERDE).apply { setOnClickListener { alternarGuitarra() } }
+            fila.addView(btnGuitarra, lp())
+        } else btnGuitarra = null
+        btnNotas = boton("🎹 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
+        fila.addView(btnNotas, lp())
+        raiz.addView(fila)
+        // velocidad 50 % – 100 %
+        val filaVel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val txtVel = texto("Velocidad 100 %", 15f, GRIS)
+        filaVel.addView(txtVel)
+        filaVel.addView(android.widget.SeekBar(this).apply {
+            max = 10; progress = ((velocidad - 0.5) / 0.05).toInt()
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: android.widget.SeekBar?, p: Int, deUsuario: Boolean) {
+                    velocidad = 0.5 + p * 0.05; txtVel.text = "Velocidad ${(velocidad * 100).toInt()} %"
                 }
-                addView(tv)
-                vistas.add(b.segundo to tv)
-            }
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) { aplicarVelocidad() }
+            })
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        txtVel.text = "Velocidad ${(velocidad * 100).toInt()} %"
+        raiz.addView(filaVel)
+        txtAhora = texto("Toca un número para oír esa nota.", 17f).apply {
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#FFF4CC")); cornerRadius = dp(8).toFloat() }
         }
-        vistasBloques = vistas
+        raiz.addView(txtAhora, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(4) })
+        // ---- la tablatura, con desplazamiento ----
+        val lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
+        val vs = ArrayList<TabView>()
+        for (b in bloques) {
+            lista.addView(texto(Tablatura.tiempo(b.segundo), 15f, AZUL, true).apply { setPadding(dp(4), dp(8), 0, dp(2)) })
+            val tv = TabView(this, b) { g, cuerda -> tocarNota(g, cuerda) }
+            lista.addView(tv)
+            vs.add(tv)
+        }
+        tabs = vs
+        val sc = ScrollView(this).apply { addView(lista) }
+        scroll = sc
+        raiz.addView(sc, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        raiz.addView(firma())
+        setContentView(raiz)
     }
 
-    private fun alternarMusica(uri: Uri, b: Button) {
+    private fun midiDe(c: Int, tr: Int) = Tablatura.AFINACION[c] + tr
+
+    /** Describe un golpe: "2ª cuerda (Si), traste 3 = Re". */
+    private fun describir(g: Tablatura.GolpeVista, solo: Int? = null): String {
+        val cs = if (solo != null) listOf(solo to g.cuerdas[solo]!!) else g.cuerdas.toList().sortedByDescending { it.first }
+        return cs.joinToString("\n") { (c, tr) ->
+            Tablatura.nombreCuerda(c) + ", " + (if (tr == 0) "al aire" else "traste $tr") + " = " + Tablatura.nombreNota(midiDe(c, tr)).replace(Regex("-?\\d+$"), "")
+        }
+    }
+
+    private fun tocarNota(g: Tablatura.GolpeVista, cuerda: Int?) {
+        val midis = if (cuerda != null) listOf(midiDe(cuerda, g.cuerdas[cuerda]!!)) else g.cuerdas.map { (c, tr) -> midiDe(c, tr) }
+        sonido.tocar(midis)
+        txtAhora.text = "🔊 " + describir(g, cuerda)
+        for (t in tabs) if (t.bloque.golpes.none { it === g }) t.elegido = -1
+    }
+
+    private val sonido by lazy { Sonido(this) }
+
+    // ---- ▶ guitarra (la grabación separada) ----
+    private fun alternarGuitarra() {
+        val uri = audioActual ?: return
+        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎹 Solo las notas" }
         val r = reproductor
-        if (r != null && r.isPlaying) { r.pause(); b.text = "▶ Escuchar la guitarra"; return }
-        if (r != null) { r.start(); b.text = "⏸ Pausa"; seguir(); return }
+        if (r != null && r.isPlaying) { r.pause(); btnGuitarra?.text = "▶ Guitarra"; return }
         try {
-            reproductor = MediaPlayer().apply {
-                setDataSource(this@MainActivity, uri); prepare(); start()
-                setOnCompletionListener { b.text = "▶ Escuchar la guitarra" }
+            val mp = r ?: MediaPlayer().apply {
+                setDataSource(this@MainActivity, uri); prepare()
+                setOnCompletionListener { btnGuitarra?.text = "▶ Guitarra" }
             }
-            b.text = "⏸ Pausa"
+            reproductor = mp
+            try { mp.playbackParams = mp.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}
+            mp.start()
+            btnGuitarra?.text = "⏸ Pausa"
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             seguir()
         } catch (e: Exception) { toast("No se pudo reproducir la guitarra") }
     }
 
-    /** Mientras suena, marca el renglón que se está tocando y lo deja a la vista. */
-    private var marcado = -1
+    // ---- 🎹 solo las notas (la tablatura tocada con muestras reales de guitarra) ----
+    private fun alternarNotas() {
+        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎹 Solo las notas"; return }
+        reproductor?.let { if (it.isPlaying) { it.pause(); btnGuitarra?.text = "▶ Guitarra" } }
+        val golpes = tabs.flatMap { it.bloque.golpes }
+        if (golpes.isEmpty()) return
+        btnNotas.text = "⏹ Parar notas"
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        sonido.tocarTablatura(golpes, velocidad) { main.post { btnNotas.text = "🎹 Solo las notas" } }
+        seguir()
+    }
+
+    private fun aplicarVelocidad() {
+        val r = reproductor
+        if (r != null && r.isPlaying) try { r.playbackParams = r.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}
+        if (sonido.sonando) { sonido.detener(); alternarNotas() }   // se vuelve a armar a la nueva velocidad
+    }
+
+    /** Cada ~40 ms: mueve la línea de tiempo, ilumina la nota y deja a la vista el renglón que suena. */
+    private var siguiendo = false
     private fun seguir() {
-        val r = reproductor ?: return
-        if (!r.isPlaying) return
-        val t = r.currentPosition / 1000.0
-        var k = -1
-        for ((i, p) in vistasBloques.withIndex()) if (p.first <= t + 0.05) k = i
-        if (k != marcado) {
-            vistasBloques.getOrNull(marcado)?.second?.background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(8).toFloat() }
-            vistasBloques.getOrNull(k)?.second?.let { v ->
-                v.background = GradientDrawable().apply { setColor(Color.parseColor("#FFF4CC")); cornerRadius = dp(8).toFloat(); setStroke(dp(2), Color.parseColor("#E0A800")) }
-                scroll?.smoothScrollTo(0, maxOf(0, v.top - dp(60)))
+        if (siguiendo) return
+        siguiendo = true
+        val paso = object : Runnable {
+            override fun run() {
+                val r = reproductor
+                val t = when {
+                    r != null && r.isPlaying -> r.currentPosition / 1000.0
+                    else -> sonido.segundoActual()
+                }
+                if (t == null) {
+                    // en pausa: se deja la raya donde quedó; si ya nada suena, se suelta el bucle
+                    if (!sonido.sonando && (r == null || !r.isPlaying)) { siguiendo = false; return }
+                } else marcar(t)
+                main.postDelayed(this, 40)
             }
-            marcado = k
         }
-        main.postDelayed({ seguir() }, 200)
+        main.post(paso)
+    }
+
+    private fun marcar(t: Double) {
+        var k = -1
+        for ((i, v) in tabs.withIndex()) if (v.bloque.golpes.isNotEmpty() && v.bloque.golpes.first().t <= t + 0.05) k = i
+        if (k != bloqueActivo) {
+            tabs.getOrNull(bloqueActivo)?.tiempo = null
+            bloqueActivo = k
+            tabs.getOrNull(k)?.let { v -> scroll?.smoothScrollTo(0, maxOf(0, v.top - dp(40))) }
+        }
+        val v = tabs.getOrNull(k) ?: return
+        v.tiempo = t
+        val g = v.bloque.golpes.getOrNull(v.golpeEn(t))
+        if (g != null) txtAhora.text = "Ahora: " + describir(g)
     }
 
     private fun pararMusica() {
         try { reproductor?.release() } catch (e: Exception) {}
-        reproductor = null; marcado = -1
+        reproductor = null
+        try { sonido.detener() } catch (e: Exception) {}
+        tabs.forEach { it.tiempo = null }
+        bloqueActivo = -1
     }
 
     // ---------------- Abrir archivos ----------------
