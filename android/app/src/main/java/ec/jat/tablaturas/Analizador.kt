@@ -1,0 +1,152 @@
+package ec.jat.tablaturas
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.Context
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.os.Process
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+
+/**
+ * Lee la guitarra separada, la pasa por Basic Pitch (Spotify, Apache 2.0; el mismo modelo nmp.onnx
+ * del Reproductor JAT) y arma la tablatura. Trabaja en el hilo que lo llame (con prioridad baja).
+ * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
+ */
+class Analizador(private val ctx: Context) {
+
+    companion object {
+        const val SR = 22050
+        private const val N = 43844                 // ~2 s por ventana (lo que pide el modelo)
+        private const val OLAP = 30                 // cuadros encimados entre ventanas
+        private const val OLEN = OLAP * 256
+        private const val PASO = N - OLEN
+        private const val CUADROS = 172             // cuadros que devuelve cada ventana
+    }
+
+    class Resultado(val golpes: List<Tablatura.Golpe>, val posiciones: List<Tablatura.Posicion>, val notas: Int)
+
+    fun analizar(uri: Uri, avance: (Double, String) -> Unit, cancelado: () -> Boolean): Resultado {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        avance(0.0, "Leyendo la guitarra…")
+        val audio = leerMono22050(uri, cancelado)
+        if (audio.size < SR) throw Exception("La guitarra está vacía o es muy corta.")
+        val n0 = audio.size
+        val nT = n0 / 256
+        val suena = FloatArray(nT * 88)
+        val ataque = FloatArray(nT * 88)
+
+        val env = OrtEnvironment.getEnvironment()
+        val modelo = ctx.assets.open("nmp.onnx").use { it.readBytes() }
+        val opciones = OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) }
+        val ses = env.createSession(modelo, opciones)
+        try {
+            val entrada = ses.inputNames.first()
+            // salidas del modelo: ":1" = qué suena, ":2" = ataques (comprobado con el modelo en la computadora)
+            val nombreSuena = ses.outputNames.first { it.endsWith(":1") }
+            val nombreAtaque = ses.outputNames.first { it.endsWith(":2") }
+            val ven = FloatArray(N)
+            val ys = FloatArray(CUADROS * 88); val ya = FloatArray(CUADROS * 88)
+            var escrito = 0
+            var i = 0
+            val total = n0 + OLEN / 2
+            while (i < total && escrito < nT) {
+                if (cancelado()) throw InterruptedException("cancelado")
+                for (j in 0 until N) { val k = i + j - OLEN / 2; ven[j] = if (k in 0 until n0) audio[k] else 0f }
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(ven), longArrayOf(1, N.toLong(), 1)).use { t ->
+                    ses.run(mapOf(entrada to t), setOf(nombreSuena, nombreAtaque)).use { res ->
+                        (res.get(nombreSuena).get() as OnnxTensor).floatBuffer.get(ys)
+                        (res.get(nombreAtaque).get() as OnnxTensor).floatBuffer.get(ya)
+                    }
+                }
+                for (f in OLAP / 2 until CUADROS - OLAP / 2) {
+                    if (escrito >= nT) break
+                    System.arraycopy(ys, f * 88, suena, escrito * 88, 88)
+                    System.arraycopy(ya, f * 88, ataque, escrito * 88, 88)
+                    escrito++
+                }
+                i += PASO
+                avance(0.05 + 0.85 * minOf(1.0, i.toDouble() / total), "Escuchando las notas…")
+            }
+        } finally { ses.close() }
+
+        avance(0.92, "Armando la tablatura…")
+        val notas = Tablatura.notas(suena, ataque, nT)
+        val golpes = Tablatura.golpes(notas)
+        val pos = Tablatura.tablatura(golpes)
+        avance(1.0, "Lista")
+        return Resultado(golpes, pos, notas.size)
+    }
+
+    /** Decodifica el audio a mono y lo pasa a 22 050 muestras por segundo (lo que usa el modelo). */
+    private fun leerMono22050(uri: Uri, cancelado: () -> Boolean): FloatArray {
+        val ex = MediaExtractor()
+        ex.setDataSource(ctx, uri, null)
+        var pista = -1
+        for (i in 0 until ex.trackCount) if (ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) { pista = i; break }
+        if (pista < 0) throw Exception("No encontré el sonido de este archivo.")
+        ex.selectTrack(pista)
+        val fmt = ex.getTrackFormat(pista)
+        val dec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
+        dec.configure(fmt, null, null, 0)
+        dec.start()
+        var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        var flotante = false
+        val info = MediaCodec.BufferInfo()
+        var finEntrada = false
+        var mono = FloatArray(1 shl 20); var n = 0
+        try {
+            while (true) {
+                if (!finEntrada) {
+                    val ii = dec.dequeueInputBuffer(10000)
+                    if (ii >= 0) {
+                        val buf = dec.getInputBuffer(ii)!!
+                        val k = ex.readSampleData(buf, 0)
+                        if (k < 0) { dec.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); finEntrada = true }
+                        else { dec.queueInputBuffer(ii, 0, k, ex.sampleTime, 0); ex.advance() }
+                    }
+                }
+                val oi = dec.dequeueOutputBuffer(info, 10000)
+                if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val f = dec.outputFormat
+                    sr = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                    flotante = f.containsKey(MediaFormat.KEY_PCM_ENCODING) && f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                } else if (oi >= 0) {
+                    val buf = dec.getOutputBuffer(oi)!!.order(ByteOrder.LITTLE_ENDIAN)
+                    buf.position(info.offset); buf.limit(info.offset + info.size)
+                    val cuadros = info.size / (if (flotante) 4 else 2) / ch
+                    if (n + cuadros > mono.size) mono = mono.copyOf(maxOf(mono.size * 2, n + cuadros))
+                    for (i in 0 until cuadros) {
+                        var s = 0f
+                        for (c in 0 until ch) s += if (flotante) buf.getFloat() else buf.getShort() / 32768f
+                        mono[n++] = s / ch
+                    }
+                    dec.releaseOutputBuffer(oi, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                }
+                if (cancelado()) throw InterruptedException("cancelado")
+            }
+        } finally {
+            try { dec.stop() } catch (e: Exception) {}
+            dec.release(); ex.release()
+        }
+        // a 22 050: promedio cerca de cada punto (igual que el Reproductor JAT)
+        val n2 = (n.toLong() * SR / sr).toInt()
+        val out = FloatArray(n2)
+        val paso = sr.toDouble() / SR
+        val r = maxOf(0, (paso / 2).toInt())
+        for (i in 0 until n2) {
+            val c = (i * paso).toInt()
+            var s = 0f; var k = 0
+            for (j in c - r..c + r) if (j in 0 until n) { s += mono[j]; k++ }
+            out[i] = if (k > 0) s / k else 0f
+        }
+        return out
+    }
+}
