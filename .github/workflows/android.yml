@@ -1,3 +1,4 @@
+# (Maven Central a veces responde "demasiadas peticiones": si falla al bajar librerías, se vuelve a lanzar)
 # Compila la APK de Tablaturas JAT en cada cambio y la publica en "Releases"
 name: Compilar Tablaturas JAT
 
