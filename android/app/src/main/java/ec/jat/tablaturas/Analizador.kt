@@ -52,10 +52,9 @@ class Analizador(private val ctx: Context) {
             val nombreAtaque = ses.outputNames.first { it.endsWith(":2") }
             val ven = FloatArray(N)
             val ys = FloatArray(CUADROS * 88); val ya = FloatArray(CUADROS * 88)
-            var escrito = 0
             var i = 0
             val total = n0 + OLEN / 2
-            while (i < total && escrito < nT) {
+            while (i < total) {
                 if (cancelado()) throw InterruptedException("cancelado")
                 for (j in 0 until N) { val k = i + j - OLEN / 2; ven[j] = if (k in 0 until n0) audio[k] else 0f }
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(ven), longArrayOf(1, N.toLong(), 1)).use { t ->
@@ -64,11 +63,13 @@ class Analizador(private val ctx: Context) {
                         (res.get(nombreAtaque).get() as OnnxTensor).floatBuffer.get(ya)
                     }
                 }
+                // cada cuadro va en SU segundo real de la canción. (Antes se ponían seguidos: cada ventana da
+                // 142 cuadros pero solo avanza 141,27 → las notas se corrían ~1 s cada 4 minutos y se perdía el final.)
                 for (f in OLAP / 2 until CUADROS - OLAP / 2) {
-                    if (escrito >= nT) break
-                    System.arraycopy(ys, f * 88, suena, escrito * 88, 88)
-                    System.arraycopy(ya, f * 88, ataque, escrito * 88, 88)
-                    escrito++
+                    val g = Math.round((i - OLEN / 2 + f * 256) / 256.0).toInt()
+                    if (g < 0 || g >= nT) continue
+                    System.arraycopy(ys, f * 88, suena, g * 88, 88)
+                    System.arraycopy(ya, f * 88, ataque, g * 88, 88)
                 }
                 i += PASO
                 avance(0.05 + 0.85 * minOf(1.0, i.toDouble() / total), "Escuchando las notas…")

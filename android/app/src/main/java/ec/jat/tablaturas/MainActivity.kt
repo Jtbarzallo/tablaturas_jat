@@ -149,6 +149,7 @@ class MainActivity : Activity() {
             }
             for (g in gs) {
                 val hecha = archivoInterno(g.clave).exists()
+                val vieja = hecha && !archivoInterno(g.clave).readText().contains(Tablatura.MARCA_VERSION)
                 val caja = LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(10))
                     background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#E3E5E8")) }
@@ -158,7 +159,8 @@ class MainActivity : Activity() {
                     if (hecha) Color.parseColor("#085041") else Color.WHITE).apply {
                     setOnClickListener { if (hecha) verGuardada(g) else crear(g) }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-                if (hecha) caja.addView(boton("↻ Hacerla de nuevo", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { crear(g) } },
+                if (hecha) caja.addView(boton(if (vieja) "⚠ Rehacer: tiene notas corridas" else "↻ Hacerla de nuevo",
+                    if (vieja) Color.parseColor("#B26A00") else Color.parseColor("#EEEFF1"), if (vieja) Color.WHITE else TEXTO).apply { setOnClickListener { crear(g) } },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                 addView(caja, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
             }
@@ -286,9 +288,30 @@ class MainActivity : Activity() {
             btnGuitarra = boton("▶ Guitarra", VERDE).apply { setOnClickListener { alternarGuitarra() } }
             fila.addView(btnGuitarra, lp())
         } else btnGuitarra = null
-        btnNotas = boton("🎹 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
+        btnNotas = boton("🎸 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
         fila.addView(btnNotas, lp())
         raiz.addView(fila)
+        // sonido de las notas: guitarra de acero o de nylon (grabaciones reales)
+        val filaTipo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
+        lateinit var bAcero: Button; lateinit var bNylon: Button
+        fun pintarTipo() {
+            val acero = sonido.guitarra == "acero"
+            bAcero.background = GradientDrawable().apply { setColor(if (acero) VERDE else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+            bAcero.setTextColor(if (acero) Color.WHITE else TEXTO)
+            bNylon.background = GradientDrawable().apply { setColor(if (!acero) VERDE else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+            bNylon.setTextColor(if (!acero) Color.WHITE else TEXTO)
+        }
+        fun elegirTipo(t: String) {
+            sonido.guitarra = t; pintarTipo()
+            if (sonido.sonando) { sonido.detener(); alternarNotas() }
+            sonido.tocar(listOf(52, 55, 59, 64))   // un acorde para oír cómo suena
+        }
+        bAcero = boton("Guitarra de acero", VERDE).apply { setOnClickListener { elegirTipo("acero") } }
+        bNylon = boton("Guitarra de nylon", VERDE).apply { setOnClickListener { elegirTipo("nylon") } }
+        filaTipo.addView(bAcero, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+        filaTipo.addView(bNylon, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        pintarTipo()
+        raiz.addView(filaTipo)
         // velocidad 50 % – 100 %
         val filaVel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val txtVel = texto("Velocidad 100 %", 15f, GRIS)
@@ -350,7 +373,7 @@ class MainActivity : Activity() {
     // ---- ▶ guitarra (la grabación separada) ----
     private fun alternarGuitarra() {
         val uri = audioActual ?: return
-        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎹 Solo las notas" }
+        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas" }
         val r = reproductor
         if (r != null && r.isPlaying) { r.pause(); btnGuitarra?.text = "▶ Guitarra"; return }
         try {
@@ -367,15 +390,15 @@ class MainActivity : Activity() {
         } catch (e: Exception) { toast("No se pudo reproducir la guitarra") }
     }
 
-    // ---- 🎹 solo las notas (la tablatura tocada con muestras reales de guitarra) ----
+    // ---- 🎸 solo las notas (la tablatura tocada con muestras reales de guitarra) ----
     private fun alternarNotas() {
-        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎹 Solo las notas"; return }
+        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas"; return }
         reproductor?.let { if (it.isPlaying) { it.pause(); btnGuitarra?.text = "▶ Guitarra" } }
         val golpes = tabs.flatMap { it.bloque.golpes }
         if (golpes.isEmpty()) return
         btnNotas.text = "⏹ Parar notas"
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        sonido.tocarTablatura(golpes, velocidad) { main.post { btnNotas.text = "🎹 Solo las notas" } }
+        sonido.tocarTablatura(golpes, velocidad) { main.post { btnNotas.text = "🎸 Solo las notas" } }
         seguir()
     }
 

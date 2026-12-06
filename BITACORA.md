@@ -4,6 +4,21 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 6 dic 2026 (tarde 2) — Notas corridas en el tiempo + guitarra de acero o nylon
+**Reporte de Jorge:** la línea de tiempo termina pero la música sigue: faltan notas, se saltan. Y el sonido de las notas debe ser de guitarra de acero o de nylon.
+
+**Causa (confirmada):** el modelo escucha en ventanas de ~2 s; cada una devuelve 142 cuadros pero avanza solo 141,27. Se ponían seguidos, así que las notas quedaban cada vez más adelantadas (≈0,3 s al minuto, ≈1 s a los 4 min) y el final de la canción se cortaba. La referencia de Python lo corregía con `tiempos()`; la app no.
+
+**Arreglo:** cada cuadro se escribe en su segundo real (`g = (inicio de la ventana + f·256) / 256`). Prueba con 4 min y 702 notas conocidas (pruebas/largo.py): antes, 1er minuto 38/172 y último 5/169 en su lugar; ahora 125/172 y 124/169. Las tablaturas hechas antes no traen la marca «Cálculo v2» y la lista muestra «⚠ Rehacer: tiene notas corridas».
+
+**Sonido:** ya eran grabaciones reales de guitarra de acero (el botón tenía 🎹 y parecía piano). Ahora se elige Guitarra de acero / Guitarra de nylon (FreePats; nylon CC0; 6 notas que faltaban en nylon se sacan de la vecina subida un semitono). Al elegir suena un acorde de muestra. Se recuerda la elección.
+
+**Checklist:** 1) MEJORAS.md ✔ 2) causa encontrada y probada en Python ✔ 3) arreglo en Analizador.kt ✔ 4) Tablatura.kt probado ✔ 5) acero/nylon ✔ 6) subir y compilar 7) Jorge rehace sus tablaturas y prueba
+
+**Respaldo:** sin cambios (el .txt en Descargas; la elección de guitarra es solo un ajuste).
+
+---
+
 ## 6 dic 2026 (tarde) — Línea de tiempo y sonido de cada nota
 **Pedido de Jorge:** una línea de tiempo para saber qué nota tocar y poder oír cómo suena cada nota. Aprobó la maqueta (incluida la velocidad para practicar, que propuse yo).
 

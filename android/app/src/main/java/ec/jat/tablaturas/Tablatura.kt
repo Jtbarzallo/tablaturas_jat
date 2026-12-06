@@ -26,6 +26,8 @@ object Tablatura {
     val AFINACION = intArrayOf(40, 45, 50, 55, 59, 64)
     val NOMBRES = arrayOf("E", "A", "D", "G", "B", "e")
     const val TRASTE_MAX = 19
+    /** Las tablaturas sin esta marca se hicieron con el error de tiempo (notas corridas): conviene rehacerlas. */
+    const val MARCA_VERSION = "Cálculo v2 (tiempos corregidos)"
 
     data class Nota(var ini: Int, var fin: Int, val midi: Int, val fuerza: Float, val ataque: Float)
     /** Un golpe de la guitarra: una o varias notas que empiezan juntas. */
@@ -237,7 +239,8 @@ object Tablatura {
         sb.append(titulo).append('\n')
         sb.append("Afinación estándar (E A D G B e) · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
         sb.append("Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)\n")
-        sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n\n")
+        sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n")
+        sb.append(MARCA_VERSION).append("\n\n")
         for (b in bs) {
             sb.append(tiempo(b.segundo)).append('\n').append(b.dibujo).append('\n')
             // tiempos exactos de cada golpe (para la línea de tiempo al volver a abrir)

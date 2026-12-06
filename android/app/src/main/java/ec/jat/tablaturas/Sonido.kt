@@ -8,8 +8,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Cómo suena cada nota: grabaciones reales de guitarra de acero, nota por nota (FreePats, GPL 3 con
- * excepción para sonidos; ver assets/notas/readme.txt). Mi grave (40) hasta el traste 20 de la 1ª (84).
+ * Cómo suena cada nota: grabaciones reales de guitarra, nota por nota (FreePats):
+ *   acero → assets/acero (GPL 3 con excepción para sonidos; ver readme.txt), Mi grave (40) a 84
+ *   nylon → assets/nylon (CC0, dominio público), 38 a 84 (6 notas que faltaban salen de la vecina, subida un semitono)
  * - tocar(midi): suena una nota (al tocar un número de la tablatura).
  * - tocarTablatura(): toca la tablatura sola, a la velocidad elegida, y dice en qué segundo va.
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
@@ -46,16 +47,22 @@ class Sonido(private val ctx: Context) {
         }
     }
 
-    private val cache = HashMap<Int, ShortArray>()
+    private val cache = HashMap<String, ShortArray>()
+
+    /** "acero" o "nylon" (se recuerda entre usos). */
+    var guitarra: String
+        get() = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getString("guitarra", "acero") ?: "acero"
+        set(v) { ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().putString("guitarra", v).apply() }
 
     /** La grabación de una nota (MIDI 40–84); las de fuera se suben o bajan de octava. */
     fun muestra(midi: Int): ShortArray? {
         var m = midi
         while (m < 40) m += 12
         while (m > 84) m -= 12
-        return cache.getOrPut(m) {
+        val tipo = guitarra
+        return cache.getOrPut("$tipo/$m") {
             try {
-                val b = ctx.assets.open("notas/$m.pcm").use { it.readBytes() }
+                val b = ctx.assets.open("$tipo/$m.pcm").use { it.readBytes() }
                 val sb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                 ShortArray(sb.remaining()).also { sb.get(it) }
             } catch (e: Exception) { return null }
