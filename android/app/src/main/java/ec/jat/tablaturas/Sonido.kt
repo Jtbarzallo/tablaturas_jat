@@ -24,11 +24,18 @@ class Sonido(private val ctx: Context) {
          * Arma el sonido de toda la tablatura. [velocidad] 1.0 = normal, 0.5 = a la mitad (el tono no cambia:
          * solo se separan más las notas). Cuando una cuerda vuelve a sonar, la nota anterior de esa cuerda se apaga.
          */
-        fun mezclar(golpes: List<Tablatura.GolpeVista>, velocidad: Double, muestra: (Int) -> ShortArray?): ShortArray {
+        fun mezclar(golpes: List<Tablatura.GolpeVista>, velocidad: Double, cuenta: Int = 0, pulso: Double = 0.6,
+                    muestra: (Int) -> ShortArray?): ShortArray {
             if (golpes.isEmpty()) return ShortArray(0)
-            val t0 = golpes.first().t
+            // con cuenta de entrada (1-2-3-4) la mezcla empieza [cuenta] pulsos antes del primer golpe
+            val t0 = golpes.first().t - cuenta * pulso
             val total = ((golpes.last().t - t0) / velocidad * SR).toInt() + SR * 3
             val mezcla = FloatArray(total)
+            for (k in 0 until cuenta) {
+                val ini = ((k * pulso) / velocidad * SR).toInt()
+                val c = clic(k == 0)
+                for (i in c.indices) if (ini + i < total) mezcla[ini + i] += c[i]
+            }
             // cuándo vuelve a sonar cada cuerda (para apagar la anterior)
             data class N(val ini: Int, val cuerda: Int, val midi: Int)
             val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), c, Tablatura.AFINACION[c] + tr) } }
@@ -44,6 +51,13 @@ class Sonido(private val ctx: Context) {
                 }
             }
             return ShortArray(total) { (mezcla[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
+        }
+
+        /** Un "tic" de metrónomo (el primero más agudo). */
+        fun clic(fuerte: Boolean): FloatArray {
+            val n = (SR * 0.05).toInt()
+            val f = if (fuerte) 1760.0 else 1175.0
+            return FloatArray(n) { i -> (Math.sin(2 * Math.PI * f * i / SR) * Math.exp(-i / (SR * 0.012)) * 0.6).toFloat() }
         }
     }
 
@@ -98,35 +112,47 @@ class Sonido(private val ctx: Context) {
     @Volatile private var desde = 0.0
     @Volatile private var vel = 1.0
     @Volatile private var parar = false
+    /** Cada vez que se pide tocar sube en uno: un hilo viejo que todavía arma su mezcla ya no suena. */
+    @Volatile private var turno = 0
 
-    val sonando: Boolean get() = todo?.playState == AudioTrack.PLAYSTATE_PLAYING
+    /** Mientras se arma la mezcla todavía no suena, pero ya está "en marcha" (la línea de tiempo no debe soltarse). */
+    @Volatile var preparando = false
+        private set
 
-    /** Toca la tablatura desde el primer golpe; [alTerminar] avisa cuando acaba. */
-    fun tocarTablatura(golpes: List<Tablatura.GolpeVista>, velocidad: Double, alTerminar: () -> Unit) {
+    val sonando: Boolean get() = preparando || todo?.playState == AudioTrack.PLAYSTATE_PLAYING
+
+    /**
+     * Toca la tablatura desde el primer golpe de [golpes]; [alTerminar] avisa cuando acaba.
+     * [cuenta] tics de metrónomo antes de empezar, separados [pulso] segundos (de la canción).
+     */
+    fun tocarTablatura(golpes: List<Tablatura.GolpeVista>, velocidad: Double, cuenta: Int = 0, pulso: Double = 0.6, alTerminar: () -> Unit) {
         detener()
         if (golpes.isEmpty()) return
-        desde = golpes.first().t; vel = velocidad; parar = false
+        desde = golpes.first().t - cuenta * pulso; vel = velocidad; parar = false
+        preparando = true
+        val mio = ++turno
         hilo = Thread {
-            val datos = mezclar(golpes, velocidad) { muestra(it) }
-            if (parar) return@Thread
+            val datos = try { mezclar(golpes, velocidad, cuenta, pulso) { muestra(it) } } catch (e: Throwable) { if (turno == mio) preparando = false; return@Thread }
+            if (parar || turno != mio) { if (turno == mio) preparando = false; return@Thread }
             val min = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
             val t = pista(AudioTrack.MODE_STREAM, maxOf(min, SR))
             todo = t
             t.play()
+            preparando = false
             var i = 0
-            while (i < datos.size && !parar) {
+            while (i < datos.size && !parar && turno == mio) {
                 val n = minOf(4096, datos.size - i)
                 val w = t.write(datos, i, n)
                 if (w <= 0) break
                 i += w
             }
-            if (!parar) {
+            if (!parar && turno == mio) {
                 // esperar a que termine de sonar lo último
                 val fin = datos.size
-                while (!parar && t.playbackHeadPosition < fin - 64) Thread.sleep(50)
+                while (!parar && turno == mio && t.playbackHeadPosition < fin - 64) Thread.sleep(50)
             }
             try { t.stop() } catch (e: Exception) {}
-            if (!parar) alTerminar()
+            if (!parar && turno == mio) alTerminar()
         }.also { it.start() }
     }
 
@@ -137,8 +163,22 @@ class Sonido(private val ctx: Context) {
         return desde + t.playbackHeadPosition.toDouble() / SR * vel
     }
 
+    /** Solo los tics (cuenta de entrada antes de la guitarra grabada). */
+    fun tocarClics(n: Int, separacion: Double) {
+        val largo = (separacion * SR * n).toInt() + SR / 10
+        val datos = ShortArray(largo)
+        for (k in 0 until n) {
+            val ini = (k * separacion * SR).toInt(); val c = clic(k == 0)
+            for (i in c.indices) if (ini + i < largo) datos[ini + i] = (c[i] * 32767).toInt().toShort()
+        }
+        try { nota?.release() } catch (e: Exception) {}
+        val t = pista(AudioTrack.MODE_STATIC, datos.size * 2)
+        t.write(datos, 0, datos.size); t.play(); nota = t
+    }
+
     fun detener() {
         parar = true
+        preparando = false
         try { hilo?.join(300) } catch (e: Exception) {}
         try { todo?.stop() } catch (e: Exception) {}
         try { todo?.release() } catch (e: Exception) {}

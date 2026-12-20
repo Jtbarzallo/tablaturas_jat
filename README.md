@@ -7,6 +7,15 @@ App Android que arma la **tablatura** (cuerda y traste) a partir de la **guitarr
 3. Reparte cada nota en una cuerda y un traste buscando que la mano se mueva lo menos posible y que los acordes se puedan tocar.
 4. Muestra la tablatura en letra grande, con **▶ Escuchar la guitarra**: el renglón que suena se marca en amarillo y la pantalla lo sigue.
 
+## Practicar
+- **▶** en cada renglón: empieza ahí. **🔁**: repite ese pedazo (toca 🔁 en otro renglón para alargarlo); puede subir 5 % la velocidad en cada vuelta.
+- **🥁 1-2-3-4**: cuenta de entrada. **A− / A+**: tamaño de letra. **🎨**: un color por cuerda.
+- Encima de la tablatura va el **nombre del acorde** (Am, C, G7…); al tocarlo suena y dice «La menor».
+
+## Importar de internet
+**📥 Importar tablatura** (o «Compartir → Tablaturas JAT»): Guitar Pro **.gp3 .gp4 .gp5**, **MusicXML** (.musicxml .xml .mxl, p. ej. de MuseScore), **MIDI** y tablatura **copiada en texto**.
+Guitar Pro y MusicXML traen el ritmo exacto; el texto, aproximado. Todavía no: .gpx y .gp (Guitar Pro 6–8).
+
 ## Respaldo
 Cada tablatura se guarda como texto en `Descargas/ReproductorJAT/Tablaturas/Tablatura <clave> - <canción>.txt`.
 Queda aunque se desinstale la app; con **📂 Abrir guardada** se vuelve a ver.

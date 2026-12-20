@@ -2,6 +2,7 @@ package ec.jat.tablaturas
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
         private const val REQ_PERMISO = 1
         private const val REQ_AUDIO = 2
         private const val REQ_TXT = 3
+        private const val REQ_IMPORTAR = 4
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -75,6 +77,32 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         if (tienePermiso()) mostrarLista() else { mostrarLista(); pedirPermisos() }
+        manejarIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        manejarIntent(intent)
+    }
+
+    /** Archivos o texto que llegan con «Compartir → Tablaturas JAT» o «Abrir con». */
+    private fun manejarIntent(i: Intent?) {
+        i ?: return
+        when (i.action) {
+            Intent.ACTION_VIEW -> i.data?.let { importarUri(it) }
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                val u = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                val txt = i.getStringExtra(Intent.EXTRA_TEXT)
+                when {
+                    u != null -> importarUri(u)
+                    txt != null && txt.trim().startsWith("http") && !txt.contains('\n') ->
+                        toast("Llegó solo el enlace. Abre la página, toca «Descargar» (Guitar Pro, MusicXML o MIDI) o copia la tablatura en texto y compártela aquí.")
+                    txt != null -> importarBytes(txt.toByteArray(Charsets.UTF_8), i.getStringExtra(Intent.EXTRA_SUBJECT) ?: "Tablatura copiada")
+                }
+            }
+        }
+        i.action = null
     }
 
     override fun onDestroy() { pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
@@ -138,6 +166,20 @@ class MainActivity : Activity() {
             fila.addView(boton("📂 Abrir guardada", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply { setOnClickListener { elegir(REQ_TXT, "text/plain") } },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(fila)
+            addView(boton("📥 Importar tablatura (Guitar Pro, MusicXML, MIDI, texto)", VERDE).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(texto("También puedes compartir un archivo o una tablatura copiada desde otra app → «Tablaturas JAT».", 14f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
+            val imps = importadas()
+            if (imps.isNotEmpty()) {
+                addView(texto("📥 Importadas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
+                for (f in imps) {
+                    val titulo = try { f.bufferedReader().use { it.readLine() } ?: f.name } catch (e: Exception) { f.name }
+                    addView(boton("🎼 $titulo", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply {
+                        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt)) }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+                }
+            }
             addView(texto("🎸 Guitarras separadas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
             if (!tienePermiso()) { addView(texto("Necesito permiso para ver tu música.", 16f, GRIS)); return@pantalla }
             val gs = guitarras()
@@ -190,10 +232,10 @@ class MainActivity : Activity() {
 
     // ---------------- Crear la tablatura ----------------
 
-    private fun anchoEnLetras(): Int {
-        val p = Paint().apply { typeface = Typeface.MONOSPACE; textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18f, resources.displayMetrics) }
+    private fun anchoEnLetras(tam: Float = 18f): Int {
+        val p = Paint().apply { typeface = Typeface.MONOSPACE; textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, tam, resources.displayMetrics) }
         val disponible = resources.displayMetrics.widthPixels - dp(14) * 2 - dp(16)
-        return (disponible / p.measureText("-")).toInt().coerceIn(20, 80)
+        return (disponible / p.measureText("-")).toInt().coerceIn(14, 80)
     }
 
     private fun crear(g: Guitarra) {
@@ -237,14 +279,16 @@ class MainActivity : Activity() {
     private fun archivoInterno(clave: String) = File(File(filesDir, "tablaturas").apply { mkdirs() }, "$clave.txt")
 
     /** Respaldo: copia la tablatura en Descargas/ReproductorJAT/Tablaturas (queda aunque se desinstale la app). */
-    private fun guardarEnDescargas(g: Guitarra, txt: String): Boolean {
+    private fun guardarEnDescargas(g: Guitarra, txt: String): Boolean = guardarEnDescargas(g.clave, g.titulo, txt)
+
+    private fun guardarEnDescargas(clave: String, titulo: String, txt: String): Boolean {
         if (Build.VERSION.SDK_INT < 29) return false
         return try {
-            val nombre = "Tablatura ${g.clave} - ${g.titulo.replace(Regex("[\\\\/:*?\"<>|]"), " ").take(80)}.txt"
+            val nombre = "Tablatura $clave - ${titulo.replace(Regex("[\\\\/:*?\"<>|]"), " ").take(80)}.txt"
             // si ya había una de esta app, se reemplaza
             contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID),
                 "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
-                arrayOf(CARPETA_T, "Tablatura ${g.clave} %"), null)?.use { c ->
+                arrayOf(CARPETA_T, "Tablatura $clave %"), null)?.use { c ->
                 while (c.moveToNext()) try { contentResolver.delete(ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null, null) } catch (e: Exception) {}
             }
             val v = ContentValues().apply {
@@ -259,9 +303,10 @@ class MainActivity : Activity() {
     }
 
     private fun verGuardada(g: Guitarra) {
-        val bs = Tablatura.leer(archivoInterno(g.clave).readText())
+        val txt = archivoInterno(g.clave).readText()
+        val bs = Tablatura.leer(txt)
         if (bs.isEmpty()) { crear(g); return }
-        ver(g.titulo, g.uri, bs)
+        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt))
     }
 
     // ---------------- Pantalla 2: ver la tablatura (con línea de tiempo) ----------------
@@ -273,11 +318,48 @@ class MainActivity : Activity() {
     private lateinit var txtAhora: TextView
     private var btnGuitarra: Button? = null
     private lateinit var btnNotas: Button
+    private lateinit var txtVel: TextView
+    private lateinit var barraVel: android.widget.SeekBar
+    private lateinit var lista: LinearLayout
+    private lateinit var cajaBucle: LinearLayout
+    private lateinit var txtBucle: TextView
+    /** Todos los golpes con su segundo (sirve para rearmar los renglones al cambiar la letra). */
+    private var golpesTodos = listOf<Tablatura.GolpeVista>()
+    /** Acorde que empieza en cada golpe (por su segundo, para que no dependa de cómo se parten los renglones). */
+    private var acordesPorT = mapOf<Double, Acordes.Acorde>()
+    private var ritmoActual: Double? = null
+    /** Lo último que se tocó: "notas" o "guitarra" (para «▶ desde aquí»). */
+    private var modo = "notas"
+    /** Pedazo que se repite: desde el renglón [bucleA] hasta el [bucleB] (índices en [tabs]); -1 = sin repetir. */
+    private var bucleA = -1
+    private var bucleB = -1
+    private val prefs by lazy { getSharedPreferences("ajustes", MODE_PRIVATE) }
+    private var tamLetra: Float
+        get() = prefs.getFloat("tamLetra", 18f)
+        set(v) { prefs.edit().putFloat("tamLetra", v).apply() }
+    private var colores: Boolean
+        get() = prefs.getBoolean("colores", false)
+        set(v) { prefs.edit().putBoolean("colores", v).apply() }
+    private var cuentaEntrada: Boolean
+        get() = prefs.getBoolean("cuenta", false)
+        set(v) { prefs.edit().putBoolean("cuenta", v).apply() }
+    private var subirVelocidad: Boolean
+        get() = prefs.getBoolean("subirVel", false)
+        set(v) { prefs.edit().putBoolean("subirVel", v).apply() }
 
-    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>) {
+    private fun chip(t: String, activo: Boolean = false) = boton(t, if (activo) AZUL else Color.parseColor("#EEEFF1"), if (activo) Color.WHITE else TEXTO).apply {
+        textSize = 15f; setPadding(dp(6), dp(6), dp(6), dp(6))
+    }
+
+    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null) {
         enLista = false
         pararMusica()
         audioActual = audio
+        ritmoActual = ritmo
+        bucleA = -1; bucleB = -1
+        modo = if (audio != null) "guitarra" else "notas"
+        golpesTodos = bloques.flatMap { it.golpes }
+        acordesPorT = Acordes.etiquetas(golpesTodos) { c, tr -> midiDe(c, tr) }.mapKeys { golpesTodos[it.key].t }
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
         raiz.addView(texto(titulo, 20f, negrita = true))
@@ -314,41 +396,98 @@ class MainActivity : Activity() {
         raiz.addView(filaTipo)
         // velocidad 50 % – 100 %
         val filaVel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val txtVel = texto("Velocidad 100 %", 15f, GRIS)
+        txtVel = texto("Velocidad 100 %", 15f, GRIS)
         filaVel.addView(txtVel)
-        filaVel.addView(android.widget.SeekBar(this).apply {
+        barraVel = android.widget.SeekBar(this).apply {
             max = 10; progress = ((velocidad - 0.5) / 0.05).toInt()
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: android.widget.SeekBar?, p: Int, deUsuario: Boolean) {
-                    velocidad = 0.5 + p * 0.05; txtVel.text = "Velocidad ${(velocidad * 100).toInt()} %"
+                    velocidad = 0.5 + p * 0.05; txtVel.text = "Velocidad ${Math.round(velocidad * 100)} %"
                 }
                 override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
                 override fun onStopTrackingTouch(sb: android.widget.SeekBar?) { aplicarVelocidad() }
             })
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        txtVel.text = "Velocidad ${(velocidad * 100).toInt()} %"
+        }
+        filaVel.addView(barraVel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        txtVel.text = "Velocidad ${Math.round(velocidad * 100)} %"
         raiz.addView(filaVel)
-        txtAhora = texto("Toca un número para oír esa nota.", 17f).apply {
+        // letra, colores y cuenta 1-2-3-4
+        val filaAj = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(2)) }
+        val lpc = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) } }
+        filaAj.addView(chip("A−").apply { setOnClickListener { cambiarLetra(-2f) } }, lpc())
+        filaAj.addView(chip("A+").apply { setOnClickListener { cambiarLetra(2f) } }, lpc())
+        lateinit var bCol: Button; lateinit var bCuenta: Button
+        bCol = chip("🎨 Colores", colores).apply { setOnClickListener { colores = !colores; armarLista() ; pintarChip(bCol, colores) } }
+        bCuenta = chip("🥁 1-2-3-4", cuentaEntrada).apply { setOnClickListener { cuentaEntrada = !cuentaEntrada; pintarChip(bCuenta, cuentaEntrada)
+            toast(if (cuentaEntrada) "Antes de empezar sonarán 4 tics para que entres a tiempo" else "Sin cuenta de entrada") } }
+        filaAj.addView(bCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f).apply { marginEnd = dp(6) })
+        filaAj.addView(bCuenta, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f))
+        raiz.addView(filaAj)
+        // pedazo que se repite
+        cajaBucle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(6), dp(10), dp(6)); visibility = View.GONE
+            background = GradientDrawable().apply { setColor(Color.parseColor("#E1F5EE")); cornerRadius = dp(8).toFloat() }
+        }
+        txtBucle = texto("", 16f, Color.parseColor("#085041"), true)
+        cajaBucle.addView(txtBucle)
+        val filaB = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        filaB.addView(android.widget.CheckBox(this).apply {
+            text = "Subir 5 % cada vuelta"; textSize = 15f; isChecked = subirVelocidad
+            setOnCheckedChangeListener { _, v -> subirVelocidad = v }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        filaB.addView(chip("✕ Quitar").apply { setOnClickListener { quitarBucle() } })
+        cajaBucle.addView(filaB)
+        raiz.addView(cajaBucle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        txtAhora = texto("Toca un número para oír esa nota, o el nombre de un acorde.", 17f).apply {
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply { setColor(Color.parseColor("#FFF4CC")); cornerRadius = dp(8).toFloat() }
         }
         raiz.addView(txtAhora, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(4) })
         // ---- la tablatura, con desplazamiento ----
-        val lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
+        lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val sc = ScrollView(this).apply { addView(lista) }
+        scroll = sc
+        armarLista()
+        raiz.addView(sc, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        raiz.addView(firma())
+        setContentView(raiz)
+    }
+
+    private fun pintarChip(b: Button, activo: Boolean) {
+        b.background = GradientDrawable().apply { setColor(if (activo) AZUL else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+        b.setTextColor(if (activo) Color.WHITE else TEXTO)
+    }
+
+    private fun cambiarLetra(d: Float) {
+        val n = (tamLetra + d).coerceIn(14f, 30f)
+        if (n == tamLetra) { toast(if (d > 0) "Ya está en la letra más grande" else "Ya está en la letra más pequeña"); return }
+        tamLetra = n
+        armarLista()
+    }
+
+    /** Arma los renglones con el tamaño de letra y los colores elegidos (sin parar la música). */
+    private fun armarLista() {
+        val tam = tamLetra
+        val bloques = Tablatura.bloquesDe(golpesTodos, anchoEnLetras(tam))
+        lista.removeAllViews()
+        lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire. " +
+            "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
         val vs = ArrayList<TabView>()
-        for (b in bloques) {
-            lista.addView(texto(Tablatura.tiempo(b.segundo), 15f, AZUL, true).apply { setPadding(dp(4), dp(8), 0, dp(2)) })
-            val tv = TabView(this, b) { g, cuerda -> tocarNota(g, cuerda) }
+        for ((k, b) in bloques.withIndex()) {
+            val cab = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(2)) }
+            cab.addView(chip("▶ " + Tablatura.tiempo(b.segundo)).apply { setTextColor(AZUL); setOnClickListener { tocarDesde(k) } })
+            cab.addView(chip("🔁").apply { setOnClickListener { marcarBucle(k) } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            lista.addView(cab)
+            val ac = HashMap<Int, Acordes.Acorde>()
+            for ((i, g) in b.golpes.withIndex()) acordesPorT[g.t]?.let { ac[i] = it }
+            val tv = TabView(this, b, tam, colores, ac, { g, cuerda -> tocarNota(g, cuerda) }, { a -> tocarAcorde(a) })
             lista.addView(tv)
             vs.add(tv)
         }
         tabs = vs
-        val sc = ScrollView(this).apply { addView(lista) }
-        scroll = sc
-        raiz.addView(sc, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        raiz.addView(firma())
-        setContentView(raiz)
+        bloqueActivo = -1
+        pintarBucle()
+        txtAhora.textSize = tam * 0.95f
     }
 
     private fun midiDe(c: Int, tr: Int) = Tablatura.AFINACION[c] + tr
@@ -361,6 +500,10 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Lo que va después, en corto: "Sigue: 3ª traste 2 · 2ª al aire". */
+    private fun corto(g: Tablatura.GolpeVista): String = g.cuerdas.toList().sortedByDescending { it.first }
+        .joinToString(" · ") { (c, tr) -> "${6 - c}ª " + if (tr == 0) "al aire" else "traste $tr" }
+
     private fun tocarNota(g: Tablatura.GolpeVista, cuerda: Int?) {
         val midis = if (cuerda != null) listOf(midiDe(cuerda, g.cuerdas[cuerda]!!)) else g.cuerdas.map { (c, tr) -> midiDe(c, tr) }
         sonido.tocar(midis)
@@ -368,44 +511,134 @@ class MainActivity : Activity() {
         for (t in tabs) if (t.bloque.golpes.none { it === g }) t.elegido = -1
     }
 
+    private fun tocarAcorde(a: Acordes.Acorde) {
+        sonido.tocar(a.midis)
+        txtAhora.text = "🎵 ${a.simbolo} = ${a.nombre}"
+    }
+
     private val sonido by lazy { Sonido(this) }
+
+    /** Pulso para la cuenta de entrada: el ritmo del archivo, o 0,6 s si no se sabe. */
+    private fun pulso() = ritmoActual?.let { 60.0 / it.coerceIn(30.0, 300.0) } ?: 0.6
 
     // ---- ▶ guitarra (la grabación separada) ----
     private fun alternarGuitarra() {
-        val uri = audioActual ?: return
-        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas" }
         val r = reproductor
         if (r != null && r.isPlaying) { r.pause(); btnGuitarra?.text = "▶ Guitarra"; return }
+        empezarGuitarra(null)
+    }
+
+    /** Empieza la guitarra grabada (desde [seg] si se da), con cuenta de entrada si está elegida. */
+    private fun empezarGuitarra(seg: Double?) {
+        val uri = audioActual ?: return
+        modo = "guitarra"
+        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas" }
         try {
-            val mp = r ?: MediaPlayer().apply {
+            val mp = reproductor ?: MediaPlayer().apply {
                 setDataSource(this@MainActivity, uri); prepare()
                 setOnCompletionListener { btnGuitarra?.text = "▶ Guitarra" }
             }
             reproductor = mp
+            if (seg != null) mp.seekTo(maxOf(0, ((seg - 0.15) * 1000).toInt()))
             try { mp.playbackParams = mp.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}
-            mp.start()
             btnGuitarra?.text = "⏸ Pausa"
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            seguir()
+            if (cuentaEntrada) {
+                val sep = pulso() / velocidad
+                sonido.tocarClics(4, sep)
+                main.postDelayed({ if (reproductor === mp && btnGuitarra?.text?.toString() == "⏸ Pausa") { mp.start(); seguir() } }, (sep * 4 * 1000).toLong())
+            } else { mp.start(); seguir() }
         } catch (e: Exception) { toast("No se pudo reproducir la guitarra") }
     }
 
     // ---- 🎸 solo las notas (la tablatura tocada con muestras reales de guitarra) ----
     private fun alternarNotas() {
         if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas"; return }
+        empezarNotas(if (bucleA >= 0) bucleA else 0)
+    }
+
+    /** Toca las notas desde el renglón [k] (hasta el final, o hasta el fin del pedazo que se repite). */
+    private fun empezarNotas(k: Int) {
         reproductor?.let { if (it.isPlaying) { it.pause(); btnGuitarra?.text = "▶ Guitarra" } }
-        val golpes = tabs.flatMap { it.bloque.golpes }
+        modo = "notas"
+        val hasta = if (bucleA >= 0 && k in bucleA..bucleB) bucleB else tabs.size - 1
+        val golpes = (k..hasta).flatMap { tabs.getOrNull(it)?.bloque?.golpes ?: emptyList() }
         if (golpes.isEmpty()) return
         btnNotas.text = "⏹ Parar notas"
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        sonido.tocarTablatura(golpes, velocidad) { main.post { btnNotas.text = "🎸 Solo las notas" } }
+        val enBucle = bucleA >= 0 && k in bucleA..bucleB
+        sonido.tocarTablatura(golpes, velocidad, if (cuentaEntrada) 4 else 0, pulso()) {
+            main.post {
+                if (enBucle && bucleA >= 0) { otraVuelta(); empezarNotas(bucleA) }   // se repite el pedazo
+                else btnNotas.text = "🎸 Solo las notas"
+            }
+        }
         seguir()
+    }
+
+    /** Al terminar una vuelta del pedazo: sube 5 % la velocidad si está elegido (hasta 100 %). */
+    private fun otraVuelta() {
+        if (!subirVelocidad || velocidad >= 0.999) return
+        velocidad = minOf(1.0, velocidad + 0.05)
+        barraVel.progress = Math.round((velocidad - 0.5) / 0.05).toInt()
+        txtVel.text = "Velocidad ${Math.round(velocidad * 100)} %"
+        reproductor?.let { r -> if (r.isPlaying) try { r.playbackParams = r.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {} }
+        toast("Bien: velocidad ${Math.round(velocidad * 100)} %")
+    }
+
+    /** ▶ en la cabecera de un renglón: empieza ahí, con la guitarra o con las notas (lo último que se usó). */
+    private fun tocarDesde(k: Int) {
+        val b = tabs.getOrNull(k)?.bloque ?: return
+        if (bucleA >= 0 && k !in bucleA..bucleB) quitarBucle()
+        if (modo == "guitarra" && audioActual != null) {
+            reproductor?.let { if (it.isPlaying) it.pause() }
+            empezarGuitarra(b.golpes.firstOrNull()?.t ?: b.segundo)
+        } else empezarNotas(k)
+    }
+
+    // ---- 🔁 repetir un pedazo ----
+    private fun marcarBucle(k: Int) {
+        when {
+            bucleA < 0 -> { bucleA = k; bucleB = k }
+            k == bucleA && k == bucleB -> { quitarBucle(); return }
+            k < bucleA -> bucleA = k
+            else -> bucleB = k
+        }
+        pintarBucle()
+        toast(if (bucleA == bucleB) "Se repetirá este renglón. Toca 🔁 en otro renglón para alargar el pedazo." else "Se repetirá de ${Tablatura.tiempo(tabs[bucleA].bloque.segundo)} a ${finBucle()?.let { Tablatura.tiempo(it) } ?: "el final"}")
+        // si ya suena, salta al inicio del pedazo
+        if (sonido.sonando) empezarNotas(bucleA)
+        else reproductor?.let { if (it.isPlaying) it.seekTo(((inicioBucle() ?: 0.0) * 1000).toInt()) }
+    }
+
+    private fun quitarBucle() {
+        bucleA = -1; bucleB = -1
+        pintarBucle()
+    }
+
+    private fun inicioBucle(): Double? = tabs.getOrNull(bucleA)?.bloque?.golpes?.firstOrNull()?.t
+    /** Fin del pedazo: cuando empieza el renglón siguiente (o un poco después del último golpe). */
+    private fun finBucle(): Double? {
+        if (bucleB < 0) return null
+        return tabs.getOrNull(bucleB + 1)?.bloque?.golpes?.firstOrNull()?.t ?: tabs.getOrNull(bucleB)?.bloque?.golpes?.lastOrNull()?.t?.plus(1.0)
+    }
+
+    private fun pintarBucle() {
+        for ((i, t) in tabs.withIndex()) t.enBucle = bucleA >= 0 && i in bucleA..bucleB
+        if (!::cajaBucle.isInitialized) return
+        if (bucleA < 0) { cajaBucle.visibility = View.GONE; return }
+        cajaBucle.visibility = View.VISIBLE
+        txtBucle.text = "🔁 Repitiendo de ${Tablatura.tiempo(tabs[bucleA].bloque.segundo)} a ${finBucle()?.let { Tablatura.tiempo(it) } ?: "el final"}"
     }
 
     private fun aplicarVelocidad() {
         val r = reproductor
         if (r != null && r.isPlaying) try { r.playbackParams = r.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}
-        if (sonido.sonando) { sonido.detener(); alternarNotas() }   // se vuelve a armar a la nueva velocidad
+        if (sonido.sonando) {
+            // se vuelve a armar a la nueva velocidad, desde el renglón que suena
+            val k = maxOf(0, bloqueActivo)
+            sonido.detener(); empezarNotas(if (bucleA >= 0 && k !in bucleA..bucleB) bucleA else k)
+        }
     }
 
     /** Cada ~40 ms: mueve la línea de tiempo, ilumina la nota y deja a la vista el renglón que suena. */
@@ -416,13 +649,16 @@ class MainActivity : Activity() {
         val paso = object : Runnable {
             override fun run() {
                 val r = reproductor
-                val t = when {
-                    r != null && r.isPlaying -> r.currentPosition / 1000.0
-                    else -> sonido.segundoActual()
+                val guitarraSuena = r != null && r.isPlaying
+                val t = if (guitarraSuena) r!!.currentPosition / 1000.0 else sonido.segundoActual()
+                // con la guitarra grabada, el pedazo que se repite vuelve al inicio aquí
+                if (guitarraSuena && t != null && bucleA >= 0) {
+                    val fin = finBucle(); val ini = inicioBucle()
+                    if (fin != null && ini != null && t >= fin) { otraVuelta(); r!!.seekTo(maxOf(0, ((ini - 0.1) * 1000).toInt())) }
                 }
                 if (t == null) {
-                    // en pausa: se deja la raya donde quedó; si ya nada suena, se suelta el bucle
-                    if (!sonido.sonando && (r == null || !r.isPlaying)) { siguiendo = false; return }
+                    // en pausa o preparando las notas: se deja la raya donde quedó; si ya nada suena, se suelta el bucle
+                    if (!sonido.sonando && !guitarraSuena) { siguiendo = false; return }
                 } else marcar(t)
                 main.postDelayed(this, 40)
             }
@@ -436,13 +672,20 @@ class MainActivity : Activity() {
         if (k != bloqueActivo) {
             tabs.getOrNull(bloqueActivo)?.tiempo = null
             bloqueActivo = k
-            tabs.getOrNull(k)?.let { v -> scroll?.smoothScrollTo(0, maxOf(0, v.top - dp(40))) }
+            tabs.getOrNull(k)?.let { v -> scroll?.smoothScrollTo(0, maxOf(0, v.top - dp(90))) }
         }
-        val v = tabs.getOrNull(k) ?: return
+        val v = tabs.getOrNull(k)
+        if (v == null) { txtAhora.text = "Prepárate…"; return }
         v.tiempo = t
-        val g = v.bloque.golpes.getOrNull(v.golpeEn(t))
-        if (g != null) txtAhora.text = "Ahora: " + describir(g)
+        val i = v.golpeEn(t)
+        val g = v.bloque.golpes.getOrNull(i) ?: return
+        val sig = v.bloque.golpes.getOrNull(i + 1) ?: tabs.getOrNull(k + 1)?.bloque?.golpes?.firstOrNull()
+        val acorde = acordeVigente(g.t)
+        txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + "Ahora: " + describir(g) + (if (sig != null) "\nSigue: " + corto(sig) else "")
     }
+
+    /** El último acorde que empezó antes de [t]. */
+    private fun acordeVigente(t: Double): Acordes.Acorde? = acordesPorT.entries.filter { it.key <= t + 0.001 }.maxByOrNull { it.key }?.value
 
     private fun pararMusica() {
         try { reproductor?.release() } catch (e: Exception) {}
@@ -450,6 +693,74 @@ class MainActivity : Activity() {
         try { sonido.detener() } catch (e: Exception) {}
         tabs.forEach { it.tiempo = null }
         bloqueActivo = -1
+    }
+
+    // ---------------- Importar tablaturas de internet ----------------
+
+    private fun carpetaImportadas() = File(filesDir, "importadas").apply { mkdirs() }
+
+    /** Tablaturas importadas (copias internas; el respaldo está en Descargas/ReproductorJAT/Tablaturas). */
+    private fun importadas(): List<File> = carpetaImportadas().listFiles { f -> f.name.endsWith(".txt") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+    private fun importarUri(u: Uri) {
+        val nombre = nombreDe(u)
+        Thread {
+            val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
+            main.post { if (bytes == null) toast("No se pudo leer ese archivo") else importarBytes(bytes, nombre) }
+        }.start()
+    }
+
+    private fun importarBytes(bytes: ByteArray, nombre: String) {
+        if (bytes.size > 20_000_000) { toast("Ese archivo es demasiado grande para una tablatura"); return }
+        // ¿es una tablatura guardada por esta misma app? (trae sus tiempos exactos)
+        val comoTexto = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) { "" }
+        if (comoTexto.contains("Tablaturas JAT") && comoTexto.contains("\n@ ")) {
+            val bs = Tablatura.leer(comoTexto)
+            if (bs.isNotEmpty()) {
+                val clave = Regex("^Tablatura ([0-9a-f]{8}) - ").find(nombre)?.groupValues?.get(1)
+                val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
+                if (g != null) archivoInterno(g.clave).writeText(comoTexto)
+                else File(carpetaImportadas(), "${comoTexto.hashCode().toUInt().toString(16).padStart(8, '0')}.txt").writeText(comoTexto)
+                ver(comoTexto.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(comoTexto))
+                return
+            }
+        }
+        toast("Leyendo la tablatura…")
+        Thread {
+            try {
+                val r = Importar.leer(bytes, nombre)
+                main.post { elegirPista(r, nombre) }
+            } catch (e: Throwable) {
+                main.post { toast("⚠ " + when (e) {
+                    is Importar.NoSoportado -> e.message
+                    is OutOfMemoryError -> "El celular se quedó sin memoria."
+                    else -> "No pude leer «$nombre». Prueba con un archivo .gp5, .gp4, .gp3, MusicXML o MIDI."
+                }) }
+            }
+        }.start()
+    }
+
+    /** Si el archivo trae varias pistas, se pregunta cuál (primero las de guitarra). */
+    private fun elegirPista(r: Importar.Resultado, nombre: String) {
+        val ps = r.pistas.sortedByDescending { if (it.esGuitarra) 1 else 0 }
+        if (ps.size == 1) { guardarImportada(r, ps[0], nombre); return }
+        val etiquetas = ps.map { (if (it.esGuitarra) "🎸 " else "🎵 ") + it.nombre + " · " + it.golpes.size + " golpes" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("¿Qué pista quieres ver?")
+            .setItems(etiquetas) { _, i -> guardarImportada(r, ps[i], nombre) }
+            .setNegativeButton("Cancelar", null).show()
+    }
+
+    private fun guardarImportada(r: Importar.Resultado, p: Importar.Pista, nombre: String) {
+        val base = r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')
+        val titulo = if (r.pistas.size > 1) "$base · ${p.nombre}" else base
+        val bloques = Tablatura.bloquesDe(p.golpes, anchoEnLetras())
+        val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT" + (p.aviso?.let { " · $it" } ?: "")
+        val txt = Tablatura.texto(titulo, bloques, origen, r.ritmo)
+        val clave = (nombre + "|" + p.nombre).hashCode().toUInt().toString(16).padStart(8, '0')
+        File(carpetaImportadas(), "$clave.txt").writeText(txt)
+        val respaldo = guardarEnDescargas(clave, titulo, txt)
+        toast((p.aviso?.let { "$it\n" } ?: "") + if (respaldo) "Guardada en Descargas/ReproductorJAT/Tablaturas" else "Lista (no se pudo copiar a Descargas)")
+        ver(titulo, null, Tablatura.leer(txt), r.ritmo)
     }
 
     // ---------------- Abrir archivos ----------------
@@ -469,6 +780,8 @@ class MainActivity : Activity() {
         if (requestCode == REQ_AUDIO) {
             try { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) {}
             crear(Guitarra(u, u.toString().hashCode().toUInt().toString(16).padStart(8, '0'), nombre.substringBeforeLast('.')))
+        } else if (requestCode == REQ_IMPORTAR) {
+            importarUri(u)
         } else if (requestCode == REQ_TXT) {
             val txt = try { contentResolver.openInputStream(u)!!.use { it.readBytes().toString(Charsets.UTF_8) } } catch (e: Exception) { "" }
             val bs = Tablatura.leer(txt)
@@ -477,7 +790,7 @@ class MainActivity : Activity() {
             val clave = Regex("^Tablatura ([0-9a-f]{8}) - ").find(nombre)?.groupValues?.get(1)
             val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
             if (g != null) archivoInterno(g.clave).writeText(txt)
-            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs)
+            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt))
         }
     }
 

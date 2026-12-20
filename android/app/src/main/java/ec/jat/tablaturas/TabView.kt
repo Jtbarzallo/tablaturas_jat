@@ -13,20 +13,44 @@ import android.view.View
 
 /**
  * Dibuja un renglón de tablatura con:
+ *  - el nombre del acorde encima (Am, C, G7…); al tocarlo suena y se dice "La menor",
  *  - la línea de tiempo (raya roja) que avanza con la música,
- *  - la nota que toca ahora iluminada en amarillo,
- *  - las notas ya tocadas en gris.
- * Al tocar un número, avisa con [alTocar] (para que suene esa nota).
+ *  - la nota que toca ahora iluminada en amarillo y las ya tocadas en verde claro,
+ *  - si se elige, cada cuerda con su color (para no confundir líneas).
+ * [tam] = tamaño de letra (sp). Al tocar un número, avisa con [alTocar] (para que suene esa nota).
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
 @SuppressLint("ViewConstructor")
-class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (Tablatura.GolpeVista, Int?) -> Unit) : View(ctx) {
+class TabView(
+    ctx: Context,
+    val bloque: Tablatura.Bloque,
+    tam: Float,
+    private val colores: Boolean,
+    /** índice del golpe en este renglón → acorde que empieza ahí */
+    private val acordes: Map<Int, Acordes.Acorde>,
+    private val alTocar: (Tablatura.GolpeVista, Int?) -> Unit,
+    private val alTocarAcorde: (Acordes.Acorde) -> Unit,
+) : View(ctx) {
+
+    companion object {
+        /** Color de cada cuerda (0 = 6ª Mi grave … 5 = 1ª Mi agudo), oscuros para que se lean sobre blanco. */
+        val COLOR_CUERDA = intArrayOf(
+            Color.parseColor("#C62828"),   // 6ª Mi grave: rojo
+            Color.parseColor("#A66A00"),   // 5ª La: mostaza
+            Color.parseColor("#1565C0"),   // 4ª Re: azul
+            Color.parseColor("#D2560B"),   // 3ª Sol: naranja
+            Color.parseColor("#2E7D32"),   // 2ª Si: verde
+            Color.parseColor("#6A1B9A"),   // 1ª Mi agudo: morado
+        )
+    }
 
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
 
-    private val letra = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textSize = sp(18f); color = Color.parseColor("#1F2328") }
+    private val letra = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textSize = sp(tam); color = Color.parseColor("#1F2328") }
     private val negrita = Paint(letra).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+    private val pAcorde = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; textSize = sp(tam); color = Color.parseColor("#0B5E8E") }
+    private val fondoAcorde = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E6F1FB") }
     private val cuerda = Paint().apply { color = Color.parseColor("#B4B2A9"); strokeWidth = dp(1.2f) }
     private val raya = Paint().apply { color = Color.parseColor("#E24B4A"); strokeWidth = dp(3f) }
     private val amarillo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFD84D") }
@@ -34,12 +58,16 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
     private val tocado = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E1F5EE") }
     private val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val fondoActivo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFBEA") }
+    private val bordeBucle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#14786E"); style = Paint.Style.STROKE; strokeWidth = dp(3f) }
 
     private val ancho = letra.measureText("-")
-    private val alto = sp(18f) * 1.45f
+    private val alto = sp(tam) * 1.45f
     private val margen = dp(8f)
+    /** Espacio arriba para los nombres de acordes (solo si este renglón tiene alguno). */
+    private val arriba = if (acordes.isNotEmpty()) alto * 1.1f else 0f
     private val nombres = charArrayOf('e', 'B', 'G', 'D', 'A', 'E')   // renglón 0 = 1ª cuerda
     private val renglones = bloque.dibujo.split('\n')
+    private val zonasAcorde = ArrayList<Pair<RectF, Acordes.Acorde>>()
 
     /** Segundo actual de la canción (null = no suena). */
     var tiempo: Double? = null
@@ -47,10 +75,9 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
     /** Golpe elegido a mano (al tocar un número). */
     var elegido: Int = -1
         set(v) { field = v; invalidate() }
-
-    /** ¿Este renglón es el que está sonando? */
-    fun contiene(t: Double, siguiente: Double?): Boolean =
-        bloque.golpes.isNotEmpty() && t >= bloque.golpes.first().t - 0.05 && (siguiente == null || t < siguiente - 0.05)
+    /** Este renglón está dentro del pedazo que se repite. */
+    var enBucle = false
+        set(v) { field = v; invalidate() }
 
     /** Golpe que suena en el segundo [t] (el último que ya empezó). */
     fun golpeEn(t: Double): Int {
@@ -60,24 +87,40 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
     }
 
     private fun xCol(col: Int) = margen + col * ancho
-    private fun yRenglon(r: Int) = margen + alto * (r + 0.5f)
+    private fun yRenglon(r: Int) = margen + arriba + alto * (r + 0.5f)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val largo = renglones.maxOf { it.length }
-        setMeasuredDimension(maxOf(MeasureSpec.getSize(widthMeasureSpec), (margen * 2 + largo * ancho).toInt()), (margen * 2 + alto * 6).toInt())
+        setMeasuredDimension(maxOf(MeasureSpec.getSize(widthMeasureSpec), (margen * 2 + largo * ancho).toInt()), (margen * 2 + arriba + alto * 6).toInt())
     }
 
     override fun onDraw(c: Canvas) {
         val t = tiempo
         val activo = t != null && bloque.golpes.isNotEmpty() && t >= bloque.golpes.first().t - 0.05
-        c.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), dp(8f), dp(8f), if (activo) fondoActivo else fondo)
+        val caja = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        c.drawRoundRect(caja, dp(8f), dp(8f), if (activo) fondoActivo else fondo)
+        if (enBucle) c.drawRoundRect(RectF(dp(1.5f), dp(1.5f), width - dp(1.5f), height - dp(1.5f)), dp(8f), dp(8f), bordeBucle)
         val fm = letra.fontMetrics
         val base = -(fm.ascent + fm.descent) / 2
+        // nombres de acordes
+        zonasAcorde.clear()
+        for ((i, a) in acordes) {
+            val g = bloque.golpes.getOrNull(i) ?: continue
+            val x = xCol(g.col) - dp(2f)
+            val w = pAcorde.measureText(a.simbolo)
+            val r = RectF(x - dp(4f), margen * 0.4f, x + w + dp(4f), margen * 0.4f + alto)
+            c.drawRoundRect(r, dp(6f), dp(6f), fondoAcorde)
+            c.drawText(a.simbolo, x, r.centerY() + base, pAcorde)
+            zonasAcorde.add(r to a)
+        }
         // cuerdas
         val largo = renglones.maxOf { it.length }
         for (r in 0 until 6) {
             val y = yRenglon(r)
+            val col = if (colores) COLOR_CUERDA[5 - r] else Color.parseColor("#1F2328")
+            negrita.color = col
             c.drawText(nombres[r].toString(), margen, y + base, negrita)
+            cuerda.color = if (colores) (col and 0x00FFFFFF) or 0x66000000 else Color.parseColor("#B4B2A9")
             c.drawLine(xCol(2), y, xCol(largo), y, cuerda)
         }
         val actual = if (t != null) golpeEn(t) else -1
@@ -94,6 +137,7 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
                     actual >= 0 && i < actual -> c.drawRoundRect(rect, dp(9f), dp(9f), tocado)
                     else -> c.drawRect(rect.left + dp(2f), y - dp(2f), rect.right - dp(2f), y + dp(2f), fondo)   // tapar la cuerda bajo el número
                 }
+                negrita.color = if (colores) COLOR_CUERDA[cu] else Color.parseColor("#1F2328")
                 c.drawText(txt, x, y + base, negrita)
             }
         }
@@ -105,7 +149,7 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
                 val f = ((t - g.t) / (sig.t - g.t)).coerceIn(0.0, 1.0).toFloat()
                 xCol(g.col) + ancho / 2 + (xCol(sig.col) - xCol(g.col)) * f
             } else xCol(g.col) + ancho / 2
-            c.drawLine(x, dp(2f), x, height - dp(2f), raya)
+            c.drawLine(x, arriba + dp(2f), x, height - dp(2f), raya)
         }
     }
 
@@ -113,6 +157,9 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_DOWN) return true
         if (e.action != MotionEvent.ACTION_UP) return super.onTouchEvent(e)
+        // ¿tocó el nombre de un acorde?
+        zonasAcorde.firstOrNull { it.first.contains(e.x, e.y) }?.let { alTocarAcorde(it.second); performClick(); return true }
+        if (e.y < arriba) return true
         // golpe más cercano a donde tocó
         var mejor = -1; var dist = Float.MAX_VALUE
         for ((i, g) in bloque.golpes.withIndex()) {
@@ -121,7 +168,7 @@ class TabView(ctx: Context, val bloque: Tablatura.Bloque, private val alTocar: (
         }
         if (mejor < 0 || dist > ancho * 3) return true
         // cuerda tocada (si en esa cuerda hay número, suena solo esa nota; si no, todo el golpe)
-        val r = ((e.y - margen) / alto).toInt().coerceIn(0, 5)
+        val r = ((e.y - margen - arriba) / alto).toInt().coerceIn(0, 5)
         val cu = 5 - r
         val g = bloque.golpes[mejor]
         elegido = mejor

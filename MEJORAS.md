@@ -10,12 +10,31 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-06 (tarde 2): ARREGLO — las notas se corrían en el tiempo (cada ventana de 2 s daba 142 cuadros pero avanzaba 141,27): la línea de tiempo terminaba antes que la música y faltaban notas al final. Ahora cada cuadro va en su segundo real. Prueba de 4 min: último minuto 5 → 124 de 169 notas en su lugar. Las tablaturas viejas muestran «⚠ Rehacer»
 - [x] 2026-12-06 (tarde 2): elegir el sonido de las notas: guitarra de acero o de nylon (grabaciones reales FreePats; nylon CC0). Pedido de Jorge
 
+- [x] 2026-12-20 (fase 1): ARREGLO — la línea de tiempo no avanzaba en «Solo las notas» (el seguimiento se cortaba mientras se armaba el sonido). Pedido de Jorge
+- [x] 2026-12-20 (fase 1): nombre del acorde encima de la tablatura (rasgueos y arpegios); al tocarlo suena y dice «La menor». Idea de Jorge
+- [x] 2026-12-20 (fase 1): ▶ en cada renglón para empezar ahí; 🔁 repetir un pedazo (uno o varios renglones); subir 5 % la velocidad en cada vuelta; 🥁 cuenta 1-2-3-4; A−/A+ letra más grande; 🎨 un color por cuerda; «Ahora» con el acorde y «Sigue» con lo que viene
+- [x] 2026-12-20 (fase 1): 📥 importar tablaturas de internet: Guitar Pro 3/4/5, MusicXML (.musicxml/.xml/.mxl, MuseScore), MIDI y texto copiado (e|---5---); también con «Compartir → Tablaturas JAT» y «Abrir con». Elegir pista si trae varias. Respaldo .txt en Descargas. Pedido de Jorge
+- [x] 2026-12-20 (fase 1): ícono nuevo estilo sello de cera (púa con cuerdas y números de tablatura en relieve), dibujado por código
+
 ## Pendientes
+### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
+- [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
+- [ ] Calibración por acordes: la app pide los acordes de la canción (La menor, La mayor…), Jorge los rasga 3–5 veces y guarda la huella de su guitarra (con respaldo en archivo) (idea de Jorge)
+- [ ] Revisar también el ritmo (temprano / a tiempo / tarde) según la velocidad elegida
+- [ ] Afinador dentro de la app
+- [ ] Puntaje por canción (aciertos y partes que más falla) e historial de práctica (con respaldo)
+### Fase 3 — aprobadas
+- [ ] Pestaña «Buscar música»: navegador interno con accesos a GProTab (sin cuenta) y Ultimate Guitar; descarga directa a la app (idea de Jorge)
+- [ ] Tocar sobre la canción original: la pista sin guitarra del Separador de fondo
+- [ ] Versión fácil (acordes básicos o solo la melodía)
+- [ ] Dedos sugeridos (1 índice, 2 medio…)
+- [ ] Capo y cambio de tono; afinaciones alternativas (Drop D, medio tono abajo)
+- [ ] Exportar a PDF para imprimir
+- [ ] Dibujar solo los renglones que se ven (canciones muy largas)
+### Otras
 - [ ] Notas que el detector no oye (~1 de cada 4): probar con la guitarra separada real de Jorge y ajustar
-- [ ] Empezar a escuchar desde un renglón (tocar el minuto)
-- [ ] Repetir un pedazo (A–B) para practicar
 - [ ] Corregir a mano una nota (tocar un número y cambiar cuerda/traste)
-- [ ] Nombre del acorde encima de los rasgueos (Am, C, G…)
-- [ ] Compases y ritmo (usar los golpes por minuto del Reproductor)
+- [ ] Compases y ritmo en las detectadas (usar los golpes por minuto del Reproductor)
 - [ ] Botón ⬇ "Actualizar" desde la app (como las otras apps JAT)
-- [ ] Afinaciones alternativas (Drop D, medio tono abajo) y capo
+- [ ] Abrir Guitar Pro 6, 7 y 8 (.gpx, .gp)
+- [ ] Repeticiones (‖: :‖) en las importadas: hoy se leen de corrido

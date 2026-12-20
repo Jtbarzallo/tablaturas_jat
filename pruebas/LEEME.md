@@ -6,3 +6,10 @@
 4. `Prueba.kt` compila `Tablatura.kt` (el mismo archivo de la app) y comprueba que da las mismas notas que Python y que la tablatura se guarda y se vuelve a leer igual.
 
 Resultado (6 dic 2026): 40 de 54 notas bien, 16 sobrantes (antes del arreglo: 103 sobrantes). Kotlin = Python (56 notas iguales).
+
+## Importar y acordes (20 dic 2026) — carpeta `importar/`
+1. `ref_gp.py` lee con PyGuitarPro los 39 archivos de prueba de su repositorio (`tests/*.gp3|gp4|gp5`) → `ref_gp.json`.
+2. `PruebaGP.kt` los lee con `Importar.kt` (el mismo de la app) → `kt_gp.json`; `comparar.py` compara nota por nota: **38 de 38 pistas iguales**.
+3. `gen.py` arma un MIDI (con cambio de tempo) y un MusicXML con tablatura; `PruebaOtros.kt` los lee: **200/200** y **200/200**.
+4. `PruebaTxt.kt`: tablatura en texto, 15 acordes (**15/15**), arpegios y guardar/volver a leer una importada.
+Compilar: `kotlinc Tablatura.kt Acordes.kt Importar.kt -d lib.jar` y luego cada prueba con `-cp lib.jar`.

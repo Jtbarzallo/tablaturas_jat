@@ -204,22 +204,30 @@ object Tablatura {
      * Tablatura en renglones de [ancho] caracteres (para que se lea en el celular sin achicar letra).
      * La separación entre golpes sigue el tiempo (más guiones = más espera).
      */
-    fun bloques(gs: List<Golpe>, ps: List<Posicion>, ancho: Int = 34): List<Bloque> {
+    fun bloques(gs: List<Golpe>, ps: List<Posicion>, ancho: Int = 34): List<Bloque> =
+        bloquesDe(gs.indices.map { GolpeVista(gs[it].ini / FPS, 0, ps[it].cuerdas) }, ancho)
+
+    /**
+     * Vuelve a armar los renglones a partir de los golpes con su segundo (sirve para cambiar el tamaño
+     * de letra y para las tablaturas importadas). La columna de cada golpe se recalcula.
+     */
+    fun bloquesDe(golpes: List<GolpeVista>, ancho: Int = 34): List<Bloque> {
+        val gs = golpes.filter { it.cuerdas.isNotEmpty() }
         val out = ArrayList<Bloque>()
         var i = 0
         while (i < gs.size) {
             val lineas = Array(6) { StringBuilder() }
             val vistas = ArrayList<GolpeVista>()
-            val desde = gs[i].ini / FPS
+            val desde = gs[i].t
             while (i < gs.size) {
-                val p = ps[i]
-                val w = p.cuerdas.values.maxOf { it.toString().length }
-                val espera = if (i + 1 < gs.size) (gs[i + 1].ini - gs[i].ini) / FPS else 0.25
+                val p = gs[i].cuerdas
+                val w = p.values.maxOf { it.toString().length }
+                val espera = if (i + 1 < gs.size) gs[i + 1].t - gs[i].t else 0.25
                 val guiones = (espera / 0.15).toInt().coerceIn(1, 4)
                 if (lineas[0].isNotEmpty() && lineas[0].length + w + guiones > ancho - 2) break
-                vistas.add(GolpeVista(gs[i].ini / FPS, lineas[0].length + 2, p.cuerdas))
+                vistas.add(GolpeVista(gs[i].t, lineas[0].length + 2, p))
                 for (c in 0 until 6) {
-                    val t = p.cuerdas[c]?.toString() ?: ""
+                    val t = p[c]?.toString() ?: ""
                     lineas[c].append(t.padEnd(w, '-')).append("-".repeat(guiones))
                 }
                 i++
@@ -234,11 +242,12 @@ object Tablatura {
     fun tiempo(seg: Double): String { val s = seg.toInt(); return String.format("%d:%02d", s / 60, s % 60) }
 
     /** Toda la tablatura como texto (es lo que se guarda en Descargas). */
-    fun texto(titulo: String, bs: List<Bloque>): String {
+    fun texto(titulo: String, bs: List<Bloque>, origen: String? = null, ritmo: Double? = null): String {
         val sb = StringBuilder()
         sb.append(titulo).append('\n')
         sb.append("Afinación estándar (E A D G B e) · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
-        sb.append("Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)\n")
+        sb.append(origen ?: "Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)").append('\n')
+        if (ritmo != null) sb.append("Ritmo: ").append(ritmo.toInt()).append(" golpes por minuto\n")
         sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n")
         sb.append(MARCA_VERSION).append("\n\n")
         for (b in bs) {
@@ -249,6 +258,9 @@ object Tablatura {
         sb.append("JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador\n")
         return sb.toString()
     }
+
+    /** Golpes por minuto guardados en el archivo (las importadas lo traen; las detectadas no). */
+    fun ritmo(texto: String): Double? = Regex("(?m)^Ritmo: (\\d+) golpes por minuto").find(texto)?.groupValues?.get(1)?.toDoubleOrNull()
 
     /** Lee una tablatura guardada (el .txt de Descargas) y la vuelve a partir en renglones con su tiempo. */
     fun leer(texto: String): List<Bloque> {

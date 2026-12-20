@@ -4,6 +4,34 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 20 dic 2026 — Fase 1: línea de tiempo arreglada, acordes, práctica e importar de internet
+**Pedido de Jorge:** la línea de tiempo no funciona en «solo las notas» (quiere aprender ritmo y velocidad); que la app reconozca si toca bien (fase 2); ponerle el nombre del acorde a la tablatura; importar tablaturas de internet y buscarlas desde la app. Aprobó todas las mejoras propuestas (bucle, metrónomo, afinador, letra grande, puntaje…).
+
+**Causa del error (confirmada en el código):** al tocar «Solo las notas», el sonido se arma en otro hilo y durante ese rato todavía no "suena". El seguimiento de la línea de tiempo veía que nada sonaba y se apagaba en el primer paso. Ahora `Sonido` tiene un estado «preparando» que cuenta como sonando, y un número de turno para que una mezcla vieja nunca suene encima de la nueva.
+
+**Cambios:**
+- `Acordes.kt` (nuevo): nombra rasgueos (16 tipos: mayor, menor, 7, m7, maj7, 5, sus2/4, dim, aug, 6, m6, add9, 7sus4, m7b5, dim7, con bajo) y arpegios (tramos de hasta 1,6 s, notas de paso pesan menos). Solo se escribe cuando cambia.
+- `TabView`: fila de acordes tocable, tamaño de letra, colores por cuerda, borde verde en el pedazo que se repite.
+- Pantalla: ▶ por renglón (empieza ahí con guitarra o notas, lo último usado), 🔁 repetir uno o varios renglones (también con la guitarra grabada), subir 5 % por vuelta, 🥁 cuenta 1-2-3-4 (con el ritmo del archivo si lo trae), A−/A+ (14–30), 🎨, «Ahora» con acorde + «Sigue».
+- `Importar.kt` (nuevo): Guitar Pro 3/4/5, MusicXML (+.mxl), MIDI y texto. Reconoce el formato por el contenido. Si la afinación no es estándar, recalcula las cuerdas. Pistas a elegir. .gpx/.gp (GP6–8) avisan que todavía no.
+- Lista: «📥 Importar tablatura» y sección «📥 Importadas». Manifiesto: «Compartir» y «Abrir con».
+- Ícono sello de cera (púa con cuerdas y 5-7-0 en relieve), dibujado con cairo.
+
+**Pruebas duras (en la computadora, mismo código de la app):**
+- Guitar Pro: los 39 archivos de prueba de PyGuitarPro (gp3, gp4, gp5 5.00 y 5.10: acordes, efectos, armónicos, ligaduras, voces, RSE, repeticiones…). Comparado nota por nota con PyGuitarPro: 38 de 38 pistas iguales (en «Voices» dos voces pisan la misma cuerda al mismo tiempo: queda una, no se puede tocar doble). Error encontrado y arreglado: el último salto de línea de los gp5 puede faltar al final del archivo.
+- MIDI con cambio de tempo (100 → 140): 200 de 200 notas en su segundo.
+- MusicXML con tablatura: 200 de 200 notas con su cuerda y traste.
+- Texto: riff de 19 golpes leído igual que el original (incluye acorde y números de 2 cifras).
+- Acordes: 15 de 15 (Am, C, G, E7, Dm, F, A5, D, Bm, Am7, Cmaj7, Asus4, G/B, Em, B7); arpegios Am → C → G reconocidos.
+- Guardar y volver a leer una importada: mismos golpes, tiempos y ritmo.
+- Toda la app compila contra Android 13 en la computadora.
+
+**Checklist:** 1) MEJORAS.md ✔ 2) causa del error ✔ 3) acordes + pruebas ✔ 4) práctica ✔ 5) importar + 39 archivos reales ✔ 6) ícono ✔ 7) compilar en la computadora ✔ 8) subir y compilar en GitHub 9) Jorge prueba: «Solo las notas» con la raya, ▶/🔁, importar un .gp5
+
+**Respaldo:** las importadas se guardan como .txt en Descargas/ReproductorJAT/Tablaturas (con tiempos y ritmo) y se pueden volver a abrir con «📥 Importar» o «📂 Abrir guardada». Ajustes (letra, colores, cuenta) son solo preferencias.
+
+---
+
 ## 6 dic 2026 (tarde 2) — Notas corridas en el tiempo + guitarra de acero o nylon
 **Reporte de Jorge:** la línea de tiempo termina pero la música sigue: faltan notas, se saltan. Y el sonido de las notas debe ser de guitarra de acero o de nylon.
 
