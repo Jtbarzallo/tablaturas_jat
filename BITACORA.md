@@ -96,3 +96,10 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Respaldo:** las dos versiones se guardan también en Descargas/ReproductorJAT/Tablaturas.
 **Checklist:** 1) MEJORAS ✔ 2) motor + prueba ✔ 3) pantalla ✔ 4) bitácora ✔ 5) GitHub ✔ 6) compilar 7) que Jorge pruebe con su Aranjuez
 **Pendiente:** regla de adornos rápidos (no implementada).
+
+## 21 dic 2026 — Arreglo: MusicXML sonaba rápido (no como la partitura)
+**Problema de Jorge:** score.xml de Aranjuez (partes «Voice» y «Piano») sonaba rápido.
+**Causa:** el ritmo (♩ = 68) venía solo en la 1ª parte; la 2ª no lo repetía y la app le ponía 120 por defecto (1,76 veces más rápido).
+**Arreglo:** se leen todas las partes primero y la que no trae ritmo usa el de la partitura.
+**Prueba dura:** lector independiente en Python vs app (Importar.kt real): Voice 313 golpes y Piano 356, mismos segundos nota por nota (♩ = 0,88 s).
+**Checklist:** 1) causa ✔ 2) arreglo ✔ 3) prueba ✔ 4) bitácora ✔ 5) GitHub ✔ 6) compilar 7) Jorge vuelve a importar (las ya guardadas tienen los tiempos viejos)

@@ -353,11 +353,14 @@ object Importar {
         hijo(raiz, "part-list")?.let { pl -> for (sp in hijos(pl, "score-part")) nombres[sp.getAttribute("id")] = texto(sp, "part-name") ?: "" }
         val pistas = ArrayList<Pista>()
         var ritmoGeneral: Double? = null
+        // el ritmo suele venir solo en la 1ª parte: se guardan las partes y después se usan los tempos de la que los trae
+        class Parte(val id: String, val tempos: List<Pair<Double, Double>>, val con: List<Triple<Double, Int, Int>>, val sin: List<Pair<Double, Int>>, val af: IntArray?, val lineas: Int)
+        val partes = ArrayList<Parte>()
         for (part in hijos(raiz, "part")) {
             var divisiones = 1.0
             var q = 0.0                     // posición en negras
             var ultimaIni = 0.0
-            val tempos = ArrayList<Pair<Double, Double>>().apply { add(0.0 to 120.0) }
+            val tempos = ArrayList<Pair<Double, Double>>()
             val conCuerda = ArrayList<Triple<Double, Int, Int>>()
             val sinCuerda = ArrayList<Pair<Double, Int>>()
             var afinacion: IntArray? = null
@@ -408,13 +411,18 @@ object Importar {
                     }
                 }
             }
-            val ts = tempos.sortedBy { it.first }
+            partes.add(Parte(part.getAttribute("id"), tempos, conCuerda, sinCuerda, afinacion, lineas))
+        }
+        val comun = partes.maxByOrNull { it.tempos.size }?.tempos ?: emptyList()
+        for (pa in partes) {
+            val conCuerda = pa.con; val sinCuerda = pa.sin; val afinacion = pa.af; val lineas = pa.lineas
+            val ts = (listOf(0.0 to (ritmoGeneral ?: 120.0)) + pa.tempos.ifEmpty { comun }).sortedBy { it.first }
             fun segundo(x: Double): Double {
                 var s = 0.0; var qa = 0.0; var bpm = ts[0].second
                 for ((qq, tt) in ts) { if (qq > x) break; s += (qq - qa) * 60.0 / bpm; qa = qq; bpm = tt.coerceIn(20.0, 400.0) }
                 return s + (x - qa) * 60.0 / bpm
             }
-            val nombre = nombres[part.getAttribute("id")]?.ifBlank { null } ?: "Pista ${pistas.size + 1}"
+            val nombre = nombres[pa.id]?.ifBlank { null } ?: "Pista ${pistas.size + 1}"
             val gs: List<Tablatura.GolpeVista>
             var aviso: String? = null
             if (conCuerda.size >= sinCuerda.size && conCuerda.isNotEmpty()) {
