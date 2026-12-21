@@ -717,7 +717,7 @@ class MainActivity : Activity() {
         if (comoTexto.contains("Tablaturas JAT") && comoTexto.contains("\n@ ")) {
             val bs = Tablatura.leer(comoTexto)
             if (bs.isNotEmpty()) {
-                val clave = Regex("^Tablatura ([0-9a-f]{8}) - ").find(nombre)?.groupValues?.get(1)
+                val clave = Regex("^Tablatura[ _]([0-9a-f]{8})[ _]-[ _]").find(nombre)?.groupValues?.get(1)
                 val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
                 if (g != null) archivoInterno(g.clave).writeText(comoTexto)
                 else File(carpetaImportadas(), "${comoTexto.hashCode().toUInt().toString(16).padStart(8, '0')}.txt").writeText(comoTexto)
@@ -787,7 +787,7 @@ class MainActivity : Activity() {
             val bs = Tablatura.leer(txt)
             if (bs.isEmpty()) { toast("Ese archivo no es una tablatura de Tablaturas JAT"); return }
             // si es de una guitarra que sigue en el celular, se puede escuchar
-            val clave = Regex("^Tablatura ([0-9a-f]{8}) - ").find(nombre)?.groupValues?.get(1)
+            val clave = Regex("^Tablatura[ _]([0-9a-f]{8})[ _]-[ _]").find(nombre)?.groupValues?.get(1)
             val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
             if (g != null) archivoInterno(g.clave).writeText(txt)
             ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt))

@@ -78,3 +78,9 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 ## 20 dic 2026 — 🔴 Ícono nuevo: sello de cera
 - Ícono cambiado al sello de cera de JAT (dibujado por código, liviano): cera gruesa con relieve, brillo y burbujas; símbolo de la app en metal cromado. Colores por tipo: rojo = música, verde oscuro = estudio, azul = trabajo, negro = herramientas.
 - Archivos: res/drawable/jat_sello_bg.xml, jat_sello_fg.xml, mipmap-anydpi-v26/jat_sello.xml y PNG por densidad (si es Android); .ico / favicon / sello.png según el programa. Los íconos viejos quedan sin usar.
+
+## 21 dic 2026 — Arreglo: la tablatura guardada (.txt) no se abría
+**Problema de Jorge:** «Tablatura_3ac9bbd0_-_Aranjuez.txt» (importada de MusicXML) no abría en Tablaturas JAT.
+**Causa:** el archivo estaba bien (probado con Tablatura.kt en la computadora: 38 renglones, cada uno con sus tiempos @, sin errores). Faltaba `text/plain` en el filtro «Abrir con» (VIEW) del AndroidManifest: al tocar el .txt en Descargas, Android no se lo daba a la app.
+**Arreglo:** VIEW acepta text/plain, text/xml y application/xml. Además el nombre con guiones bajos (como queda al pasarlo por WhatsApp o una descarga) se reconoce igual para enlazarlo con su guitarra.
+**Checklist:** 1) probar el archivo con el código de la app ✔ 2) arreglar el manifiesto ✔ 3) nombre con _ ✔ 4) MEJORAS.md y bitácora ✔ 5) subir a GitHub ✔ 6) compilar en GitHub 7) que Jorge pruebe «Abrir con → Tablaturas JAT»
