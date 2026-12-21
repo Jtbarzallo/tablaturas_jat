@@ -74,3 +74,7 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Checklist:** 1) MEJORAS.md ✔ 2) prueba en Python ✔ 3) Tablatura.kt probado en la computadora ✔ 4) pantalla, lectura de audio y modelo ✔ 5) subir a GitHub ✔ 6) compilar (la 1ª vez falló al bajar una librería de Maven; se relanzó) 7) que Jorge pruebe con una guitarra real
 
 **Respaldo:** cada tablatura en Descargas/ReproductorJAT/Tablaturas (.txt), se abre con «📂 Abrir guardada».
+
+## 20 dic 2026 — 🔴 Ícono nuevo: sello de cera
+- Ícono cambiado al sello de cera de JAT (dibujado por código, liviano): cera gruesa con relieve, brillo y burbujas; símbolo de la app en metal cromado. Colores por tipo: rojo = música, verde oscuro = estudio, azul = trabajo, negro = herramientas.
+- Archivos: res/drawable/jat_sello_bg.xml, jat_sello_fg.xml, mipmap-anydpi-v26/jat_sello.xml y PNG por densidad (si es Android); .ico / favicon / sello.png según el programa. Los íconos viejos quedan sin usar.
