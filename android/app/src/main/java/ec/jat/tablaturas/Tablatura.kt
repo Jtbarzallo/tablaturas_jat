@@ -26,6 +26,12 @@ object Tablatura {
     val AFINACION = intArrayOf(40, 45, 50, 55, 59, 64)
     val NOMBRES = arrayOf("E", "A", "D", "G", "B", "e")
     const val TRASTE_MAX = 19
+    /** La tablatura que se está viendo usa la 6ª cuerda en Re (un tono más abajo). */
+    @Volatile var sextaRe = false
+    /** Nota de la cuerda al aire en la tablatura que se está viendo. */
+    fun alAire(c: Int) = AFINACION[c] - (if (c == 0 && sextaRe) 2 else 0)
+    private const val TXT_RE = "Afinación: 6ª cuerda en Re (D A D G B e)"
+    fun esSextaRe(texto: String) = texto.take(3000).contains(TXT_RE)
     /** Las tablaturas sin esta marca se hicieron con el error de tiempo (notas corridas): conviene rehacerlas. */
     const val MARCA_VERSION = "Cálculo v2 (tiempos corregidos)"
 
@@ -211,7 +217,7 @@ object Tablatura {
      * Vuelve a armar los renglones a partir de los golpes con su segundo (sirve para cambiar el tamaño
      * de letra y para las tablaturas importadas). La columna de cada golpe se recalcula.
      */
-    fun bloquesDe(golpes: List<GolpeVista>, ancho: Int = 34): List<Bloque> {
+    fun bloquesDe(golpes: List<GolpeVista>, ancho: Int = 34, re: Boolean = false): List<Bloque> {
         val gs = golpes.filter { it.cuerdas.isNotEmpty() }
         val out = ArrayList<Bloque>()
         var i = 0
@@ -233,17 +239,17 @@ object Tablatura {
                 i++
             }
             val sb = StringBuilder()
-            for (c in 5 downTo 0) { sb.append(NOMBRES[c]).append('|').append(lineas[c]); if (c > 0) sb.append('\n') }
+            for (c in 5 downTo 0) { sb.append(if (c == 0 && re) "D" else NOMBRES[c]).append('|').append(lineas[c]); if (c > 0) sb.append('\n') }
             out.add(Bloque(desde, sb.toString(), vistas))
         }
         return out
     }
 
     /** Varias guitarras a la vez: el renglón de la 1ª y debajo lo que tocan las otras en ese mismo rato. */
-    fun bloquesJuntas(golpes: List<GolpeVista>, ancho: Int = 34): List<Bloque> {
+    fun bloquesJuntas(golpes: List<GolpeVista>, ancho: Int = 34, re: Boolean = false): List<Bloque> {
         val voces = golpes.map { it.voz }.distinct().sorted()
         val base = bloquesDe(golpes.filter { it.voz == voces.firstOrNull() }, ancho)
-        if (voces.size < 2 || base.isEmpty()) return bloquesDe(golpes, ancho)
+        if (voces.size < 2 || base.isEmpty()) return bloquesDe(golpes, ancho, re)
         val out = ArrayList<Bloque>()
         for ((k, b) in base.withIndex()) {
             val ini = if (k == 0) -1e9 else b.segundo
@@ -294,10 +300,10 @@ object Tablatura {
     fun tiempo(seg: Double): String { val s = seg.toInt(); return String.format("%d:%02d", s / 60, s % 60) }
 
     /** Toda la tablatura como texto (es lo que se guarda en Descargas). */
-    fun texto(titulo: String, bs: List<Bloque>, origen: String? = null, ritmo: Double? = null, voces: List<String> = emptyList()): String {
+    fun texto(titulo: String, bs: List<Bloque>, origen: String? = null, ritmo: Double? = null, voces: List<String> = emptyList(), re: Boolean = false): String {
         val sb = StringBuilder()
         sb.append(titulo).append('\n')
-        sb.append("Afinación estándar (E A D G B e) · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
+        sb.append(if (re) TXT_RE else "Afinación estándar (E A D G B e)").append(" · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
         sb.append(origen ?: "Hecha por Tablaturas JAT a partir de la guitarra separada (aproximada: revísala con el oído)").append('\n')
         if (ritmo != null) sb.append("Ritmo: ").append(ritmo.toInt()).append(" golpes por minuto\n")
         sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n")
@@ -374,7 +380,7 @@ object Tablatura {
     }
 
     /** Nombre de la cuerda para mostrar: 0 → "6ª (Mi grave)" … 5 → "1ª (Mi agudo)". */
-    fun nombreCuerda(c: Int): String = arrayOf("6ª cuerda (Mi grave)", "5ª cuerda (La)", "4ª cuerda (Re)",
+    fun nombreCuerda(c: Int): String = arrayOf(if (sextaRe) "6ª cuerda (Re grave)" else "6ª cuerda (Mi grave)", "5ª cuerda (La)", "4ª cuerda (Re)",
         "3ª cuerda (Sol)", "2ª cuerda (Si)", "1ª cuerda (Mi agudo)")[c]
 
     /** Nombre de una nota para mostrar (ej. 57 → "La3"). */

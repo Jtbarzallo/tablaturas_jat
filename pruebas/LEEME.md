@@ -13,3 +13,6 @@ Resultado (6 dic 2026): 40 de 54 notas bien, 16 sobrantes (antes del arreglo: 10
 3. `gen.py` arma un MIDI (con cambio de tempo) y un MusicXML con tablatura; `PruebaOtros.kt` los lee: **200/200** y **200/200**.
 4. `PruebaTxt.kt`: tablatura en texto, 15 acordes (**15/15**), arpegios y guardar/volver a leer una importada.
 Compilar: `kotlinc Tablatura.kt Acordes.kt Importar.kt -d lib.jar` y luego cada prueba con `-cp lib.jar`.
+
+## Arreglo para guitarra (21 dic 2026) — `arreglo/PruebaArreglo.kt`
+`kotlinc Tablatura.kt Acordes.kt Importar.kt Arreglo.kt PruebaArreglo.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaArregloKt partitura.xml`. Comprueba repeticiones, que la melodía quede completa, que la mano alcance y que se guarde y lea igual. Debe terminar en **TODO BIEN**.

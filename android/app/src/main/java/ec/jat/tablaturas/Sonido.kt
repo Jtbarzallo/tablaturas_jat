@@ -38,10 +38,12 @@ class Sonido(private val ctx: Context) {
             }
             // cuándo vuelve a sonar cada cuerda (para apagar la anterior)
             data class N(val ini: Int, val cuerda: Int, val midi: Int)
-            val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), c, Tablatura.AFINACION[c] + tr) } }
-            for ((k, n) in ns.withIndex()) {
+            val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), c, Tablatura.alAire(c) + tr) } }
+            // (de atrás hacia adelante: así se sabe al vuelo, sin buscar en toda la lista)
+            val prox = IntArray(6) { Int.MAX_VALUE }
+            for (n in ns.asReversed()) {
+                val sig = prox[n.cuerda]; prox[n.cuerda] = n.ini
                 val m = muestra(n.midi) ?: continue
-                val sig = ns.drop(k + 1).firstOrNull { it.cuerda == n.cuerda && it.ini > n.ini }?.ini ?: Int.MAX_VALUE
                 val fin = minOf(m.size, sig - n.ini, total - n.ini)
                 val apagar = (SR * 0.015).toInt()
                 for (i in 0 until fin) {
@@ -68,13 +70,19 @@ class Sonido(private val ctx: Context) {
         get() = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getString("guitarra", "acero") ?: "acero"
         set(v) { ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().putString("guitarra", v).apply() }
 
-    /** La grabación de una nota (MIDI 40–84); las de fuera se suben o bajan de octava. */
+    /** La grabación de una nota (MIDI 38–84); las de fuera se suben o bajan de octava. */
     fun muestra(midi: Int): ShortArray? {
         var m = midi
-        while (m < 40) m += 12
+        while (m < 38) m += 12
         while (m > 84) m -= 12
         val tipo = guitarra
         return cache.getOrPut("$tipo/$m") {
+            // la de acero no tiene grabados Re y Re# graves: se hacen bajando el Mi
+            if (m < 40 && tipo == "acero") {
+                val e = muestra(40) ?: return null
+                val r = Math.pow(2.0, (m - 40) / 12.0)
+                return ShortArray(e.size) { e[(it * r).toInt()] }.also { cache["$tipo/$m"] = it }
+            }
             try {
                 val b = ctx.assets.open("$tipo/$m.pcm").use { it.readBytes() }
                 val sb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()

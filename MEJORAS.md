@@ -16,6 +16,9 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-20 (fase 1): 📥 importar tablaturas de internet: Guitar Pro 3/4/5, MusicXML (.musicxml/.xml/.mxl, MuseScore), MIDI y texto copiado (e|---5---); también con «Compartir → Tablaturas JAT» y «Abrir con». Elegir pista si trae varias. Respaldo .txt en Descargas. Pedido de Jorge
 - [x] 2026-12-20 (fase 1): ícono nuevo estilo sello de cera (púa con cuerdas y números de tablatura en relieve), dibujado por código
 
+- [x] 2026-12-21: 🎹➜🎸 arreglo automático de música de piano para una guitarra clásica (octavas por secciones, tono, 6ª en Re, digitación; Completo / Medio / Fácil). Idea de Jorge
+- [x] 2026-12-21: MusicXML sigue las repeticiones, casillas de 1ª y 2ª vez, D.S./D.C. y Coda
+
 ## Pendientes
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
 - [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
@@ -26,7 +29,7 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 ### Fase 3 — aprobadas
 - [ ] Pestaña «Buscar música»: navegador interno con accesos a GProTab (sin cuenta) y Ultimate Guitar; descarga directa a la app (idea de Jorge)
 - [ ] Tocar sobre la canción original: la pista sin guitarra del Separador de fondo
-- [ ] Versión fácil (acordes básicos o solo la melodía)
+- [ ] Versión fácil con acordes básicos (melodía y bajo ya está, en los arreglos de piano)
 - [ ] Dedos sugeridos (1 índice, 2 medio…)
 - [ ] Capo y cambio de tono; afinaciones alternativas (Drop D, medio tono abajo)
 - [ ] Exportar a PDF para imprimir
@@ -40,4 +43,6 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Compases y ritmo en las detectadas (usar los golpes por minuto del Reproductor)
 - [x] (21 dic) Botón ⬇ "Actualizar" desde la app
 - [ ] Abrir Guitar Pro 6, 7 y 8 (.gpx, .gp)
-- [ ] Repeticiones (‖: :‖) en las importadas: hoy se leen de corrido
+- [ ] Repeticiones (‖: :‖) en Guitar Pro (en MusicXML ya se siguen)
+- [ ] Arreglo: adornos rápidos (notas de gracia) y elegir a mano el tono
+- [ ] Arreglo: escuchar la partitura original de piano para comparar

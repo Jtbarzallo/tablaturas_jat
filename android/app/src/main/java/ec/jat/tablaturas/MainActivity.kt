@@ -178,7 +178,7 @@ class MainActivity : Activity() {
                     val titulo = try { f.bufferedReader().use { it.readLine() } ?: f.name } catch (e: Exception) { f.name }
                     addView(boton("🎼 $titulo", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply {
                         gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt)) }
+                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt)) }
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
                 }
             }
@@ -308,7 +308,7 @@ class MainActivity : Activity() {
         val txt = archivoInterno(g.clave).readText()
         val bs = Tablatura.leer(txt)
         if (bs.isEmpty()) { crear(g); return }
-        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt))
+        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt))
     }
 
     // ---------------- Pantalla 2: ver la tablatura (con línea de tiempo) ----------------
@@ -355,9 +355,10 @@ class MainActivity : Activity() {
 
     private var voces = listOf<String>()
     private val silencio = HashSet<Int>()
-    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList()) {
+    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false) {
         enLista = false
         pararMusica()
+        Tablatura.sextaRe = re
         audioActual = audio
         ritmoActual = ritmo
         bucleA = -1; bucleB = -1
@@ -369,6 +370,7 @@ class MainActivity : Activity() {
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
         raiz.addView(texto(titulo, 20f, negrita = true))
+        if (re) raiz.addView(texto("🎵 Antes de tocar, baja la 6ª cuerda de Mi a Re", 16f))
         val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(4)) }
         fila.addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { pararMusica(); mostrarLista() } })
         val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) } }
@@ -490,7 +492,7 @@ class MainActivity : Activity() {
     /** Arma los renglones con el tamaño de letra y los colores elegidos (sin parar la música). */
     private fun armarLista() {
         val tam = tamLetra
-        val bloques = Tablatura.bloquesJuntas(golpesTodos, anchoEnLetras(tam))
+        val bloques = Tablatura.bloquesJuntas(golpesTodos, anchoEnLetras(tam), Tablatura.sextaRe)
         lista.removeAllViews()
         lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire. " +
             "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
@@ -515,7 +517,7 @@ class MainActivity : Activity() {
         txtAhora.textSize = tam * 0.95f
     }
 
-    private fun midiDe(c: Int, tr: Int) = Tablatura.AFINACION[c] + tr
+    private fun midiDe(c: Int, tr: Int) = Tablatura.alAire(c) + tr
 
     /** Describe un golpe: "2ª cuerda (Si), traste 3 = Re". */
     private fun describir(g: Tablatura.GolpeVista, solo: Int? = null): String {
@@ -802,7 +804,7 @@ class MainActivity : Activity() {
                 val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
                 if (g != null) archivoInterno(g.clave).writeText(comoTexto)
                 else File(carpetaImportadas(), "${comoTexto.hashCode().toUInt().toString(16).padStart(8, '0')}.txt").writeText(comoTexto)
-                ver(comoTexto.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(comoTexto), Tablatura.voces(comoTexto))
+                ver(comoTexto.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(comoTexto), Tablatura.voces(comoTexto), Tablatura.esSextaRe(comoTexto))
                 return
             }
         }
@@ -824,13 +826,52 @@ class MainActivity : Activity() {
     /** Si el archivo trae varias pistas, se pregunta cuál (primero las de guitarra). */
     private fun elegirPista(r: Importar.Resultado, nombre: String) {
         val ps = r.pistas.sortedByDescending { if (it.esGuitarra) 1 else 0 }
-        if (ps.size == 1) { guardarImportada(r, ps[0], nombre); return }
+        val conNotas = ps.filter { it.notas.isNotEmpty() }
+        if (ps.size == 1) {
+            if (conNotas.isNotEmpty() && Arreglo.conviene(ps[0].notas)) elegirNivel(r, conNotas, nombre, ps[0]) else guardarImportada(r, ps[0], nombre)
+            return
+        }
         val gu = ps.filter { it.esGuitarra }.takeIf { it.size >= 2 } ?: ps
-        val etiquetas = (listOf("🎸🎸 Ver juntas (${gu.size}), con 🔊/🔇 para cada una", "🔗 Unir en una sola para tocarla tú") +
+        // para arreglar: el piano si hay uno (o sus dos manos); si no, todas las pistas
+        val piano = conNotas.filter { it.nombre.lowercase().contains("pian") }.ifEmpty { conNotas }
+        val etiquetas = ((if (piano.isEmpty()) emptyList() else listOf("🎹➜🎸 Arreglar para una guitarra clásica")) + listOf("🎸🎸 Ver juntas (${gu.size}), con 🔊/🔇 para cada una", "🔗 Unir en una sola para tocarla tú") +
             ps.map { (if (it.esGuitarra) "🎸 " else "🎵 ") + it.nombre + " · " + it.golpes.size + " golpes" }).toTypedArray()
         AlertDialog.Builder(this).setTitle("¿Qué pista quieres ver?")
-            .setItems(etiquetas) { _, i -> when (i) { 0 -> guardarVarias(r, gu, nombre, false); 1 -> guardarVarias(r, gu, nombre, true); else -> guardarImportada(r, ps[i - 2], nombre) } }
+            .setItems(etiquetas) { _, n -> when (val i = if (piano.isEmpty()) n else n - 1) { -1 -> elegirNivel(r, piano, nombre, null); 0 -> guardarVarias(r, gu, nombre, false); 1 -> guardarVarias(r, gu, nombre, true); else -> guardarImportada(r, ps[i - 2], nombre) } }
             .setNegativeButton("Cancelar", null).show()
+    }
+
+    /** Arreglo automático: se elige qué tan completo (la melodía va siempre). [tal]: la pista, para poder dejarla como está. */
+    private fun elegirNivel(r: Importar.Resultado, ps: List<Importar.Pista>, nombre: String, tal: Importar.Pista?) {
+        val op = listOf("🎸 Completo: melodía, bajo y acompañamiento", "🎸 Medio: con menos acompañamiento", "🎸 Fácil: solo melodía y bajo") +
+            (if (tal != null) listOf("Dejar como está (sin arreglar)") else emptyList())
+        AlertDialog.Builder(this).setTitle("¿Cómo la arreglo para tu guitarra?")
+            .setItems(op.toTypedArray()) { _, i ->
+                if (i == 3) guardarImportada(r, tal!!, nombre)
+                else guardarArreglo(r, ps, nombre, arrayOf(Arreglo.Nivel.COMPLETO, Arreglo.Nivel.MEDIO, Arreglo.Nivel.FACIL)[i])
+            }.setNegativeButton("Cancelar", null).show()
+    }
+
+    private fun guardarArreglo(r: Importar.Resultado, ps: List<Importar.Pista>, nombre: String, nivel: Arreglo.Nivel) {
+        toast("Arreglando para guitarra…")
+        Thread {
+            try {
+                val a = Arreglo.arreglar(Arreglo.juntar(ps.map { it.notas }), nivel)
+                val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + " · Guitarra (${nivel.nombre})"
+                val resumen = a.resumen()
+                val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · Arreglo automático ${nivel.nombre}: " + resumen.joinToString(" · ")
+                val txt = Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe)
+                main.post {
+                    val clave = (nombre + "|arreglo" + nivel.name).hashCode().toUInt().toString(16).padStart(8, '0')
+                    File(carpetaImportadas(), "$clave.txt").writeText(txt)
+                    val respaldo = guardarEnDescargas(clave, titulo, txt)
+                    ver(titulo, null, Tablatura.leer(txt), r.ritmo, re = a.sextaRe)
+                    AlertDialog.Builder(this).setTitle("Lista para guitarra")
+                        .setMessage(resumen.joinToString("\n") { "• $it" } + (if (respaldo) "\n\nGuardada en Descargas/ReproductorJAT/Tablaturas" else ""))
+                        .setPositiveButton("Ver", null).show()
+                }
+            } catch (e: Throwable) { main.post { toast("⚠ No pude arreglar «$nombre»") } }
+        }.start()
     }
 
     /** Varias guitarras: juntas (una debajo de otra) o unidas en una sola con arreglos. */
@@ -900,7 +941,7 @@ class MainActivity : Activity() {
             val clave = Regex("^Tablatura[ _]([0-9a-f]{8})[ _]-[ _]").find(nombre)?.groupValues?.get(1)
             val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
             if (g != null) archivoInterno(g.clave).writeText(txt)
-            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt))
+            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt))
         }
     }
 

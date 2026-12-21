@@ -108,3 +108,19 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Pedido de Jorge:** no tenía el botón de actualización.
 **Cómo funciona:** en la pantalla principal, «⬇ Actualizar la app (tienes la 1.0.x)». Pregunta a GitHub la última versión; si es más nueva, la baja con el descargador de Android y abre el instalador. Si falta el permiso, abre «Permitir de esta fuente». Sin receptores: revisa la descarga cada segundo (liviano). Misma firma (jat.keystore), así que se instala encima sin borrar tablaturas.
 **Checklist:** 1) permisos INTERNET + instalar ✔ 2) botón ✔ 3) bitácora/MEJORAS ✔ 4) GitHub ✔ 5) compilar 6) Jorge instala esta versión a mano por última vez; desde ahí, con el botón
+
+## 21 dic 2026 — Arreglo automático: música de piano ➜ una guitarra clásica
+**Pedido de Jorge:** «Corazón de Niño» (piano, MusicXML) pedía trastes imposibles; quiere que el programa acomode solo esta y las próximas obras. Oyó la muestra y la aprobó.
+**Por qué no bastaba bajar tonos:** el original llega al traste 34; bajando 3 tonos todavía llega al 28. Hay que bajar octavas por secciones.
+**Cómo funciona (`Arreglo.kt`, sin Android):**
+- Papeles: melodía (nunca se quita), bajo, segunda voz, acompañamiento. Usa los dos pentagramas; en MIDI, las dos pistas o el Do central.
+- La melodía cambia de octava por secciones, lo menos posible, con techo en el traste 13.
+- Prueba los 12 tonos y la 6ª en Mi o en Re; se queda en el tono original salvo que otro sea claramente más cómodo.
+- Digitación con la mano: máximo 5 trastes, 4 dedos, cejilla y melodía sostenida. Lo que no cabe se quita (acompañamiento → segunda voz → bajo) y se marca en naranja.
+- Al importar una partitura así pregunta: Completo / Medio / Fácil / Dejar como está. En archivos con varias pistas, arriba de la lista.
+**Afinación 6ª en Re:** el archivo dice «6ª cuerda en Re», el renglón se llama D y la pantalla avisa; suena bien en acero y nylon.
+**También:** MusicXML sigue repeticiones, casillas, D.S./D.C. y Coda. La mezcla de «Solo las notas» ya no busca en toda la lista por cada nota (más liviana).
+**Respaldo:** cada arreglo se guarda en Descargas/ReproductorJAT/Tablaturas.
+**Prueba dura (código real de la app, en la computadora):** Corazón de Niño 1873 notas (con repeticiones) en 0,2 s, traste máximo 13, queda el 83 %; 60 pianos inventados, casos raros y una obra de 10 min (0,13 s): melodía completa y 0 posiciones imposibles, en los 3 niveles. Importar tablatura y MIDI: igual que antes.
+**Falta probar:** la digitación en una guitarra real, y las pantallas en el celular.
+**Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pruebas ✔ 4) pantalla ✔ 5) bitácora ✔ 6) GitHub ✔ 7) compilar 8) que Jorge vuelva a importar score.xml

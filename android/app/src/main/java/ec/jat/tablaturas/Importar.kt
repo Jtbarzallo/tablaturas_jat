@@ -13,14 +13,15 @@ import kotlin.math.pow
  *  - MusicXML (.musicxml .xml .mxl, p. ej. de MuseScore): si trae tablatura usa sus cuerdas; si no, las calcula.
  *  - MIDI (.mid): notas y ritmo; las cuerdas y trastes se calculan (como en las detectadas).
  *  - Texto (e|---5---): lo que se copia de una página; el ritmo es aproximado.
- * Las repeticiones (‖: :‖) no se repiten: se lee de corrido.
+ * En MusicXML se siguen las repeticiones (‖: :‖, 1ª y 2ª vez, D.S./D.C. y Coda); en los demás se lee de corrido.
  *
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
 object Importar {
 
     /** Una pista del archivo (Guitar Pro y MusicXML pueden traer varias guitarras). */
-    data class Pista(val nombre: String, val golpes: List<Tablatura.GolpeVista>, val esGuitarra: Boolean, val aviso: String? = null)
+    data class Pista(val nombre: String, val golpes: List<Tablatura.GolpeVista>, val esGuitarra: Boolean, val aviso: String? = null,
+                     val notas: List<Arreglo.Nota> = emptyList())
     data class Resultado(val titulo: String?, val formato: String, val ritmo: Double?, val pistas: List<Pista>, val aviso: String? = null)
 
     class NoSoportado(msg: String) : Exception(msg)
@@ -349,23 +350,29 @@ object Importar {
         fun hijo(e: Element, n: String) = hijos(e, n).firstOrNull()
         fun texto(e: Element?, n: String) = e?.let { hijo(it, n)?.textContent?.trim() }
         val titulo = listOfNotNull(texto(hijo(raiz, "work"), "work-title"), texto(raiz, "movement-title")).firstOrNull { it.isNotBlank() }
+            ?: hijos(raiz, "credit").firstOrNull { texto(it, "credit-type") == "title" }?.let { texto(it, "credit-words") }?.takeIf { it.isNotBlank() }
         val nombres = HashMap<String, String>()
         hijo(raiz, "part-list")?.let { pl -> for (sp in hijos(pl, "score-part")) nombres[sp.getAttribute("id")] = texto(sp, "part-name") ?: "" }
         val pistas = ArrayList<Pista>()
         var ritmoGeneral: Double? = null
         // el ritmo suele venir solo en la 1ª parte: se guardan las partes y después se usan los tempos de la que los trae
-        class Parte(val id: String, val tempos: List<Pair<Double, Double>>, val con: List<Triple<Double, Int, Int>>, val sin: List<Pair<Double, Int>>, val af: IntArray?, val lineas: Int)
+        class Parte(val id: String, val tempos: List<Pair<Double, Double>>, val con: List<Triple<Double, Int, Int>>, val sin: List<DoubleArray>, val af: IntArray?, val lineas: Int)
         val partes = ArrayList<Parte>()
+        var orden: List<Int>? = null
         for (part in hijos(raiz, "part")) {
+            val compases = hijos(part, "measure")
+            val ord = orden ?: ordenCompases(compases).also { orden = it }
             var divisiones = 1.0
             var q = 0.0                     // posición en negras
             var ultimaIni = 0.0
             val tempos = ArrayList<Pair<Double, Double>>()
             val conCuerda = ArrayList<Triple<Double, Int, Int>>()
-            val sinCuerda = ArrayList<Pair<Double, Int>>()
+            val sinCuerda = ArrayList<DoubleArray>()   // inicio, duración (negras), tono, pentagrama
             var afinacion: IntArray? = null
             var lineas = 6
-            for (comp in hijos(part, "measure")) {
+            for (nc in ord) {
+                val comp = compases.getOrNull(nc) ?: continue
+                var qFin = q                // el compás termina donde termina su voz más larga
                 for (e in (0 until comp.childNodes.length).map { comp.childNodes.item(it) }.filterIsInstance<Element>()) {
                     when (e.tagName) {
                         "attributes" -> {
@@ -404,12 +411,18 @@ object Importar {
                                 val pitch = hijo(e, "pitch")
                                 val midi = pitch?.let { midiDe(texto(it, "step"), texto(it, "alter"), texto(it, "octave")) }
                                 if (cuerda != null && traste != null) conCuerda.add(Triple(ini, cuerda, traste))
-                                else if (midi != null) sinCuerda.add(ini to midi)
+                                else if (midi != null) sinCuerda.add(doubleArrayOf(ini, dur, midi.toDouble(), texto(e, "staff")?.toDoubleOrNull() ?: 0.0))
+                            } else if (ligada && !silencio) {
+                                // ligadura: se alarga la nota que ya sonaba
+                                val x = hijo(e, "pitch")?.let { midiDe(texto(it, "step"), texto(it, "alter"), texto(it, "octave")) }
+                                if (x != null) sinCuerda.lastOrNull { it[2].toInt() == x && abs(it[0] + it[1] - ini) < 0.01 }?.let { it[1] += dur }
                             }
                             if (!acorde) { ultimaIni = q; if (!gracia) q += dur }
                         }
                     }
+                    if (q > qFin) qFin = q
                 }
+                q = qFin
             }
             partes.add(Parte(part.getAttribute("id"), tempos, conCuerda, sinCuerda, afinacion, lineas))
         }
@@ -433,15 +446,57 @@ object Importar {
                 gs = r.first
                 if (r.second) aviso = "Esta pista no está en afinación estándar: se pasó a E A D G B e."
             } else {
-                gs = golpesDeNotas(sinCuerda.map { segundo(it.first) to it.second })
+                gs = golpesDeNotas(sinCuerda.map { segundo(it[0]) to it[2].toInt() })
                 if (gs.isNotEmpty()) aviso = "La partitura no traía cuerdas ni trastes: la app los calculó."
             }
             if (gs.isEmpty()) continue
+            val dosManos = sinCuerda.any { it[3] > 1.5 }
+            val notas = if (conCuerda.size >= sinCuerda.size) emptyList() else sinCuerda.map {
+                val s = segundo(it[0]); Arreglo.Nota(s, segundo(it[0] + it[1]) - s, it[2].toInt(), if (!dosManos) -1 else if (it[3] > 1.5) 1 else 0) }
             val esGuit = nombre.lowercase().let { (it.contains("guit") || it.contains("tab")) && !it.contains("bass") && !it.contains("bajo") } || conCuerda.isNotEmpty()
-            pistas.add(Pista(nombre, gs, esGuit, aviso))
+            pistas.add(Pista(nombre, gs, esGuit, aviso, notas))
         }
         if (pistas.isEmpty()) throw NoSoportado("La partitura no tiene notas que pueda pasar a tablatura.")
         return Resultado(titulo, "MusicXML", ritmoGeneral, pistas)
+    }
+
+    /** En qué orden se tocan los compases: repeticiones, casillas de 1ª y 2ª vez, D.S./D.C., Coda y Fine. */
+    private fun ordenCompases(cs: List<Element>): List<Int> {
+        class C(var abre: Boolean = false, var cierra: Int = 0, var casilla: Set<Int> = emptySet(), var segno: Boolean = false, var coda: Boolean = false,
+                var aCoda: Boolean = false, var ds: Boolean = false, var dc: Boolean = false, var fine: Boolean = false)
+        val info = cs.map { C() }
+        var abierta = emptySet<Int>()
+        for ((i, c) in cs.withIndex()) {
+            val x = info[i]
+            fun todos(n: String) = c.getElementsByTagName(n).let { l -> (0 until l.length).map { l.item(it) as Element } }
+            var termina = false
+            for (e in todos("ending")) if (e.getAttribute("type") == "start") abierta = e.getAttribute("number").split(',', ' ').mapNotNull { it.trim().toIntOrNull() }.toSet() else termina = true
+            x.casilla = abierta; if (termina) abierta = emptySet()
+            for (e in todos("repeat")) if (e.getAttribute("direction") == "forward") x.abre = true else x.cierra = (e.getAttribute("times").toIntOrNull() ?: 2).coerceIn(2, 8)
+            for (e in todos("sound")) {
+                if (e.hasAttribute("segno")) x.segno = true; if (e.hasAttribute("coda")) x.coda = true
+                if (e.hasAttribute("tocoda")) x.aCoda = true; if (e.hasAttribute("dalsegno")) x.ds = true
+                if (e.hasAttribute("dacapo")) x.dc = true; if (e.hasAttribute("fine")) x.fine = true
+            }
+            if (todos("segno").isNotEmpty()) x.segno = true
+        }
+        val out = ArrayList<Int>()
+        var i = 0; var inicio = 0; var vez = 1; var salto = false
+        while (i < cs.size && out.size < cs.size * 8 + 8) {
+            val x = info[i]
+            if (x.abre && inicio != i) { inicio = i; vez = 1 }
+            if (x.casilla.isNotEmpty() && !salto && vez !in x.casilla) { i++; continue }
+            if (x.casilla.isNotEmpty() && salto && (i + 1 until cs.size).any { info[it].casilla.isNotEmpty() && (i..it).all { k -> info[k].casilla.isNotEmpty() } && info[it].casilla != x.casilla }) { i++; continue }
+            out.add(i)
+            if (salto && x.fine) break
+            if (salto && x.aCoda) { val c = info.indexOfFirst { it.coda }; if (c > i) { i = c; continue } }
+            if (x.cierra > 0 && !salto) { if (vez < x.cierra) { vez++; i = inicio; continue } else { vez = 1; inicio = i + 1 } }
+            if (!salto && (x.ds || x.dc)) { salto = true; i = if (x.ds) info.indexOfFirst { it.segno }.coerceAtLeast(0) else 0; continue }
+            // al salir de la última casilla empieza otra sección
+            if (x.casilla.isNotEmpty() && x.cierra == 0 && info.getOrNull(i + 1)?.casilla?.isEmpty() == true) { vez = 1; inicio = i + 1 }
+            i++
+        }
+        return out
     }
 
     private fun midiDe(paso: String?, alter: String?, octava: String?): Int? {
@@ -460,7 +515,7 @@ object Importar {
         fun vlq(): Int { var v = 0; repeat(4) { val c = u8(); v = (v shl 7) or (c and 0x7F); if (c and 0x80 == 0) return v }; return v }
         p = 4; val hl = u32(); u16(); val nTr = u16(); val div = u16(); p = 8 + hl
         if (div and 0x8000 != 0) throw NoSoportado("Este MIDI usa un tiempo que no puedo leer (SMPTE).")
-        data class Ev(val tick: Long, val canal: Int, val nota: Int)
+        class Ev(val tick: Long, val canal: Int, val nota: Int, var fin: Long)
         val notasPorPista = ArrayList<Pair<String, ArrayList<Ev>>>()
         val tempos = ArrayList<Pair<Long, Int>>().apply { add(0L to 500000) }
         val programa = HashMap<Int, Int>()
@@ -470,7 +525,7 @@ object Importar {
             val len = u32(); val fin = minOf(b.size, p + len)
             if (id != "MTrk") { p = fin; continue }
             var tick = 0L; var estado = 0; var nombre = ""
-            val evs = ArrayList<Ev>()
+            val evs = ArrayList<Ev>(); val suenan = HashMap<Int, Ev>()
             try {
                 while (p < fin) {
                     tick += vlq()
@@ -483,8 +538,10 @@ object Importar {
                             else { if (tipo == 0x03) nombre = String(b, p, minOf(l, fin - p), Charsets.ISO_8859_1); p += l }
                         }
                         c == 0xF0 || c == 0xF7 -> p += vlq()
-                        c and 0xF0 == 0x90 -> { val n = u8(); val v = u8(); if (v > 0) evs.add(Ev(tick, c and 0x0F, n)) }
-                        c and 0xF0 == 0x80 || c and 0xF0 == 0xA0 || c and 0xF0 == 0xB0 || c and 0xF0 == 0xE0 -> p += 2
+                        c and 0xF0 == 0x90 -> { val n = u8(); val v = u8(); val k = (c and 0x0F) * 128 + n
+                            suenan.remove(k)?.fin = tick; if (v > 0) { val x = Ev(tick, c and 0x0F, n, tick + div); evs.add(x); suenan[k] = x } }
+                        c and 0xF0 == 0x80 -> { val n = u8(); u8(); suenan.remove((c and 0x0F) * 128 + n)?.fin = tick }
+                        c and 0xF0 == 0xA0 || c and 0xF0 == 0xB0 || c and 0xF0 == 0xE0 -> p += 2
                         c and 0xF0 == 0xC0 -> programa[c and 0x0F] = u8()
                         c and 0xF0 == 0xD0 -> p += 1
                         else -> break
@@ -509,7 +566,8 @@ object Importar {
                 val gs = golpesDeNotas(evs.map { segundo(it.tick) to it.nota })
                 if (gs.isEmpty()) continue
                 val nombre = par.first.ifBlank { "Pista ${i + 1}" + if (par.second.map { it.canal }.distinct().size > 1) " (canal ${canal + 1})" else "" }
-                pistas.add(Pista(nombre, gs, prog in 24..31 || nombre.lowercase().contains("guit"), "El MIDI no trae cuerdas ni trastes: la app los calculó."))
+                pistas.add(Pista(nombre, gs, prog in 24..31 || nombre.lowercase().contains("guit"), "El MIDI no trae cuerdas ni trastes: la app los calculó.",
+                    evs.map { val s = segundo(it.tick); Arreglo.Nota(s, segundo(it.fin) - s, it.nota, -1) }))
             }
         }
         if (pistas.isEmpty()) throw NoSoportado("El MIDI no tiene notas.")
