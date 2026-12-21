@@ -169,6 +169,8 @@ class MainActivity : Activity() {
             addView(boton("📥 Importar tablatura (Guitar Pro, MusicXML, MIDI, texto)", VERDE).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             addView(texto("También puedes compartir un archivo o una tablatura copiada desde otra app → «Tablaturas JAT».", 14f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
+            addView(boton("⬇ Actualizar la app (tienes la ${versionMia()})", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { actualizar() } },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             val imps = importadas()
             if (imps.isNotEmpty()) {
                 addView(texto("📥 Importadas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -720,6 +722,58 @@ class MainActivity : Activity() {
         try { sonido.detener() } catch (e: Exception) {}
         tabs.forEach { it.tiempo = null }
         bloqueActivo = -1
+    }
+
+    // ---------------- ⬇ Actualizar (última versión de GitHub) ----------------
+
+    private fun versionMia() = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
+
+    private fun actualizar() {
+        toast("Buscando versión nueva…")
+        Thread {
+            try {
+                val c = java.net.URL("https://api.github.com/repos/Jtbarzallo/tablaturas_jat/releases/latest").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10000; c.readTimeout = 10000
+                val j = org.json.JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                val nueva = j.getString("tag_name").removePrefix("v")
+                val url = j.getJSONArray("assets").getJSONObject(0).getString("browser_download_url")
+                val num = { v: String -> v.split('.').map { it.toIntOrNull() ?: 0 } }
+                val (a, b) = num(nueva) to num(versionMia())
+                val mayor = (0 until maxOf(a.size, b.size)).firstOrNull { a.getOrElse(it) { 0 } != b.getOrElse(it) { 0 } }?.let { a.getOrElse(it) { 0 } > b.getOrElse(it) { 0 } } ?: false
+                main.post {
+                    if (!mayor) toast("Ya tienes la última versión (${versionMia()})")
+                    else AlertDialog.Builder(this).setTitle("Hay una versión nueva: $nueva")
+                        .setMessage("Tienes la ${versionMia()}. Tus tablaturas no se borran.")
+                        .setPositiveButton("Descargar e instalar") { _, _ -> bajar(url, nueva) }.setNegativeButton("Ahora no", null).show()
+                }
+            } catch (e: Exception) { main.post { toast("No se pudo revisar. ¿Hay internet?") } }
+        }.start()
+    }
+
+    private fun bajar(url: String, v: String) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            toast("Activa «Permitir de esta fuente» y vuelve a tocar ⬇ Actualizar")
+            try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
+            return
+        }
+        val dm = getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager
+        val id = dm.enqueue(android.app.DownloadManager.Request(Uri.parse(url)).setTitle("Tablaturas JAT $v")
+            .setMimeType("application/vnd.android.package-archive").setDestinationInExternalFilesDir(this, null, "TablaturasJAT-$v.apk")
+            .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED))
+        toast("Descargando la versión $v…")
+        Thread {
+            // se revisa cada segundo hasta que termine (sin receptores: más liviano)
+            repeat(300) {
+                Thread.sleep(1000)
+                val est = dm.query(android.app.DownloadManager.Query().setFilterById(id))?.use { if (it.moveToFirst()) it.getInt(it.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS)) else -1 } ?: -1
+                if (est == android.app.DownloadManager.STATUS_SUCCESSFUL) {
+                    main.post { try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(dm.getUriForDownloadedFile(id), "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { toast("Descargada: ábrela desde las notificaciones") } }
+                    return@Thread
+                }
+                if (est == android.app.DownloadManager.STATUS_FAILED || est == -1) { main.post { toast("No se pudo descargar. Prueba otra vez.") }; return@Thread }
+            }
+        }.start()
     }
 
     // ---------------- Importar tablaturas de internet ----------------

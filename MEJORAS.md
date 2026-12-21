@@ -38,6 +38,6 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Notas que el detector no oye (~1 de cada 4): probar con la guitarra separada real de Jorge y ajustar
 - [ ] Corregir a mano una nota (tocar un número y cambiar cuerda/traste)
 - [ ] Compases y ritmo en las detectadas (usar los golpes por minuto del Reproductor)
-- [ ] Botón ⬇ "Actualizar" desde la app (como las otras apps JAT)
+- [x] (21 dic) Botón ⬇ "Actualizar" desde la app
 - [ ] Abrir Guitar Pro 6, 7 y 8 (.gpx, .gp)
 - [ ] Repeticiones (‖: :‖) en las importadas: hoy se leen de corrido

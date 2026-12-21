@@ -103,3 +103,8 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Arreglo:** se leen todas las partes primero y la que no trae ritmo usa el de la partitura.
 **Prueba dura:** lector independiente en Python vs app (Importar.kt real): Voice 313 golpes y Piano 356, mismos segundos nota por nota (♩ = 0,88 s).
 **Checklist:** 1) causa ✔ 2) arreglo ✔ 3) prueba ✔ 4) bitácora ✔ 5) GitHub ✔ 6) compilar 7) Jorge vuelve a importar (las ya guardadas tienen los tiempos viejos)
+
+## 21 dic 2026 — Botón ⬇ Actualizar
+**Pedido de Jorge:** no tenía el botón de actualización.
+**Cómo funciona:** en la pantalla principal, «⬇ Actualizar la app (tienes la 1.0.x)». Pregunta a GitHub la última versión; si es más nueva, la baja con el descargador de Android y abre el instalador. Si falta el permiso, abre «Permitir de esta fuente». Sin receptores: revisa la descarga cada segundo (liviano). Misma firma (jat.keystore), así que se instala encima sin borrar tablaturas.
+**Checklist:** 1) permisos INTERNET + instalar ✔ 2) botón ✔ 3) bitácora/MEJORAS ✔ 4) GitHub ✔ 5) compilar 6) Jorge instala esta versión a mano por última vez; desde ahí, con el botón
