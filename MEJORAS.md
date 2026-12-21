@@ -32,6 +32,8 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Exportar a PDF para imprimir
 - [ ] Dibujar solo los renglones que se ven (canciones muy largas)
 ### Otras
+- [x] (21 dic) Varias guitarras: «Ver juntas» con 🔊/🔇 por guitarra y «Unir en una» con arreglos en naranja y % tocable
+- [ ] Unir: regla de adornos rápidos (adorno de una guitarra sobre nota larga de la otra)
 - [x] (21 dic) Abrir la tablatura guardada (.txt) con «Abrir con» desde Descargas
 - [ ] Notas que el detector no oye (~1 de cada 4): probar con la guitarra separada real de Jorge y ajustar
 - [ ] Corregir a mano una nota (tocar un número y cambiar cuerda/traste)

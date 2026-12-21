@@ -195,7 +195,7 @@ object Tablatura {
      * Cada renglón empieza con el minuto:segundo. La separación entre golpes sigue el tiempo (más guiones = más espera).
      */
     /** Un golpe dentro del dibujo: cuándo suena, en qué columna está y qué cuerda/traste se pisa. */
-    data class GolpeVista(val t: Double, val col: Int, val cuerdas: Map<Int, Int>)
+    data class GolpeVista(val t: Double, val col: Int, val cuerdas: Map<Int, Int>, val voz: Int = 0, val nota: String? = null)
 
     /** Un renglón de la tablatura: desde qué segundo empieza, su dibujo (6 líneas) y sus golpes con tiempo. */
     data class Bloque(val segundo: Double, val dibujo: String, val golpes: List<GolpeVista>)
@@ -225,7 +225,7 @@ object Tablatura {
                 val espera = if (i + 1 < gs.size) gs[i + 1].t - gs[i].t else 0.25
                 val guiones = (espera / 0.15).toInt().coerceIn(1, 4)
                 if (lineas[0].isNotEmpty() && lineas[0].length + w + guiones > ancho - 2) break
-                vistas.add(GolpeVista(gs[i].t, lineas[0].length + 2, p))
+                vistas.add(gs[i].copy(col = lineas[0].length + 2))
                 for (c in 0 until 6) {
                     val t = p[c]?.toString() ?: ""
                     lineas[c].append(t.padEnd(w, '-')).append("-".repeat(guiones))
@@ -239,10 +239,62 @@ object Tablatura {
         return out
     }
 
+    /** Varias guitarras a la vez: el renglón de la 1ª y debajo lo que tocan las otras en ese mismo rato. */
+    fun bloquesJuntas(golpes: List<GolpeVista>, ancho: Int = 34): List<Bloque> {
+        val voces = golpes.map { it.voz }.distinct().sorted()
+        val base = bloquesDe(golpes.filter { it.voz == voces.firstOrNull() }, ancho)
+        if (voces.size < 2 || base.isEmpty()) return bloquesDe(golpes, ancho)
+        val out = ArrayList<Bloque>()
+        for ((k, b) in base.withIndex()) {
+            val ini = if (k == 0) -1e9 else b.segundo
+            val fin = base.getOrNull(k + 1)?.segundo ?: 1e18
+            out.add(b)
+            for (v in voces.drop(1)) out.addAll(bloquesDe(golpes.filter { it.voz == v && it.t >= ini && it.t < fin }, ancho))
+        }
+        return out
+    }
+
+    /** Nombres de las guitarras guardadas juntas (líneas «## n Nombre»). */
+    fun voces(texto: String): List<String> = Regex("(?m)^## (\\d+) (.+)$").findAll(texto)
+        .map { it.groupValues[1].toInt() to it.groupValues[2] }.distinct().sortedBy { it.first }.map { it.second }.toList()
+
+    /**
+     * Junta varias guitarras en una tablatura que se pueda tocar con una sola mano. Arreglos, en orden:
+     * octava si no alcanza, quitar repetidas, quitar notas del medio (melodía y bajo se cuidan), subir el bajo.
+     * Devuelve los golpes (con la nota del arreglo) y el % de notas que quedaron tal cual.
+     */
+    fun unir(pistas: List<List<GolpeVista>>): Pair<List<GolpeVista>, Int> {
+        val ns = pistas.flatMap { p -> p.flatMap { g -> g.cuerdas.map { (c, tr) -> g.t to AFINACION[c] + tr } } }.sortedBy { it.first }
+        if (ns.isEmpty()) return emptyList<GolpeVista>() to 100
+        val gs = ArrayList<Golpe>(); val ts = ArrayList<Double>(); val marcas = ArrayList<String?>()
+        var cambios = 0; var i = 0
+        while (i < ns.size) {
+            var j = i; while (j < ns.size && ns[j].first - ns[i].first <= 0.03) j++
+            val q = ArrayList<String>()
+            val m = ns.subList(i, j).map { it.second }.map { o -> var x = o; while (x < 40) x += 12; while (x > 64 + TRASTE_MAX) x -= 12
+                if (x != o) { cambios++; q.add("cambié de octava una nota que no alcanzaba") }; x }
+            val r = m.distinct().sorted().toMutableList()
+            if (r.size < m.size) q.add("quité una nota repetida (la tocaban las dos)")
+            while (r.size > 1 && opciones(Golpe(0, r)).none { it.cuerdas.size == r.size }) {
+                cambios++
+                when {
+                    r.size >= 3 -> { r.removeAt(r.size / 2); q.add("quité una nota del medio para que alcance la mano") }
+                    r[0] + 12 < r[1] -> { r[0] += 12; q.add("subí el bajo una octava") }
+                    else -> { r.removeAt(0); q.add("quité el bajo: no alcanzaba junto a la melodía") }
+                }
+            }
+            gs.add(Golpe((ns[i].first * FPS).toInt(), r)); ts.add(ns[i].first)
+            marcas.add(q.distinct().joinToString("; ").ifEmpty { null })
+            i = j
+        }
+        val ps = tablatura(gs)
+        return gs.indices.map { GolpeVista(ts[it], 0, ps[it].cuerdas, 0, marcas[it]) } to (100 - cambios * 100 / ns.size).coerceAtLeast(0)
+    }
+
     fun tiempo(seg: Double): String { val s = seg.toInt(); return String.format("%d:%02d", s / 60, s % 60) }
 
     /** Toda la tablatura como texto (es lo que se guarda en Descargas). */
-    fun texto(titulo: String, bs: List<Bloque>, origen: String? = null, ritmo: Double? = null): String {
+    fun texto(titulo: String, bs: List<Bloque>, origen: String? = null, ritmo: Double? = null, voces: List<String> = emptyList()): String {
         val sb = StringBuilder()
         sb.append(titulo).append('\n')
         sb.append("Afinación estándar (E A D G B e) · la línea de arriba es la 1ª cuerda (Mi agudo)\n")
@@ -251,9 +303,15 @@ object Tablatura {
         sb.append("Las líneas que empiezan con @ son los segundos de cada golpe (las usa la app)\n")
         sb.append(MARCA_VERSION).append("\n\n")
         for (b in bs) {
+            val v = b.golpes.firstOrNull()?.voz ?: 0
+            if (voces.size > 1) sb.append("## ").append(v + 1).append(' ').append(voces.getOrElse(v) { "Guitarra ${v + 1}" }).append('\n')
             sb.append(tiempo(b.segundo)).append('\n').append(b.dibujo).append('\n')
             // tiempos exactos de cada golpe (para la línea de tiempo al volver a abrir)
-            sb.append("@ ").append(b.golpes.joinToString(" ") { String.format(java.util.Locale.US, "%.2f", it.t) }).append("\n\n")
+            sb.append("@ ").append(b.golpes.joinToString(" ") { String.format(java.util.Locale.US, "%.2f", it.t) }).append('\n')
+            // notas arregladas (al unir guitarras): «! golpe=qué se hizo»
+            val ar = b.golpes.withIndex().filter { it.value.nota != null }
+            if (ar.isNotEmpty()) sb.append("! ").append(ar.joinToString(" | ") { "${it.index}=${it.value.nota}" }).append('\n')
+            sb.append('\n')
         }
         sb.append("JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador\n")
         return sb.toString()
@@ -267,16 +325,21 @@ object Tablatura {
         val out = ArrayList<Bloque>()
         val l = texto.replace("\r", "").split('\n')
         val hora = Regex("^(\\d+):(\\d\\d)$")
-        var i = 0
+        var i = 0; var voz = 0
         while (i < l.size) {
+            if (l[i].startsWith("## ")) l[i].substring(3).substringBefore(' ').toIntOrNull()?.let { voz = it - 1 }
             val m = hora.find(l[i].trim())
             if (m != null && (1..6).all { i + it < l.size && l[i + it].length > 2 && l[i + it][1] == '|' }) {
                 val seg = m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
                 val renglones = (1..6).map { l[i + it] }
                 val tiempos = l.getOrNull(i + 7)?.takeIf { it.startsWith("@") }
                     ?.substring(1)?.trim()?.split(' ')?.mapNotNull { it.toDoubleOrNull() }
-                out.add(Bloque(seg.toDouble(), renglones.joinToString("\n"), golpesDe(renglones, seg.toDouble(), tiempos)))
                 i += if (tiempos != null) 8 else 7
+                val notas = l.getOrNull(i)?.takeIf { it.startsWith("! ") }?.substring(2)?.split(" | ")
+                    ?.mapNotNull { x -> x.substringBefore('=').toIntOrNull()?.let { it to x.substringAfter('=') } }?.toMap()
+                if (notas != null) i++
+                val gv = golpesDe(renglones, seg.toDouble(), tiempos).mapIndexed { k, g -> g.copy(voz = voz, nota = notas?.get(k)) }
+                out.add(Bloque(seg.toDouble(), renglones.joinToString("\n"), gv))
             } else i++
         }
         return out

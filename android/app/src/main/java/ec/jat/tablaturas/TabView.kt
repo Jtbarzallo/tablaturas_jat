@@ -34,6 +34,8 @@ class TabView(
 
     companion object {
         /** Color de cada cuerda (0 = 6ª Mi grave … 5 = 1ª Mi agudo), oscuros para que se lean sobre blanco. */
+        /** Notas arregladas al unir guitarras. */
+        val NARANJA = Color.parseColor("#E8590C")
         val COLOR_CUERDA = intArrayOf(
             Color.parseColor("#C62828"),   // 6ª Mi grave: rojo
             Color.parseColor("#A66A00"),   // 5ª La: mostaza
@@ -137,7 +139,7 @@ class TabView(
                     actual >= 0 && i < actual -> c.drawRoundRect(rect, dp(9f), dp(9f), tocado)
                     else -> c.drawRect(rect.left + dp(2f), y - dp(2f), rect.right - dp(2f), y + dp(2f), fondo)   // tapar la cuerda bajo el número
                 }
-                negrita.color = if (colores) COLOR_CUERDA[cu] else Color.parseColor("#1F2328")
+                negrita.color = if (g.nota != null) NARANJA else if (colores) COLOR_CUERDA[cu] else Color.parseColor("#1F2328")
                 c.drawText(txt, x, y + base, negrita)
             }
         }

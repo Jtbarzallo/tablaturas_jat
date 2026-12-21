@@ -84,3 +84,15 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Causa:** el archivo estaba bien (probado con Tablatura.kt en la computadora: 38 renglones, cada uno con sus tiempos @, sin errores). Faltaba `text/plain` en el filtro «Abrir con» (VIEW) del AndroidManifest: al tocar el .txt en Descargas, Android no se lo daba a la app.
 **Arreglo:** VIEW acepta text/plain, text/xml y application/xml. Además el nombre con guiones bajos (como queda al pasarlo por WhatsApp o una descarga) se reconoce igual para enlazarlo con su guitarra.
 **Checklist:** 1) probar el archivo con el código de la app ✔ 2) arreglar el manifiesto ✔ 3) nombre con _ ✔ 4) MEJORAS.md y bitácora ✔ 5) subir a GitHub ✔ 6) compilar en GitHub 7) que Jorge pruebe «Abrir con → Tablaturas JAT»
+
+## 21 dic 2026 — Varias guitarras: «Ver juntas» (🔊/🔇) y «Unir en una» (arreglos)
+**Pedido de Jorge:** el MusicXML de Aranjuez trae 2 guitarras; quiere verlas juntas, silenciar una para tocarla él, y unirlas en una sola con arreglos donde la mano no alcanza.
+**Cómo funciona:**
+- Al importar un archivo con varias pistas, arriba salen «🎸🎸 Ver juntas» y «🔗 Unir en una».
+- Juntas: cada golpe sabe de qué guitarra es (`voz`). `bloquesJuntas`: renglón de la guitarra 1 y debajo lo que toca la 2 en ese mismo rato. Botón 🔊/🔇 por guitarra (la silenciada se ve gris y no suena en «Solo las notas"). La línea de tiempo marca un renglón por guitarra.
+- Unir (`Tablatura.unir`): octava si no alcanza → quitar repetidas → quitar notas del medio (melodía y bajo se cuidan) → subir el bajo → quitar el bajo (último recurso). Luego el cálculo de posiciones de siempre. Notas arregladas en naranja; al tocarlas dice qué se hizo. Aviso con el % tocable; si < 70 % aconseja «Ver juntas».
+- Archivo: «## n Nombre» antes de cada renglón (juntas) y «! golpe=arreglo» después de los tiempos (unida). Los archivos viejos se leen igual.
+**Prueba dura (computadora, Tablatura.kt real):** Aranjuez + 2ª guitarra inventada con bajos, acordes de 5 notas y saltos imposibles: 443 golpes, 0 imposibles, melodía intacta 443/443, 90 % tal cual, 65 ms. Guardar y volver a leer: igual (unida y juntas).
+**Respaldo:** las dos versiones se guardan también en Descargas/ReproductorJAT/Tablaturas.
+**Checklist:** 1) MEJORAS ✔ 2) motor + prueba ✔ 3) pantalla ✔ 4) bitácora ✔ 5) GitHub ✔ 6) compilar 7) que Jorge pruebe con su Aranjuez
+**Pendiente:** regla de adornos rápidos (no implementada).

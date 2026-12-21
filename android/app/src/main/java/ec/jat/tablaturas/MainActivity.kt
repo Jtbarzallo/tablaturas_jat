@@ -176,7 +176,7 @@ class MainActivity : Activity() {
                     val titulo = try { f.bufferedReader().use { it.readLine() } ?: f.name } catch (e: Exception) { f.name }
                     addView(boton("🎼 $titulo", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply {
                         gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt)) }
+                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt)) }
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
                 }
             }
@@ -306,7 +306,7 @@ class MainActivity : Activity() {
         val txt = archivoInterno(g.clave).readText()
         val bs = Tablatura.leer(txt)
         if (bs.isEmpty()) { crear(g); return }
-        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt))
+        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt))
     }
 
     // ---------------- Pantalla 2: ver la tablatura (con línea de tiempo) ----------------
@@ -351,14 +351,18 @@ class MainActivity : Activity() {
         textSize = 15f; setPadding(dp(6), dp(6), dp(6), dp(6))
     }
 
-    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null) {
+    private var voces = listOf<String>()
+    private val silencio = HashSet<Int>()
+    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList()) {
         enLista = false
         pararMusica()
         audioActual = audio
         ritmoActual = ritmo
         bucleA = -1; bucleB = -1
         modo = if (audio != null) "guitarra" else "notas"
-        golpesTodos = bloques.flatMap { it.golpes }
+        golpesTodos = bloques.flatMap { it.golpes }.sortedBy { it.t }
+        val nv = (golpesTodos.maxOfOrNull { it.voz } ?: 0) + 1
+        voces = List(nv) { nombres.getOrNull(it) ?: "Guitarra ${it + 1}" }; silencio.clear()
         acordesPorT = Acordes.etiquetas(golpesTodos) { c, tr -> midiDe(c, tr) }.mapKeys { golpesTodos[it.key].t }
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
@@ -394,6 +398,22 @@ class MainActivity : Activity() {
         filaTipo.addView(bNylon, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pintarTipo()
         raiz.addView(filaTipo)
+        // varias guitarras juntas: 🔊/🔇 para cada una
+        if (nv > 1) {
+            val filaV = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
+            for (v in 0 until nv) {
+                lateinit var b: Button
+                fun pintar() { b.text = (if (v in silencio) "🔇 " else "🔊 ") + voces[v]; pintarChip(b, v !in silencio) }
+                b = chip("").apply { setOnClickListener {
+                    if (!silencio.remove(v)) { if (silencio.size == nv - 1) { toast("Deja sonando al menos una guitarra"); return@setOnClickListener }; silencio.add(v) }
+                    pintar(); for (t in tabs) t.alpha = if (t.bloque.golpes[0].voz in silencio) 0.35f else 1f
+                    if (sonido.sonando) { sonido.detener(); empezarNotas(maxOf(0, bloqueActivo)) }
+                } }
+                pintar()
+                filaV.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (v < nv - 1) marginEnd = dp(6) })
+            }
+            raiz.addView(filaV)
+        }
         // velocidad 50 % – 100 %
         val filaVel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         txtVel = texto("Velocidad 100 %", 15f, GRIS)
@@ -468,7 +488,7 @@ class MainActivity : Activity() {
     /** Arma los renglones con el tamaño de letra y los colores elegidos (sin parar la música). */
     private fun armarLista() {
         val tam = tamLetra
-        val bloques = Tablatura.bloquesDe(golpesTodos, anchoEnLetras(tam))
+        val bloques = Tablatura.bloquesJuntas(golpesTodos, anchoEnLetras(tam))
         lista.removeAllViews()
         lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire. " +
             "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
@@ -477,10 +497,13 @@ class MainActivity : Activity() {
             val cab = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(2)) }
             cab.addView(chip("▶ " + Tablatura.tiempo(b.segundo)).apply { setTextColor(AZUL); setOnClickListener { tocarDesde(k) } })
             cab.addView(chip("🔁").apply { setOnClickListener { marcarBucle(k) } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            val v = b.golpes[0].voz
+            if (voces.size > 1) cab.addView(texto("🎸 " + voces[v], 15f, if (v == 0) VERDE else AZUL, true).apply { setPadding(dp(10), 0, 0, 0) })
             lista.addView(cab)
             val ac = HashMap<Int, Acordes.Acorde>()
             for ((i, g) in b.golpes.withIndex()) acordesPorT[g.t]?.let { ac[i] = it }
             val tv = TabView(this, b, tam, colores, ac, { g, cuerda -> tocarNota(g, cuerda) }, { a -> tocarAcorde(a) })
+            if (v in silencio) tv.alpha = 0.35f
             lista.addView(tv)
             vs.add(tv)
         }
@@ -507,7 +530,7 @@ class MainActivity : Activity() {
     private fun tocarNota(g: Tablatura.GolpeVista, cuerda: Int?) {
         val midis = if (cuerda != null) listOf(midiDe(cuerda, g.cuerdas[cuerda]!!)) else g.cuerdas.map { (c, tr) -> midiDe(c, tr) }
         sonido.tocar(midis)
-        txtAhora.text = "🔊 " + describir(g, cuerda)
+        txtAhora.text = "🔊 " + describir(g, cuerda) + (g.nota?.let { "\n✏ Arreglo: $it" } ?: "")
         for (t in tabs) if (t.bloque.golpes.none { it === g }) t.elegido = -1
     }
 
@@ -562,7 +585,7 @@ class MainActivity : Activity() {
         reproductor?.let { if (it.isPlaying) { it.pause(); btnGuitarra?.text = "▶ Guitarra" } }
         modo = "notas"
         val hasta = if (bucleA >= 0 && k in bucleA..bucleB) bucleB else tabs.size - 1
-        val golpes = (k..hasta).flatMap { tabs.getOrNull(it)?.bloque?.golpes ?: emptyList() }
+        val golpes = (k..hasta).flatMap { tabs.getOrNull(it)?.bloque?.golpes ?: emptyList() }.filter { it.voz !in silencio }.sortedBy { it.t }
         if (golpes.isEmpty()) return
         btnNotas.text = "⏹ Parar notas"
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -620,7 +643,9 @@ class MainActivity : Activity() {
     /** Fin del pedazo: cuando empieza el renglón siguiente (o un poco después del último golpe). */
     private fun finBucle(): Double? {
         if (bucleB < 0) return null
-        return tabs.getOrNull(bucleB + 1)?.bloque?.golpes?.firstOrNull()?.t ?: tabs.getOrNull(bucleB)?.bloque?.golpes?.lastOrNull()?.t?.plus(1.0)
+        val ult = (bucleA..bucleB).maxOf { tabs[it].bloque.segundo }
+        return tabs.drop(bucleB + 1).map { it.bloque.segundo }.filter { it > ult + 0.001 }.minOrNull()
+            ?: (bucleA..bucleB).maxOf { tabs[it].bloque.golpes.last().t } + 1.0
     }
 
     private fun pintarBucle() {
@@ -667,10 +692,12 @@ class MainActivity : Activity() {
     }
 
     private fun marcar(t: Double) {
-        var k = -1
-        for ((i, v) in tabs.withIndex()) if (v.bloque.golpes.isNotEmpty() && v.bloque.golpes.first().t <= t + 0.05) k = i
+        // el renglón que suena de cada guitarra (con varias juntas, uno por guitarra)
+        val act = IntArray(voces.size.coerceAtLeast(1)) { -1 }
+        for ((i, v) in tabs.withIndex()) if (v.bloque.golpes.isNotEmpty() && v.bloque.golpes.first().t <= t + 0.05) act[v.bloque.golpes[0].voz.coerceIn(act.indices)] = i
+        for ((i, v) in tabs.withIndex()) { val nt = if (i in act) t else null; if (v.tiempo != nt) v.tiempo = nt }
+        val k = act.indices.firstOrNull { it !in silencio && act[it] >= 0 }?.let { act[it] } ?: act.firstOrNull { it >= 0 } ?: -1
         if (k != bloqueActivo) {
-            tabs.getOrNull(bloqueActivo)?.tiempo = null
             bloqueActivo = k
             tabs.getOrNull(k)?.let { v -> scroll?.smoothScrollTo(0, maxOf(0, v.top - dp(90))) }
         }
@@ -679,7 +706,7 @@ class MainActivity : Activity() {
         v.tiempo = t
         val i = v.golpeEn(t)
         val g = v.bloque.golpes.getOrNull(i) ?: return
-        val sig = v.bloque.golpes.getOrNull(i + 1) ?: tabs.getOrNull(k + 1)?.bloque?.golpes?.firstOrNull()
+        val sig = v.bloque.golpes.getOrNull(i + 1) ?: tabs.drop(k + 1).firstOrNull { it.bloque.golpes[0].voz == g.voz }?.bloque?.golpes?.firstOrNull()
         val acorde = acordeVigente(g.t)
         txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + "Ahora: " + describir(g) + (if (sig != null) "\nSigue: " + corto(sig) else "")
     }
@@ -721,7 +748,7 @@ class MainActivity : Activity() {
                 val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
                 if (g != null) archivoInterno(g.clave).writeText(comoTexto)
                 else File(carpetaImportadas(), "${comoTexto.hashCode().toUInt().toString(16).padStart(8, '0')}.txt").writeText(comoTexto)
-                ver(comoTexto.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(comoTexto))
+                ver(comoTexto.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(comoTexto), Tablatura.voces(comoTexto))
                 return
             }
         }
@@ -744,10 +771,39 @@ class MainActivity : Activity() {
     private fun elegirPista(r: Importar.Resultado, nombre: String) {
         val ps = r.pistas.sortedByDescending { if (it.esGuitarra) 1 else 0 }
         if (ps.size == 1) { guardarImportada(r, ps[0], nombre); return }
-        val etiquetas = ps.map { (if (it.esGuitarra) "🎸 " else "🎵 ") + it.nombre + " · " + it.golpes.size + " golpes" }.toTypedArray()
+        val gu = ps.filter { it.esGuitarra }.takeIf { it.size >= 2 } ?: ps
+        val etiquetas = (listOf("🎸🎸 Ver juntas (${gu.size}), con 🔊/🔇 para cada una", "🔗 Unir en una sola para tocarla tú") +
+            ps.map { (if (it.esGuitarra) "🎸 " else "🎵 ") + it.nombre + " · " + it.golpes.size + " golpes" }).toTypedArray()
         AlertDialog.Builder(this).setTitle("¿Qué pista quieres ver?")
-            .setItems(etiquetas) { _, i -> guardarImportada(r, ps[i], nombre) }
+            .setItems(etiquetas) { _, i -> when (i) { 0 -> guardarVarias(r, gu, nombre, false); 1 -> guardarVarias(r, gu, nombre, true); else -> guardarImportada(r, ps[i - 2], nombre) } }
             .setNegativeButton("Cancelar", null).show()
+    }
+
+    /** Varias guitarras: juntas (una debajo de otra) o unidas en una sola con arreglos. */
+    private fun guardarVarias(r: Importar.Resultado, ps: List<Importar.Pista>, nombre: String, unir: Boolean) {
+        toast(if (unir) "Uniendo y arreglando…" else "Preparando…")
+        Thread {
+            val base = r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')
+            val (gs, pct) = if (unir) Tablatura.unir(ps.map { it.golpes })
+                else ps.flatMapIndexed { v, p -> p.golpes.map { it.copy(voz = v) } }.sortedBy { it.t } to 100
+            val titulo = base + if (unir) " · Unida" else " · Juntas"
+            val nombres = if (unir) emptyList() else ps.map { it.nombre }
+            val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · " +
+                if (unir) "${ps.size} guitarras unidas: $pct % de las notas tal cual; las notas en naranja son arreglos" else ps.joinToString(" + ") { it.nombre }
+            val txt = Tablatura.texto(titulo, Tablatura.bloquesJuntas(gs, anchoEnLetras()), origen, r.ritmo, nombres)
+            main.post {
+                val clave = (nombre + if (unir) "|unida" else "|juntas").hashCode().toUInt().toString(16).padStart(8, '0')
+                File(carpetaImportadas(), "$clave.txt").writeText(txt)
+                val respaldo = guardarEnDescargas(clave, titulo, txt)
+                if (unir) AlertDialog.Builder(this).setTitle("Se puede tocar el $pct %")
+                    .setMessage((if (pct >= 70) "Las notas en naranja son arreglos: tócalas para ver qué se cambió."
+                        else "Muchas notas no caben en una sola mano. Te conviene «Ver juntas» y silenciar una guitarra.") +
+                        if (respaldo) "\n\nGuardada en Descargas/ReproductorJAT/Tablaturas" else "")
+                    .setPositiveButton("Ver", null).show()
+                else toast(if (respaldo) "Guardada en Descargas/ReproductorJAT/Tablaturas" else "Lista (no se pudo copiar a Descargas)")
+                ver(titulo, null, Tablatura.leer(txt), r.ritmo, nombres)
+            }
+        }.start()
     }
 
     private fun guardarImportada(r: Importar.Resultado, p: Importar.Pista, nombre: String) {
@@ -790,7 +846,7 @@ class MainActivity : Activity() {
             val clave = Regex("^Tablatura[ _]([0-9a-f]{8})[ _]-[ _]").find(nombre)?.groupValues?.get(1)
             val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
             if (g != null) archivoInterno(g.clave).writeText(txt)
-            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt))
+            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt))
         }
     }
 
