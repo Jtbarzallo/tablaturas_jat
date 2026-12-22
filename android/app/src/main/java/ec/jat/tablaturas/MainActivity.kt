@@ -96,6 +96,7 @@ class MainActivity : Activity() {
                 val txt = i.getStringExtra(Intent.EXTRA_TEXT)
                 when {
                     u != null -> importarUri(u)
+                    txt != null && enlaceMuseScore(txt) != null -> abrirChrome(enlaceMuseScore(txt)!!)
                     txt != null && txt.trim().startsWith("http") && !txt.contains('\n') ->
                         toast("Llegó solo el enlace. Abre la página, toca «Descargar» (Guitar Pro, MusicXML o MIDI) o copia la tablatura en texto y compártela aquí.")
                     txt != null -> importarBytes(txt.toByteArray(Charsets.UTF_8), i.getStringExtra(Intent.EXTRA_SUBJECT) ?: "Tablatura copiada")
@@ -167,6 +168,8 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(fila)
             addView(boton("📥 Importar tablatura (Guitar Pro, MusicXML, MIDI, texto)", VERDE).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(boton("🔎 Buscar música en MuseScore", AZUL).apply { setOnClickListener { buscarMuseScore() } },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             addView(texto("También puedes compartir un archivo o una tablatura copiada desde otra app → «Tablaturas JAT».", 14f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
             addView(boton("⬇ Actualizar la app (tienes la ${versionMia()})", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { actualizar() } },
@@ -793,6 +796,48 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    // ---------------- 🔎 MuseScore (se abre en Chrome, donde Jorge ya tiene su cuenta) ----------------
+
+    private fun enlaceMuseScore(t: String) = Regex("https?://(?:[a-z]+\\.)?musescore\\.com/\\S*").find(t)?.value
+
+    private fun buscarMuseScore() {
+        val campo = android.widget.EditText(this).apply { hint = "Nombre de la canción, o pega el enlace"; textSize = 19f; setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES }
+        val caja = LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0)
+            addView(campo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        AlertDialog.Builder(this).setTitle("Buscar en MuseScore")
+            .setMessage("En Chrome toca «Download» y elige MusicXML. Después vuelve aquí.")
+            .setView(caja)
+            .setPositiveButton("Abrir en Chrome") { _, _ ->
+                val t = campo.text.toString().trim()
+                abrirChrome(enlaceMuseScore(t) ?: if (t.isEmpty()) "https://musescore.com/sheetmusic" else "https://musescore.com/sheetmusic?text=" + Uri.encode(t))
+            }.setNegativeButton("Cancelar", null).show()
+    }
+
+    /** Siempre en Chrome: la app de MuseScore no deja bajar MusicXML. */
+    private fun abrirChrome(url: String) {
+        pararMusica()
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { startActivity(Intent(i).setPackage("com.android.chrome")) }
+        catch (e: Exception) { try { startActivity(i) } catch (e2: Exception) { toast("No encontré Chrome en el celular"); return } }
+        prefs.edit().putString("enChrome", url).putLong("enChromeT", System.currentTimeMillis()).apply()
+    }
+
+    /** Al volver de Chrome: un toque para elegir lo que se bajó. */
+    override fun onResume() {
+        super.onResume()
+        val url = prefs.getString("enChrome", null) ?: return
+        val hace = System.currentTimeMillis() - prefs.getLong("enChromeT", 0)
+        if (hace < 1500) return                      // todavía se está abriendo Chrome
+        prefs.edit().remove("enChrome").apply()
+        if (hace > 3 * 3600_000L || trabajando) return
+        AlertDialog.Builder(this).setTitle("¿Ya bajaste la música?")
+            .setMessage("Se abrirá la carpeta Descargas. Toca el archivo que bajaste (termina en .mxl, .musicxml o .mid).")
+            .setPositiveButton("Elegir el archivo") { _, _ -> elegir(REQ_IMPORTAR, "*/*", true) }
+            .setNeutralButton("Volver a Chrome") { _, _ -> abrirChrome(url) }
+            .setNegativeButton("Cerrar", null).show()
+    }
+
     // ---------------- Importar tablaturas de internet ----------------
 
     private fun carpetaImportadas() = File(filesDir, "importadas").apply { mkdirs() }
@@ -801,6 +846,7 @@ class MainActivity : Activity() {
     private fun importadas(): List<File> = carpetaImportadas().listFiles { f -> f.name.endsWith(".txt") }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
     private fun importarUri(u: Uri) {
+        prefs.edit().remove("enChrome").apply()
         val nombre = nombreDe(u)
         Thread {
             val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
@@ -1127,9 +1173,10 @@ class MainActivity : Activity() {
 
     // ---------------- Abrir archivos ----------------
 
-    private fun elegir(req: Int, tipo: String) {
+    private fun elegir(req: Int, tipo: String, descargas: Boolean = false) {
         if (trabajando) return
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo)
+        if (descargas) i.putExtra("android.provider.extra.INITIAL_URI", android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"))
         try { startActivityForResult(i, req) } catch (e: Exception) { toast("No se pudo abrir el selector de archivos") }
     }
 

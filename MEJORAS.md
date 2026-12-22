@@ -22,6 +22,8 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-22: 🎚 mesa de pistas — todas las pistas del archivo en una pantalla: 🔊/🔇, 🎧 oír una sola, ✕ ocultar (y volver a mostrar), ⭐ melodía, dibujo de dónde toca cada una, si cabe en la guitarra, repetidas ocultas; 🎸 «Hacer mi pista final» une las que quedan. La canción queda guardada (no se importa otra vez). Idea de Jorge
 - [x] 2026-12-22: silenciar se oye al instante (mezcla por pedacitos, menos memoria); en «Ver juntas» las guitarras ya no se cortan entre sí
 
+- [x] 2026-12-22: 🔎 Buscar música en MuseScore — por nombre o pegando/compartiendo el enlace; abre en Chrome (la app de MuseScore no baja MusicXML) y al volver ofrece elegir el archivo en Descargas. Idea de Jorge
+
 ## Pendientes
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
 - [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)

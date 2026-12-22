@@ -138,3 +138,9 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Prueba dura (computadora, código real):** canción inventada de 12 pistas y 200 s: melodía completa y 0 posiciones imposibles en 4 combinaciones × 3 niveles; el solo entra donde calla la voz; guardar y leer igual; mezcla sin distorsión, silenciar y volver a sonar al instante. Prueba del arreglo anterior: TODO BIEN.
 **Falta probar:** la pantalla en el celular y la canción real de Jorge.
 **Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pruebas ✔ 4) pantalla ✔ 5) bitácora ✔ 6) GitHub ✔ 7) compilar 8) que Jorge pruebe
+
+## 22 dic 2026 — 🔎 Buscar música en MuseScore
+**Pedido de Jorge:** llegar desde la app a una página de MuseScore y bajar el MusicXML; en Chrome funciona, en la app de MuseScore no.
+**Cómo funciona:** botón en la pantalla principal (nombre o enlace), o «Compartir → Tablaturas JAT» desde MuseScore. Se fuerza Chrome. Al volver, «¿Ya bajaste la música?» abre Descargas para elegir el archivo.
+**Por qué no baja sola:** la descarga la autoriza MuseScore con la cuenta de Jorge (y PRO en muchas partituras); Android no deja que la app lea sola los archivos que bajó Chrome.
+**Checklist:** 1) MEJORAS ✔ 2) código ✔ 3) bitácora ✔ 4) GitHub ✔ 5) compilar 6) que Jorge pruebe en su celular
