@@ -628,7 +628,7 @@ object Importar {
         return Resultado(titulo, "Texto", null, listOf(Pista("Guitarra", golpes, true, "Tablatura en texto: el ritmo es aproximado (no viene en el texto).")))
     }
 
-    /** ¿Las dos listas tienen casi las mismas notas? (para las pruebas) */
+    /** ¿Las dos listas tienen casi las mismas notas? */
     fun parecidas(a: List<Tablatura.GolpeVista>, b: List<Tablatura.GolpeVista>, tol: Double = 0.05): Boolean =
         a.size == b.size && a.indices.all { abs(a[it].t - b[it].t) < tol && a[it].cuerdas == b[it].cuerdas }
 }

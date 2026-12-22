@@ -37,10 +37,10 @@ class Sonido(private val ctx: Context) {
                 for (i in c.indices) if (ini + i < total) mezcla[ini + i] += c[i]
             }
             // cuándo vuelve a sonar cada cuerda (para apagar la anterior)
-            data class N(val ini: Int, val cuerda: Int, val midi: Int)
-            val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), c, Tablatura.alAire(c) + tr) } }
+            data class N(val ini: Int, val cuerda: Int, val midi: Int)   // cada guitarra tiene sus 6 cuerdas
+            val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), g.voz * 6 + c, Tablatura.alAire(c) + tr) } }
             // (de atrás hacia adelante: así se sabe al vuelo, sin buscar en toda la lista)
-            val prox = IntArray(6) { Int.MAX_VALUE }
+            val prox = IntArray((golpes.maxOf { it.voz } + 1) * 6) { Int.MAX_VALUE }
             for (n in ns.asReversed()) {
                 val sig = prox[n.cuerda]; prox[n.cuerda] = n.ini
                 val m = muestra(n.midi) ?: continue
@@ -161,6 +161,30 @@ class Sonido(private val ctx: Context) {
             }
             try { t.stop() } catch (e: Exception) {}
             if (!parar && turno == mio) alTerminar()
+        }.also { it.start() }
+    }
+
+    /** Toca varias pistas a la vez desde [seg]; [suena] se consulta al vuelo: silenciar una se oye al instante. */
+    fun tocarPistas(pistas: List<List<Tablatura.GolpeVista>>, seg: Double, suena: (Int) -> Boolean, alTerminar: () -> Unit) {
+        detener()
+        desde = seg; vel = 1.0; parar = false
+        preparando = true
+        val mio = ++turno
+        hilo = Thread {
+            try {
+                val m = Mezclador(pistas, seg, SR) { muestra(it) }
+                if (parar || turno != mio) return@Thread
+                val min = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                val t = pista(AudioTrack.MODE_STREAM, maxOf(min, SR / 2))
+                todo = t
+                t.play()
+                preparando = false
+                val b = ShortArray(1024); var escrito = 0
+                while (!parar && turno == mio && m.llenar(b, suena)) { if (t.write(b, 0, b.size) <= 0) break; escrito += b.size }
+                while (!parar && turno == mio && t.playbackHeadPosition < escrito - 64) Thread.sleep(50)
+                try { t.stop() } catch (e: Exception) {}
+                if (!parar && turno == mio) alTerminar()
+            } catch (e: Throwable) {} finally { if (turno == mio) preparando = false }
         }.also { it.start() }
     }
 

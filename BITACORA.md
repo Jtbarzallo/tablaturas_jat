@@ -124,3 +124,17 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Prueba dura (código real de la app, en la computadora):** Corazón de Niño 1873 notas (con repeticiones) en 0,2 s, traste máximo 13, queda el 83 %; 60 pianos inventados, casos raros y una obra de 10 min (0,13 s): melodía completa y 0 posiciones imposibles, en los 3 niveles. Importar tablatura y MIDI: igual que antes.
 **Falta probar:** la digitación en una guitarra real, y las pantallas en el celular.
 **Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pruebas ✔ 4) pantalla ✔ 5) bitácora ✔ 6) GitHub ✔ 7) compilar 8) que Jorge vuelva a importar score.xml
+
+## 22 dic 2026 — 🎚 Mesa de pistas y «Mi pista final»
+**Pedido de Jorge:** al importar una canción con muchas pistas había que abrirlas una por una (y volver a importar). Quiere verlas todas en una pantalla, escucharlas, silenciar u ocultar las que no sirven para guitarra y unir las que queden en una sola pista para aprender la melodía.
+**Cómo funciona:**
+- Al importar un archivo con varias pistas se abre la mesa (reemplaza la lista «¿Qué pista quieres ver?»). Por pista: 🔊/🔇, 🎧 Sola, ⭐ Melodía, ✕ Ocultar, dibujo de dónde toca (al tocarlo suena desde ahí) y si cabe en la guitarra. Tocar el nombre abre solo esa tablatura.
+- Las repetidas empiezan ocultas. La melodía se propone sola (voz → solo → la más aguda).
+- «Hacer mi pista final» (`Mesa.juntar` + `Arreglo`): manda la melodía; donde calla más de 1,5 s la reemplaza un solo o la pista más aguda que toque seguido. Mismo tono y afinación que la canción, para tocar encima.
+- `Mezclador`: mezcla mientras suena; silenciar es al instante y no arma toda la canción en memoria.
+- Se quitó `Tablatura.unir` y el botón «Unir en una» (los reemplaza la pista final).
+**Arreglo:** en «Ver juntas» una guitarra cortaba las notas de la otra cuando usaban la misma cuerda.
+**Respaldo:** el archivo original se copia en Descargas/ReproductorJAT/Tablaturas («Pistas …») y cada pista final también se guarda ahí. Lo oculto y silenciado se recuerda dentro de la app.
+**Prueba dura (computadora, código real):** canción inventada de 12 pistas y 200 s: melodía completa y 0 posiciones imposibles en 4 combinaciones × 3 niveles; el solo entra donde calla la voz; guardar y leer igual; mezcla sin distorsión, silenciar y volver a sonar al instante. Prueba del arreglo anterior: TODO BIEN.
+**Falta probar:** la pantalla en el celular y la canción real de Jorge.
+**Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pruebas ✔ 4) pantalla ✔ 5) bitácora ✔ 6) GitHub ✔ 7) compilar 8) que Jorge pruebe

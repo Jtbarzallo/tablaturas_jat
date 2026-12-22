@@ -51,7 +51,8 @@ object Arreglo {
     /** ¿Esta música necesita arreglo? (notas fuera de la guitarra o dos manos muy separadas) */
     fun conviene(ns: List<Nota>): Boolean = ns.isNotEmpty() && (ns.any { it.midi > 83 || it.midi < 38 } || ns.any { it.mano == 1 })
 
-    fun arreglar(notas: List<Nota>, nivel: Nivel): Resultado {
+    /** [mismoTono]: sin cambiar de tono ni de afinación (para tocar encima de la canción original). */
+    fun arreglar(notas: List<Nota>, nivel: Nivel, mismoTono: Boolean = false): Resultado {
         val ns = notas.filter { it.midi in 12..120 }.sortedWith(compareBy<Nota> { it.t }.thenBy { it.midi })
         if (ns.isEmpty()) return Resultado(emptyList(), 0, false, false, 0, 0, 0, 0)
         // ---- tono y afinación: se comparan con un pedazo (rápido) y gana el original si la diferencia es chica
@@ -59,7 +60,7 @@ object Arreglo {
         val prueba = base.subList(max(0, base.size / 2 - 60), minOf(base.size, base.size / 2 + 60))
         val final = base.last().minOf { it.midi } % 12       // la nota donde descansa la pieza
         var tono = 0; var re = false; var mejor = Double.MAX_VALUE
-        for (k in intArrayOf(0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, 6)) for (r in booleanArrayOf(false, true)) {
+        if (!mismoTono) for (k in intArrayOf(0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, 6)) for (r in booleanArrayOf(false, true)) {
             val piso = if (r) 38 else 40
             var c = digitar(escribir(base.take(60), k, piso, Nivel.COMPLETO).first, r, 16).costo + digitar(escribir(prueba, k, piso, Nivel.COMPLETO).first, r, 16).costo
             if (k != 0) c = c * 1.35 + 10          // cambiar de tono solo si vale la pena

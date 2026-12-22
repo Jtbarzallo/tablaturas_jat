@@ -16,3 +16,6 @@ Compilar: `kotlinc Tablatura.kt Acordes.kt Importar.kt -d lib.jar` y luego cada 
 
 ## Arreglo para guitarra (21 dic 2026) — `arreglo/PruebaArreglo.kt`
 `kotlinc Tablatura.kt Acordes.kt Importar.kt Arreglo.kt PruebaArreglo.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaArregloKt partitura.xml`. Comprueba repeticiones, que la melodía quede completa, que la mano alcance y que se guarde y lea igual. Debe terminar en **TODO BIEN**.
+
+## Mesa de pistas (22 dic 2026) — `mesa/PruebaMesa.kt`
+`kotlinc Tablatura.kt Acordes.kt Importar.kt Arreglo.kt Mesa.kt PruebaMesa.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaMesaKt android/app/src/main/assets`. Debe terminar en **TODO BIEN**.

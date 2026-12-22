@@ -264,39 +264,6 @@ object Tablatura {
     fun voces(texto: String): List<String> = Regex("(?m)^## (\\d+) (.+)$").findAll(texto)
         .map { it.groupValues[1].toInt() to it.groupValues[2] }.distinct().sortedBy { it.first }.map { it.second }.toList()
 
-    /**
-     * Junta varias guitarras en una tablatura que se pueda tocar con una sola mano. Arreglos, en orden:
-     * octava si no alcanza, quitar repetidas, quitar notas del medio (melodía y bajo se cuidan), subir el bajo.
-     * Devuelve los golpes (con la nota del arreglo) y el % de notas que quedaron tal cual.
-     */
-    fun unir(pistas: List<List<GolpeVista>>): Pair<List<GolpeVista>, Int> {
-        val ns = pistas.flatMap { p -> p.flatMap { g -> g.cuerdas.map { (c, tr) -> g.t to AFINACION[c] + tr } } }.sortedBy { it.first }
-        if (ns.isEmpty()) return emptyList<GolpeVista>() to 100
-        val gs = ArrayList<Golpe>(); val ts = ArrayList<Double>(); val marcas = ArrayList<String?>()
-        var cambios = 0; var i = 0
-        while (i < ns.size) {
-            var j = i; while (j < ns.size && ns[j].first - ns[i].first <= 0.03) j++
-            val q = ArrayList<String>()
-            val m = ns.subList(i, j).map { it.second }.map { o -> var x = o; while (x < 40) x += 12; while (x > 64 + TRASTE_MAX) x -= 12
-                if (x != o) { cambios++; q.add("cambié de octava una nota que no alcanzaba") }; x }
-            val r = m.distinct().sorted().toMutableList()
-            if (r.size < m.size) q.add("quité una nota repetida (la tocaban las dos)")
-            while (r.size > 1 && opciones(Golpe(0, r)).none { it.cuerdas.size == r.size }) {
-                cambios++
-                when {
-                    r.size >= 3 -> { r.removeAt(r.size / 2); q.add("quité una nota del medio para que alcance la mano") }
-                    r[0] + 12 < r[1] -> { r[0] += 12; q.add("subí el bajo una octava") }
-                    else -> { r.removeAt(0); q.add("quité el bajo: no alcanzaba junto a la melodía") }
-                }
-            }
-            gs.add(Golpe((ns[i].first * FPS).toInt(), r)); ts.add(ns[i].first)
-            marcas.add(q.distinct().joinToString("; ").ifEmpty { null })
-            i = j
-        }
-        val ps = tablatura(gs)
-        return gs.indices.map { GolpeVista(ts[it], 0, ps[it].cuerdas, 0, marcas[it]) } to (100 - cambios * 100 / ns.size).coerceAtLeast(0)
-    }
-
     fun tiempo(seg: Double): String { val s = seg.toInt(); return String.format("%d:%02d", s / 60, s % 60) }
 
     /** Toda la tablatura como texto (es lo que se guarda en Descargas). */

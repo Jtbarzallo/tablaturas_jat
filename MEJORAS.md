@@ -19,6 +19,9 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-21: 🎹➜🎸 arreglo automático de música de piano para una guitarra clásica (octavas por secciones, tono, 6ª en Re, digitación; Completo / Medio / Fácil). Idea de Jorge
 - [x] 2026-12-21: MusicXML sigue las repeticiones, casillas de 1ª y 2ª vez, D.S./D.C. y Coda
 
+- [x] 2026-12-22: 🎚 mesa de pistas — todas las pistas del archivo en una pantalla: 🔊/🔇, 🎧 oír una sola, ✕ ocultar (y volver a mostrar), ⭐ melodía, dibujo de dónde toca cada una, si cabe en la guitarra, repetidas ocultas; 🎸 «Hacer mi pista final» une las que quedan. La canción queda guardada (no se importa otra vez). Idea de Jorge
+- [x] 2026-12-22: silenciar se oye al instante (mezcla por pedacitos, menos memoria); en «Ver juntas» las guitarras ya no se cortan entre sí
+
 ## Pendientes
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
 - [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
@@ -36,6 +39,9 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Dibujar solo los renglones que se ven (canciones muy largas)
 ### Otras
 - [x] (21 dic) Varias guitarras: «Ver juntas» con 🔊/🔇 por guitarra y «Unir en una» con arreglos en naranja y % tocable
+- [ ] Mesa: volumen por pista y velocidad
+- [ ] Mesa: elegir otra melodía por partes de la canción (estrofa, solo…)
+- [ ] Borrar canciones y tablaturas de la lista
 - [ ] Unir: regla de adornos rápidos (adorno de una guitarra sobre nota larga de la otra)
 - [x] (21 dic) Abrir la tablatura guardada (.txt) con «Abrir con» desde Descargas
 - [ ] Notas que el detector no oye (~1 de cada 4): probar con la guitarra separada real de Jorge y ajustar
