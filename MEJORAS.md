@@ -54,3 +54,4 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Repeticiones (‖: :‖) en Guitar Pro (en MusicXML ya se siguen)
 - [ ] Arreglo: adornos rápidos (notas de gracia) y elegir a mano el tono
 - [ ] Arreglo: escuchar la partitura original de piano para comparar
+- [ ] (24 dic) 🎼 Guardar la canción como partitura MXL para MuseScore, un renglón por instrumento, desde las 6 pistas de JAT 8D (primera prueba: bajo y voz; el pulso, de la batería)
