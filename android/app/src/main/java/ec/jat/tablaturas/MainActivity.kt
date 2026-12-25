@@ -114,24 +114,46 @@ class MainActivity : Activity() {
     private var alTerminar = false
     private var tituloActual = ""
     private var reabrir: () -> Unit = {}
-    private fun cerrarPaso() { paso?.cerrar(); paso = null }
+    private fun cerrarPaso() { paso?.cerrar(); paso = null; pantRitmo?.cerrar(); pantRitmo = null }
+
+    // ---------------- ↓↑ Ritmo del rasgueo ----------------
+    private var pantRitmo: RitmoPantalla? = null
+    /** Los golpes de la tablatura guardada, sin el ritmo elegido. */
+    private var golpesBase = listOf<Tablatura.GolpeVista>()
+    private var patron: String? = null
+    private val patronSinArchivo = HashMap<String, String?>()
+    /** Pone el ritmo elegido (o deduce ↓ ↑ de la grabación) y los nombres de los acordes. */
+    private fun ponerRitmo() {
+        golpesTodos = patron?.let { Ritmo.aplicar(golpesBase, it, ritmoActual) } ?: Ritmo.auto(golpesBase, ritmoActual)
+        val ac = LinkedHashMap<Double, Acordes.Acorde>(); val nom = Acordes.etiquetas(golpesBase) { c, tr -> midiDe(c, tr) }
+        for ((i, a) in nom) golpesTodos.firstOrNull { it.t >= golpesBase[i].t - 0.001 }?.let { ac[it.t] = a }
+        acordesPorT = ac
+    }
+    private fun abrirRitmo() {
+        pararMusica(); val f = archivoActual(); val t = tituloActual
+        val es = Ritmo.acordes(golpesBase); val i = golpesBase.indices.firstOrNull { es[it] && golpesBase[it].cuerdas.size >= 4 } ?: es.indexOfFirst { it }
+        val g = golpesBase.getOrNull(i); val nom = g?.let { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) }) }
+        pantRitmo = RitmoPantalla(this, g?.cuerdas, if (g == null) "La menor" else nom?.nombre ?: "el de tu canción", sonido, patron, firma(),
+            { p -> if (f != null) { val txt = Ritmo.poner(f.readText(), p); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } else patronSinArchivo[t] = p },
+            { pantRitmo = null; reabrir() }).also { it.abrir() }
+    }
     /** El archivo de la tablatura que se está viendo (ahí se guarda el avance, y su copia en Descargas). */
     private fun archivoActual(): File? = audioActual?.let { u -> guitarras().firstOrNull { it.uri == u }?.let { archivoInterno(it.clave) } }?.takeIf { it.exists() }
         ?: importadas().firstOrNull { f -> try { f.bufferedReader().use { it.readLine() } == tituloActual } catch (e: Exception) { false } }
     private fun aprender() {
         pararMusica(); if (golpesTodos.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
-        paso = Paso(this, t, golpesTodos, audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
+        paso = Paso(this, t, Ritmo.auto(golpesBase, ritmoActual), audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
             { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; reabrir() }).also { it.abrir() }
     }
 
-    override fun onStop() { super.onStop(); paso?.callar() }
+    override fun onStop() { super.onStop(); paso?.callar(); pantRitmo?.callar() }
 
     override fun onDestroy() { cerrarPaso(); pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (paso != null) paso!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (paso != null) paso!!.atras() else if (pantRitmo != null) pantRitmo!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---------------- Ayudas de pantalla ----------------
@@ -405,13 +427,14 @@ class MainActivity : Activity() {
         ritmoActual = ritmo
         bucleA = -1; bucleB = -1
         modo = if (audio != null) "guitarra" else "notas"
-        golpesTodos = bloques.flatMap { it.golpes }.sortedBy { it.t }
-        val nv = (golpesTodos.maxOfOrNull { it.voz } ?: 0) + 1
+        golpesBase = bloques.flatMap { it.golpes }.sortedBy { it.t }
+        patron = archivoActual()?.let { Ritmo.leer(it.readText()) } ?: patronSinArchivo[titulo]
+        val nv = (golpesBase.maxOfOrNull { it.voz } ?: 0) + 1
         voces = List(nv) { nombres.getOrNull(it) ?: "Guitarra ${it + 1}" }; silencio.clear()
-        acordesPorT = Acordes.etiquetas(golpesTodos) { c, tr -> midiDe(c, tr) }.mapKeys { golpesTodos[it.key].t }
+        ponerRitmo()
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
-        raiz.addView(texto(titulo, 20f, negrita = true))
+        raiz.addView(texto(tituloLimpio(titulo), 20f, negrita = true))
         if (re) raiz.addView(texto("🎵 Antes de tocar, baja la 6ª cuerda de Mi a Re", 16f))
         val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(4)) }
         fila.addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { volver() } })
@@ -423,7 +446,10 @@ class MainActivity : Activity() {
         btnNotas = boton("🎸 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
         fila.addView(btnNotas, lp())
         raiz.addView(fila)
-        raiz.addView(boton("🎓 Aprender paso a paso", VERDE).apply { setOnClickListener { aprender() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2); bottomMargin = dp(4) })
+        val filaAp = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
+        filaAp.addView(boton("🎓 Aprender paso a paso", VERDE).apply { textSize = 16f; setOnClickListener { aprender() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f).apply { marginEnd = dp(8) })
+        filaAp.addView(boton("↓↑ Ritmo del rasgueo", AZUL).apply { textSize = 16f; setOnClickListener { abrirRitmo() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        raiz.addView(filaAp)
         // sonido de las notas: guitarra de acero o de nylon (grabaciones reales)
         val filaTipo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
         lateinit var bAcero: Button; lateinit var bNylon: Button
@@ -520,6 +546,9 @@ class MainActivity : Activity() {
         setContentView(raiz)
     }
 
+    /** «Sting__Shape_of_my_heart_1796699293318» → «Sting - Shape of my heart». */
+    private fun tituloLimpio(t: String) = t.replace(Regex("_\\d{8,}$"), "").replace("__", " - ").replace('_', ' ').trim().ifEmpty { t }
+
     private fun pintarChip(b: Button, activo: Boolean) {
         b.background = GradientDrawable().apply { setColor(if (activo) AZUL else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
         b.setTextColor(if (activo) Color.WHITE else TEXTO)
@@ -538,7 +567,7 @@ class MainActivity : Activity() {
         val bloques = Tablatura.bloquesJuntas(golpesTodos, anchoEnLetras(tam), Tablatura.sextaRe)
         lista.removeAllViews()
         lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire. " +
-            "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo.", 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
+            "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo." + (if (golpesTodos.any { it.mano != null }) " Flechas: ↓ la mano baja hacia el piso, ↑ sube, ✕ mute (golpe seco)." else ""), 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
         val vs = ArrayList<TabView>()
         for ((k, b) in bloques.withIndex()) {
             val cab = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(2)) }
@@ -576,8 +605,8 @@ class MainActivity : Activity() {
 
     private fun tocarNota(g: Tablatura.GolpeVista, cuerda: Int?) {
         val midis = if (cuerda != null) listOf(midiDe(cuerda, g.cuerdas[cuerda]!!)) else g.cuerdas.map { (c, tr) -> midiDe(c, tr) }
-        sonido.tocar(midis)
-        txtAhora.text = "🔊 " + describir(g, cuerda) + (g.nota?.let { "\n✏ Arreglo: $it" } ?: "")
+        if (cuerda == null || g.mano == 'x') sonido.tocarGolpe(g) else sonido.tocar(midis)
+        txtAhora.text = "🔊 " + (g.mano?.let { Ritmo.decir(it) + "\n" } ?: "") + describir(g, cuerda) + (g.nota?.let { "\n✏ Arreglo: $it" } ?: "")
         for (t in tabs) if (t.bloque.golpes.none { it === g }) t.elegido = -1
     }
 
@@ -755,7 +784,7 @@ class MainActivity : Activity() {
         val g = v.bloque.golpes.getOrNull(i) ?: return
         val sig = v.bloque.golpes.getOrNull(i + 1) ?: tabs.drop(k + 1).firstOrNull { it.bloque.golpes[0].voz == g.voz }?.bloque?.golpes?.firstOrNull()
         val acorde = acordeVigente(g.t)
-        txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + "Ahora: " + describir(g) + (if (sig != null) "\nSigue: " + corto(sig) else "")
+        txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + (g.mano?.let { Ritmo.decir(it) + "\n" } ?: "Ahora: ") + (if (g.mano == 'x') "" else describir(g)) + (if (sig != null) "\nSigue: " + (sig.mano?.let { Ritmo.signo(it) + " " } ?: "") + (if (sig.mano == 'x') "mute" else corto(sig)) else "")
     }
 
     /** El último acorde que empezó antes de [t]. */

@@ -19,6 +19,8 @@ object Toque {
     /** Una cuerda que suena: cuándo empieza y cuándo se apaga (segundos reales desde el inicio), con qué fuerza. */
     class Son(val ini: Double, val midi: Int, val fuerza: Float, val cuerda: Int, val traste: Int) {
         var fin = Double.MAX_VALUE
+        /** Cuerda apagada con la mano: suena seco, sin nota. */
+        var mute = false
         /** Cuánto tarda en apagarse. */
         var apaga = 0.015
     }
@@ -31,10 +33,10 @@ object Toque {
     }
 
     /** Las cuerdas de un golpe en el orden en que suenan: (cuerda, retraso en segundos, fuerza). [cabe]: segundos hasta el golpe siguiente. */
-    fun orden(cuerdas: Collection<Int>, arriba: Boolean, cabe: Double): List<Triple<Int, Double, Float>> {
+    fun orden(cuerdas: Collection<Int>, arriba: Boolean, cabe: Double, forzar: Boolean = false): List<Triple<Int, Double, Float>> {
         val n = cuerdas.size; val cs = cuerdas.sorted()
         if (n <= 1) return cs.map { Triple(it, 0.0, 1f) }
-        val ras = tipo(cuerdas) == Tipo.RASGUEO
+        val ras = forzar || tipo(cuerdas) == Tipo.RASGUEO
         val paso = min(if (!ras) 0.012 else if (arriba) 0.013 else 0.017, cabe * 0.4 / (n - 1))   // el barrido termina antes de la nota que sigue
         val base = if (ras) 1.5f / sqrt(n.toFloat()) else 0.85f
         return (if (ras && arriba) cs.reversed() else cs).mapIndexed { i, c ->
@@ -48,30 +50,30 @@ object Toque {
     }
 
     /** Todo lo que suena en una guitarra, desde el segundo [t0] de la canción. */
-    fun plan(golpes: List<Tablatura.GolpeVista>, t0: Double, velocidad: Double, alAire: (Int) -> Int): List<Son> {
+    fun plan(crudos: List<Tablatura.GolpeVista>, t0: Double, velocidad: Double, alAire: (Int) -> Int): List<Son> {
+        val golpes = if (crudos.any { it.mano != null }) crudos else Ritmo.auto(crudos)
         val out = ArrayList<Son>()
         val viva = arrayOfNulls<Son>(6)
-        var antes = -9.0; var arriba = true
         for ((k, g) in golpes.withIndex()) {
             if (g.cuerdas.isEmpty()) continue
             val t = (g.t - t0) / velocidad
             val cabe = if (k + 1 < golpes.size) max(0.0, (golpes[k + 1].t - g.t) / velocidad) else 1.0
-            val ras = tipo(g.cuerdas.keys) == Tipo.RASGUEO
-            // rasgueos seguidos: abajo, arriba, abajo… Después de una pausa, otra vez abajo
-            if (ras) { arriba = g.t - antes < 0.36 && !arriba; antes = g.t }
+            val ras = g.mano != null || tipo(g.cuerdas.keys) == Tipo.RASGUEO
+            val mute = g.mano == 'x'
             // lo que venía sonando se apaga si la mano rasguea un acorde o se va a otro lugar del brazo
             val pisados = g.cuerdas.values.filter { it > 0 }
             for (c in 0 until 6) {
                 val v = viva[c] ?: continue
                 if (c in g.cuerdas) continue
                 val seFue = v.traste > 0 && pisados.isNotEmpty() && max(pisados.max(), v.traste) - min(pisados.min(), v.traste) > 4
-                if ((ras && g.cuerdas.size >= 4) || seFue) { v.fin = t; v.apaga = 0.05; viva[c] = null }
+                if (mute || (ras && g.cuerdas.size >= 4) || seFue) { v.fin = t; v.apaga = 0.05; viva[c] = null }
             }
-            for ((c, d, f) in orden(g.cuerdas.keys, arriba, cabe)) {
+            for ((c, d, f) in orden(g.cuerdas.keys, g.mano == 's', if (mute) min(cabe, 0.07) else cabe, ras)) {
                 val tr = g.cuerdas.getValue(c)
                 val s = Son(t + d, alAire(c) + tr, f * (1f + ((k * 7 + c * 3) % 5 - 2) * 0.025f), c, tr)   // una mano nunca pega dos veces igual
                 viva[c]?.fin = s.ini
-                viva[c] = s; out.add(s)
+                s.mute = mute
+                viva[c] = if (mute) null else s; out.add(s)
             }
         }
         return out
@@ -84,6 +86,18 @@ object Toque {
         if (i == 0) return s
         return s.copyOfRange(i, s.size).also { for (k in 0 until min(sr / 1000, it.size)) it[k] = (it[k] * k / (sr / 1000)).toShort() }
     }
+
+    /** El golpe seco del mute: la cuerda apenas suena, más el roce de la mano. */
+    fun seca(m: ShortArray, sr: Int): ShortArray {
+        val z = java.util.Random(5); var r = 0f
+        return ShortArray(min(m.size, sr / 9)) { i ->
+            r += (z.nextFloat() * 2 - 1 - r) * 0.35f
+            ((m[i] * 1.5f * Math.exp(-i / (sr * 0.013)) + r * 9000 * Math.exp(-i / (sr * 0.007)))).toInt().coerceIn(-32767, 32767).toShort() }
+    }
+
+    /** La grabación que le toca a cada cuerda (las secas se arman una sola vez y se guardan en [secas]). */
+    fun datos(s: Son, sr: Int, secas: HashMap<Int, ShortArray>, muestra: (Int) -> ShortArray?): ShortArray? =
+        if (!s.mute) muestra(s.midi) else secas[s.midi] ?: muestra(s.midi)?.let { seca(it, sr) }?.also { secas[s.midi] = it }
 
     /** Cuando suenan muchas cuerdas a la vez, redondea en vez de cortar (sin distorsión). */
     fun suave(x: Float): Float { val a = abs(x); return if (a <= 0.7f) x else (if (x < 0) -1 else 1) * (0.7f + 0.299f * tanh((a - 0.7f) / 0.299f)) }
@@ -102,8 +116,9 @@ object Toque {
             val ini = (k * pulso / velocidad * sr).toInt(); val c = clic(k == 0)
             for (i in c.indices) if (ini + i < total) mezcla[ini + i] += c[i]
         }
+        val secas = HashMap<Int, ShortArray>()
         for (gs in golpes.groupBy { it.voz }.values) for (s in plan(gs, t0, velocidad, Tablatura::alAire)) {   // cada guitarra tiene sus 6 cuerdas
-            val m = muestra(s.midi) ?: continue
+            val m = datos(s, sr, secas, muestra) ?: continue
             val ini = (s.ini * sr).toInt(); val ap = (s.apaga * sr).toInt()
             val largo = largo(s, m.size, sr)
             val vol = s.fuerza * 0.45f / 32768f

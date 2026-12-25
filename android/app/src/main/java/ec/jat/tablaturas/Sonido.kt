@@ -73,8 +73,12 @@ class Sonido(private val ctx: Context) {
     private var nota: AudioTrack? = null
 
     /** Toca una nota (o varias, barridas como un acorde). */
-    fun tocar(midis: List<Int>) {
-        val datos = Toque.juntas(midis.sorted().mapNotNull { muestra(it) }, SR)
+    fun tocar(midis: List<Int>) = suelta(Toque.juntas(midis.sorted().mapNotNull { muestra(it) }, SR))
+
+    /** Toca un golpe tal como va en la canción: hacia abajo, hacia arriba o mute. */
+    fun tocarGolpe(g: Tablatura.GolpeVista) = suelta(mezclar(listOf(g), 1.0) { muestra(it) })
+
+    private fun suelta(datos: ShortArray) {
         if (datos.isEmpty()) return
         try { nota?.release() } catch (e: Exception) {}
         val t = pista(AudioTrack.MODE_STATIC, datos.size * 2)

@@ -11,6 +11,7 @@ fun wav(f: File, d: ShortArray) { val b = ByteBuffer.allocate(44 + d.size * 2).o
     d.forEach { b.putShort(it) }; f.writeBytes(b.array()) }
 
 fun main(a: Array<String>) {
+    mainRitmo()
     val SR = 22050; val alAire = Tablatura::alAire
     fun banco(tipo: String): (Int) -> ShortArray? { val c = HashMap<Int, ShortArray?>(); return { m -> var x = m; while (x > 84) x -= 12; while (x < 40) x += 12
         c.getOrPut(x) { File("${a[0]}/$tipo/$x.pcm").readBytes().let { b -> Toque.recortar(ShortArray(b.size / 2).also { ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }, SR) } } } }
@@ -41,6 +42,8 @@ fun main(a: Array<String>) {
         val q = System.nanoTime(); val d = Toque.mezclar(gs, v, 4, .6, SR, clic, m); println("3000 golpes, ${d.size / SR} s de música en ${(System.nanoTime() - q) / 1000000} ms"); rev(tope(d) == 0, "azar $v: sin distorsión") }
     rev(Toque.mezclar(emptyList(), 1.0, 0, .6, SR, clic, m).isEmpty() && Toque.juntas(emptyList(), SR).isEmpty(), "vacío")
     // para oír: el renglón 0:52 y unos rasgueos
+    if (a.size > 1) { val r = ArrayList<Tablatura.GolpeVista>(); listOf("asasasas", "a-as-sas", "a-xsa-xs").forEachIndexed { i, q -> Ritmo.practica(mapOf(*lam), q, 2).forEach { r += it.copy(t = it.t + i * 6.0) } }
+        wav(File(a[1], "ritmos.wav"), Toque.mezclar(r, 1.0, 0, .6, SR, clic, m)); rev(tope(Toque.mezclar(r, 1.0, 0, .6, SR, clic, banco("acero"))) == 0, "mute y ritmos sin distorsión") }
     if (a.size > 1) { val d = .22; val L = listOf(listOf(5 to 0, 4 to 0, 2 to 2), listOf(3 to 2), listOf(3 to 1), listOf(3 to 2), listOf(4 to 0), listOf(4 to 1))
         val gs = ArrayList<Tablatura.GolpeVista>(); L.forEachIndexed { i, x -> gs += g(i * d, *x.toTypedArray()) }
         listOf(0.0, .5, .75, 1.25, 1.5).forEach { gs += g(2.0 + it, *lam) }; listOf(0.0, .5, .75, 1.25, 1.5).forEach { gs += g(4.0 + it, *mi) }

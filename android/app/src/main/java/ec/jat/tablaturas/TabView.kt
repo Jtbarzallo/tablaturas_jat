@@ -66,7 +66,11 @@ class TabView(
     private val alto = sp(tam) * 1.45f
     private val margen = dp(8f)
     /** Espacio arriba para los nombres de acordes (solo si este renglón tiene alguno). */
-    private val arriba = if (acordes.isNotEmpty()) alto * 1.1f else 0f
+    private val altoAcordes = if (acordes.isNotEmpty()) alto * 1.1f else 0f
+    /** Fila de flechas de la mano (↓ ↑ ✕), solo si este renglón tiene rasgueos. */
+    private val conMano = bloque.golpes.any { it.mano != null }
+    private val arriba = altoAcordes + if (conMano) alto * 1.15f else 0f
+    private val pMano = Paint(Paint.ANTI_ALIAS_FLAG)
     private val nombres = charArrayOf('e', 'B', 'G', 'D', 'A', 'E')   // renglón 0 = 1ª cuerda
     private val renglones = bloque.dibujo.split('\n')
     private val zonasAcorde = ArrayList<Pair<RectF, Acordes.Acorde>>()
@@ -106,9 +110,15 @@ class TabView(
         val base = -(fm.ascent + fm.descent) / 2
         // nombres de acordes
         zonasAcorde.clear()
-        for ((i, a) in acordes) {
+        val orden = acordes.keys.sorted()
+        for ((n, i) in orden.withIndex()) {
+            val a = acordes.getValue(i)
             val g = bloque.golpes.getOrNull(i) ?: continue
             val x = xCol(g.col) - dp(2f)
+            // si el acorde siguiente está muy cerca, la letra se angosta para que no se corte el nombre
+            pAcorde.textScaleX = 1f
+            val hay = orden.getOrNull(n + 1)?.let { bloque.golpes.getOrNull(it) }?.let { xCol(it.col) - x - dp(9f) } ?: (width - x - dp(5f))
+            pAcorde.textScaleX = (hay / pAcorde.measureText(a.simbolo)).coerceIn(0.5f, 1f)
             val w = pAcorde.measureText(a.simbolo)
             val r = RectF(x - dp(4f), margen * 0.4f, x + w + dp(4f), margen * 0.4f + alto)
             c.drawRoundRect(r, dp(6f), dp(6f), fondoAcorde)
@@ -128,9 +138,14 @@ class TabView(
         val actual = if (t != null) golpeEn(t) else -1
         // números
         for ((i, g) in bloque.golpes.withIndex()) {
+            g.mano?.let { m ->
+                val x = xCol(g.col) + ancho / 2; val y = margen + altoAcordes
+                if (i == actual || i == elegido) c.drawRoundRect(RectF(x - ancho, y - dp(1f), x + ancho, y + alto), dp(6f), dp(6f), amarillo)
+                dibujarMano(c, pMano, m, x, y + alto * .14f, y + alto * .86f, dp(2.6f))
+            }
             for ((cu, tr) in g.cuerdas) {
                 val r = 5 - cu
-                val txt = tr.toString()
+                val txt = if (g.mano == 'x') "x" else tr.toString()
                 val x = xCol(g.col); val y = yRenglon(r)
                 val w = ancho * txt.length
                 val rect = RectF(x - dp(3f), y - alto * 0.45f, x + w + dp(3f), y + alto * 0.45f)

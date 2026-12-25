@@ -203,7 +203,8 @@ object Tablatura {
      * Cada renglón empieza con el minuto:segundo. La separación entre golpes sigue el tiempo (más guiones = más espera).
      */
     /** Un golpe dentro del dibujo: cuándo suena, en qué columna está y qué cuerda/traste se pisa. */
-    data class GolpeVista(val t: Double, val col: Int, val cuerdas: Map<Int, Int>, val voz: Int = 0, val nota: String? = null)
+    data class GolpeVista(val t: Double, val col: Int, val cuerdas: Map<Int, Int>, val voz: Int = 0, val nota: String? = null,
+                          /** Rasgueo: 'a' abajo, 's' arriba, 'x' mute; null = punteo o sin decidir. */ val mano: Char? = null)
 
     /** Un renglón de la tablatura: desde qué segundo empieza, su dibujo (6 líneas) y sus golpes con tiempo. */
     data class Bloque(val segundo: Double, val dibujo: String, val golpes: List<GolpeVista>)

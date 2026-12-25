@@ -111,9 +111,10 @@ class Mezclador(pistas: List<List<Tablatura.GolpeVista>>, desde: Double, private
     private var mezcla = FloatArray(0)
 
     init {
+        val secas = HashMap<Int, ShortArray>()
         for ((v, gs) in pistas.withIndex()) {
             for (s in Toque.plan(gs.filter { it.t >= desde - 0.001 }, desde, 1.0) { Tablatura.AFINACION[it] }) {
-                val m = muestra(s.midi) ?: continue
+                val m = Toque.datos(s, sr, secas, muestra) ?: continue
                 ns.add(N((s.ini * sr).toInt().coerceAtLeast(0), v, m, Toque.largo(s, m.size, sr), s.fuerza, (s.apaga * sr).toInt()))
             }
         }

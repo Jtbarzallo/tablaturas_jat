@@ -7,6 +7,21 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 (tarde 2) — ↓↑ Ritmo del rasgueo
+**Pedido de Jorge:** el rasgueo solo iba hacia abajo; quiere que suba y baje según la canción y que la app enseñe cuándo baja, cuándo sube y cuándo es mute.
+**Causa:** solo alternaba si los rasgueos iban a menos de 0,36 s; en «Shape of my heart» van cada 0,7 s.
+**Lluvia de ideas → elegido:**
+- `Ritmo.kt` (sin Android): la mano es un péndulo, baja en los tiempos y sube en los «y». `auto` deduce ↓ ↑ del momento de cada rasgueo; `aplicar` toca los acordes de la canción con un ritmo elegido, sin mover los cambios de acorde ni tocar el punteo.
+- Flechas ↓ ↑ ✕ sobre la tablatura y en «Ahora / Sigue». En el mute se ve «x» en las cuerdas y suena seco.
+- Pantalla «↓↑ Ritmo del rasgueo»: casillas grandes con la cuenta (1 y 2 y…), 5 ritmos, practicar lento o normal con un acorde de la canción, armar uno propio tocando las casillas y usarlo en la canción.
+- También: nombres de acordes ya no se cortan (la letra se angosta) y título limpio (sin _ ni número largo).
+**Límites:** el mute no se detecta de la grabación; sale del ritmo que se elige. ↓ ↑ se deducen, no se oyen. Se supone que el primer rasgueo cae en el tiempo 1.
+**Respaldo:** el ritmo va en la línea «Rasgueo:» del .txt en Descargas.
+**Prueba dura:** `pruebas/toque/` (6000 canciones al azar) y pantalla en Android simulado.
+**Checklist:** 1) motor ✔ 2) sonido del mute ✔ 3) flechas ✔ 4) pantalla ✔ 5) respaldo ✔ 6) pruebas en PC ✔ 7) GitHub ✔ 8) Android simulado 9) que Jorge lo pruebe
+
+---
+
 ## 25 dic 2026 (tarde) — 🎸 El punteo suena a punteo y el rasgueo a rasgueo
 **Pedido de Jorge:** en «Solo las notas» todo sonaba como un jalón de cuerdas al mismo tiempo.
 **Causa:** todas las cuerdas de un golpe arrancaban en el mismo instante y con la misma fuerza.

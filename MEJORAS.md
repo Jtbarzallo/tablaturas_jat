@@ -27,9 +27,13 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-25: mejor oído (el del Separador): rasgueo de 202 a 452 notas bien de 600
 - [x] 2026-12-25: dedos sugeridos (1 índice, 2 medio…), en la lección
 - [x] 2026-12-25 (tarde): el punteo suena a punteo y el rasgueo barre las cuerdas (abajo/arriba). Pedido de Jorge
+- [x] 2026-12-25 (tarde 2): ↓↑ Ritmo del rasgueo: flechas y mute en la tablatura, 5 ritmos, armar uno propio y practicarlo. Idea de Jorge
+- [x] 2026-12-25 (tarde 2): nombres de acordes sin cortar y título limpio
 
 ## Pendientes
-- [ ] Dibujar en la tablatura una flecha ↓ ↑ en cada rasgueo, para saber hacia dónde mover la mano (propuesta)
+- [ ] Leer ↓ ↑ y mute de los archivos Guitar Pro y MusicXML cuando los traen (propuesta)
+- [ ] Elegir un ritmo distinto por parte de la canción: estrofa, coro (propuesta)
+- [ ] Mover el «1» del ritmo si la canción no empieza en el primer tiempo (propuesta)
 - [ ] 🎓 Lección «solo acordes»: aprender primero los acordes de la canción y cuándo cambiar (propuesta)
 - [ ] 🎓 Repaso del día: volver a preguntar los pedazos aprendidos hace días, antes de olvidarlos (propuesta)
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
