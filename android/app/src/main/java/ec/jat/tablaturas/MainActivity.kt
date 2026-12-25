@@ -143,7 +143,7 @@ class MainActivity : Activity() {
     private fun aprender() {
         pararMusica(); if (golpesTodos.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
-        paso = Paso(this, t, Ritmo.auto(golpesBase, ritmoActual), audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
+        paso = Paso(this, tituloLimpio(t), Ritmo.auto(golpesBase, ritmoActual), audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
             { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; reabrir() }).also { it.abrir() }
     }
 
@@ -151,7 +151,7 @@ class MainActivity : Activity() {
     private fun acompanar() {
         pararMusica(); if (golpesBase.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
-        paso = AcordesPaso(this, t, golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual,
+        paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual,
             { v -> if (f != null) { val txt = Acompanar.poner(f.readText(), v); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.abrir() }
     }
 
@@ -270,7 +270,7 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
                 if (hecha) caja.addView(LinearLayout(this@MainActivity).apply {
                     addView(boton("🎓 Nota por nota", VERDE).apply { textSize = 16f; contentDescription = "Aprender paso a paso"; setOnClickListener { verGuardada(g); if (!trabajando) aprender() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(8) })
-                    addView(boton("🎵 Solo acordes", VERDE).apply { textSize = 16f; setOnClickListener { verGuardada(g); if (!trabajando) acompanar() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)) },
+                    addView(boton("🎤 Solo acordes", VERDE).apply { textSize = 16f; setOnClickListener { verGuardada(g); if (!trabajando) acompanar() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                 if (hecha) caja.addView(boton(if (vieja) "⚠ Rehacer: tiene notas corridas" else "↻ Hacerla de nuevo",
                     if (vieja) Color.parseColor("#B26A00") else Color.parseColor("#EEEFF1"), if (vieja) Color.WHITE else TEXTO).apply { setOnClickListener { crear(g) } },
@@ -457,7 +457,7 @@ class MainActivity : Activity() {
         fila.addView(btnNotas, lp())
         raiz.addView(fila)
         val filaAp = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
-        for ((i, x) in listOf(Triple("🎓 Nota por nota", VERDE, ::aprender), Triple("🎵 Solo acordes", VERDE, ::acompanar), Triple("↓↑ Ritmo", AZUL, ::abrirRitmo)).withIndex())
+        for ((i, x) in listOf(Triple("🎓 Nota por nota", VERDE, ::aprender), Triple("🎤 Solo acordes", VERDE, ::acompanar), Triple("↓↑ Ritmo", AZUL, ::abrirRitmo)).withIndex())
             filaAp.addView(boton(x.first, x.second).apply { textSize = 15f; setPadding(dp(4), dp(10), dp(4), dp(10)); contentDescription = listOf("Aprender paso a paso", "Solo acordes", "Ritmo del rasgueo")[i]; setOnClickListener { x.third() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(6) })
         raiz.addView(filaAp)
         raiz.addView(TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#5F6670")); text = "Nota por nota: tocar igual que la grabación. Solo acordes: acompañar, más fácil. Ritmo: cómo mover la mano." })

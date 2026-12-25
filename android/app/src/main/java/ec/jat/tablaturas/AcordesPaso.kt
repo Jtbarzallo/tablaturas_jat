@@ -50,7 +50,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
     private fun inicio() { if (sugerido > 0 && av.capo < 0) pregCapo() else plan() }
 
     private fun noHay() {
-        vista = "no"; pantalla("🎵 Solo los acordes", titulo, -1, 1); cuerpo.addView(texto("Esta guitarra puntea", 24f, negrita = true), abajo(16))
+        vista = "no"; pantalla("🎤 Solo los acordes", titulo, -1, 1); cuerpo.addView(texto("Esta guitarra puntea", 24f, negrita = true), abajo(16))
         grande("En esta grabación la guitarra toca una melodía, nota por nota. Con notas sueltas no puedo saber qué acordes van debajo, y prefiero no inventarlos."); grande("Prueba esta lección en una canción donde la guitarra rasguea o acompaña. Esta la puedes aprender nota por nota.")
         pie.addView(boton("🎓 Aprenderla nota por nota", VERDE) { cerrar(); notaANota() }, abajo(8)); pie.addView(boton("Volver", PLOMO, TEXTO) { atras() }, abajo(8))
     }
@@ -73,13 +73,13 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
 
     // ---------------- Los tres pasos ----------------
     private fun plan() {
-        callar(); vista = "plan"; pantalla("🎵 Solo los acordes", titulo, hechos(), total)
+        callar(); vista = "plan"; pantalla("🎤 Solo los acordes", titulo, hechos(), total)
         if (sugerido > 0) cuerpo.addView(boton(if (capo > 0) "🗜 Pon el capo en el traste $capo  (cambiar)" else "🗜 Sin capo  (cambiar)", PLOMO, TEXTO) { pregCapo() }, abajo(8))
-        fun paso(n: Int, t: String, para: String) { cuerpo.addView(texto("$n. $t", 21f, negrita = true), abajo(16)); cuerpo.addView(texto(para, 16f, GRIS), abajo(2)) }
+        var n = 0; fun paso(t: String, para: String) { cuerpo.addView(texto("${++n}. $t", 21f, negrita = true), abajo(16)); cuerpo.addView(texto(para, 16f, GRIS), abajo(2)) }
         fun fichas(l: List<Triple<String, Boolean, () -> Unit>>, por: Int) { for (f in l.chunked(por)) cuerpo.addView(fila(*(f.map { (t, si, h) -> boton(if (si) "$t ✔" else t, if (si) VERDE else CLARO, if (si) Color.WHITE else OSCURO, h).apply { textSize = 24f } as View } + List(por - f.size) { View(a) }).toTypedArray()), abajo(8)) }
-        paso(1, "Aprende cada acorde", "Son ${lista.size}. Toca uno para ver dónde van los dedos."); fichas(lista.mapIndexed { i, x -> Triple(letra(x), x in av.acordes) { acorde(i) } }, 3)
-        if (cambios.isNotEmpty()) { paso(2, "Practica los cambios", "Pasar de un acorde a otro sin parar. Es lo que más cuesta."); fichas(cambios.mapIndexed { i, c -> Triple(letra(c.first) + " ↔ " + letra(c.second), clave(c) in av.cambios) { cambio(i) } }, 2) }
-        paso(3, "Toca con la canción", "Te avisa qué acorde va y cuándo cambiar.")
+        paso("Aprende cada acorde", if (lista.size == 1) "La canción usa uno solo. Tócalo para ver dónde van los dedos." else "Son ${lista.size}. Toca uno para ver dónde van los dedos."); fichas(lista.mapIndexed { i, x -> Triple(letra(x), x in av.acordes) { acorde(i) } }, 3)
+        if (cambios.isNotEmpty()) { paso("Practica los cambios", "Pasar de un acorde a otro sin parar. Es lo que más cuesta."); fichas(cambios.mapIndexed { i, c -> Triple(letra(c.first) + " ↔ " + letra(c.second), clave(c) in av.cambios) { cambio(i) } }, 2) }
+        paso("Toca con la canción", "Te avisa qué acorde va y cuándo cambiar.")
         val i = lista.indexOfFirst { it !in av.acordes }; val j = cambios.indexOfFirst { clave(it) !in av.cambios }
         pie.addView(fila(boton("🎧 La canción", CLARO, OSCURO) { cancion() }.apply { contentDescription = "Tocar con la canción" }, boton(if (hechos() == 0) "Empezar ▶" else "Seguir ▶", VERDE) { if (i >= 0) acorde(i) else if (j >= 0) cambio(j) else cancion() }), abajo(8))
     }

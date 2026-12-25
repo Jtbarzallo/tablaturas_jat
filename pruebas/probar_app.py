@@ -80,7 +80,7 @@ for i in range(14):
     if T('Llegaste') or T('Te sabes la'): break
     if i == 1: [toca('Siguiente ▶') for _ in range(4) if not T('Ahora todo junto')]; ok(bool(halla('Juntarlo con el pedazo anterior') or toca('Juntarlo con el pedazo anterior', 2)), 'junta con el anterior'); toca('Juntarlo con el pedazo anterior', 2); time.sleep(4); arriba(); foto('10_dos_pedazos')
     pasa()
-print('repetidos:', igual); a = tx('Pedazo '); sh('input keyevent 4'); time.sleep(1); ok(T('Aprender paso a paso') and T('Velocidad'), 'atrás vuelve a la tablatura'); foto('11_tablatura')
+print('repetidos:', igual); a = tx('Pedazo '); sh('input keyevent 4'); time.sleep(1); ok(T('Nota por nota') and T('Velocidad'), 'atrás vuelve a la tablatura'); foto('11_tablatura')
 toca('Aprender paso a paso'); b = tx('Pedazo '); print(a, '→', b); ok(b != 'Pedazo 1 de' and 'Pedazo 1 ' not in b, 'sigue donde quedó'); sh('input keyevent 4'); time.sleep(1); toca('Solo las notas'); time.sleep(3); foto('12_sonando'); sh('input keyevent 4'); time.sleep(1); ok(T('Guitarras separadas'), 'vuelve a la lista'); toca('Aprender paso a paso', 3); ok(T('Pedazo '), 'se abre desde la lista')
 # notas correctas dentro de la app
 import json; V = json.load(open('pruebas/guitarra.json')); A = [40, 45, 50, 55, 59, 64]; N = []; L_ = txt.replace('\r', '').split('\n')
@@ -110,7 +110,11 @@ toca('Usar este ritmo'); time.sleep(1); ok(T('Velocidad') and T('mute'), 'vuelve
 toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(T('Velocidad'), 'vuelve a como la grabación')
 # 🎵 solo acordes, con la misma canción
 A_ = lambda n=60: adb('logcat', '-d', '-s', 'TABJAT').split('ACORDES')[-1]
-toca('Solo acordes'); ok(T('Un acorde son varias cuerdas'), 'acordes: explica qué es'); foto('20_que_es'); toca('Entendí'); foto('21_como_se_lee'); toca('Ver los acordes'); print(A_()[:200])
+sh('input keyevent 4'); time.sleep(1); F = dict(Bb='113331', Gm='333553', Eb='668886', F='112331'); L4 = ['Bb', 'Gm', 'Eb', 'F'] * 2      # de la 1ª a la 6ª cuerda
+F['Bb'] = '13331-'; F['Eb'] = '68886-'
+tab = 'Cuatro acordes\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{int(k*2.8):02d}\n' + '\n'.join(n + '|' + (F[c][r] + '----') * 4 for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*2.8+i*.7:.2f}' for i in range(4)) for k, c in enumerate(L4)) + '\n'
+sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); ok(T('Cuatro acordes'), 'abre la canción de cuatro acordes')
+toca('Solo acordes'); ok(T('Un acorde son varias cuerdas'), 'acordes: explica qué es'); foto('20_que_es'); toca('Entendí'); foto('21_como_se_lee'); toca('Ver los acordes'); print(A_()[:200]); ok('[Bb, Gm, Eb, F] capo 3' in A_(), 'encuentra los 4 acordes y el capo')
 if T('Tienes un capo'): foto('22_capo'); toca('Sí, tengo'); ok(T('Pon el capo en el traste'), 'recuerda el capo')
 ok(T('Aprende cada acorde') and T('Practica los cambios'), 'los tres pasos'); foto('23_plan'); toca('Empezar ▶'); ok(T('Acorde 1 de'), 'primer acorde'); foto('24_acorde'); toca('Cuerda por cuerda'); time.sleep(1); foto('25_una_por_una'); toca('Que me dicte el acorde'); time.sleep(2)
 for i in range(9):
