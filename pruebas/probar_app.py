@@ -103,9 +103,9 @@ filas = '\n'.join([R('e', '2', '2'), R('B', '2', '2'), R('G', '2', '2'), R('D', 
 tab = 'Sting__Prueba_1796699293318\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'{k*42//600}:{k*42//10%60:02d}\n{filas}\n@ ' + ' '.join(f'{k*4.2+i*.7:.2f}' for i in range(6)) for k in range(4)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3)
 ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flechas_grabacion'); toca('Ritmo del rasgueo'); ok(T('la mano nunca se detiene'), 'abre el ritmo del rasgueo'); foto('14_ritmo')
-toca('Lento'); vistos = set(); t0 = time.time()
+toca('🐢 Lento'); vistos = set(); t0 = time.time()
 while time.time() - t0 < 25 and len(vistos) < 2: vistos |= {q for q in ('La mano baja', 'La mano sube') if T(q)}
-ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute'); time.sleep(2); foto('16_mute'); toca('Parar')
+ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute', 4); time.sleep(2); foto('16_mute'); toca('⏹ Parar')
 toca('Usar este ritmo'); time.sleep(1); ok(T('Velocidad') and T('mute'), 'vuelve a la canción con el ritmo'); foto('17_cancion_mute'); toca('Solo las notas'); time.sleep(4); foto('18_cancion_sonando'); toca('Parar notas')
 toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(T('Velocidad'), 'vuelve a como la grabación')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

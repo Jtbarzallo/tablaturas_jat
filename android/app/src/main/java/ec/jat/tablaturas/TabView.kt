@@ -118,11 +118,12 @@ class TabView(
             // si el acorde siguiente está muy cerca, la letra se angosta para que no se corte el nombre
             pAcorde.textScaleX = 1f
             val hay = orden.getOrNull(n + 1)?.let { bloque.golpes.getOrNull(it) }?.let { xCol(it.col) - x - dp(9f) } ?: (width - x - dp(5f))
-            pAcorde.textScaleX = (hay / pAcorde.measureText(a.simbolo)).coerceIn(0.5f, 1f)
-            val w = pAcorde.measureText(a.simbolo)
+            val nombre = if (hay < pAcorde.measureText(a.simbolo) * 0.65f) a.simbolo.substringBefore('/') else a.simbolo   // sin espacio: sin el bajo
+            pAcorde.textScaleX = (hay / pAcorde.measureText(nombre)).coerceIn(0.5f, 1f)
+            val w = pAcorde.measureText(nombre)
             val r = RectF(x - dp(4f), margen * 0.4f, x + w + dp(4f), margen * 0.4f + alto)
             c.drawRoundRect(r, dp(6f), dp(6f), fondoAcorde)
-            c.drawText(a.simbolo, x, r.centerY() + base, pAcorde)
+            c.drawText(nombre, x, r.centerY() + base, pAcorde)
             zonasAcorde.add(r to a)
         }
         // cuerdas

@@ -784,7 +784,7 @@ class MainActivity : Activity() {
         val g = v.bloque.golpes.getOrNull(i) ?: return
         val sig = v.bloque.golpes.getOrNull(i + 1) ?: tabs.drop(k + 1).firstOrNull { it.bloque.golpes[0].voz == g.voz }?.bloque?.golpes?.firstOrNull()
         val acorde = acordeVigente(g.t)
-        txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + (g.mano?.let { Ritmo.decir(it) + "\n" } ?: "Ahora: ") + (if (g.mano == 'x') "" else describir(g)) + (if (sig != null) "\nSigue: " + (sig.mano?.let { Ritmo.signo(it) + " " } ?: "") + (if (sig.mano == 'x') "mute" else corto(sig)) else "")
+        txtAhora.text = (if (acorde != null) "🎵 ${acorde.simbolo}   " else "") + (g.mano?.let { Ritmo.decir(it) + "\n" } ?: "Ahora: ") + (if (g.mano == 'x') "" else if (g.mano != null) corto(g) else describir(g)) + (if (sig != null) "\nSigue: " + (sig.mano?.let { Ritmo.signo(it) + " " } ?: "") + (if (sig.mano == 'x') "mute" else corto(sig)) else "")
     }
 
     /** El último acorde que empezó antes de [t]. */
