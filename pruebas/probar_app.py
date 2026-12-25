@@ -130,6 +130,16 @@ foto('27_cancion'); toca('🏃 Normal'); toca('▶ Empezar'); time.sleep(9); fot
 for i in range(20):
     if T('La acompañaste'): break
     time.sleep(2)
-ok(T('La acompañaste'), 'acompaña hasta el final'); foto('29_fin'); g_ = re.findall(r'AHORA (\S+) ([\d.]+)', A_()); print(g_); ok(len(g_) >= 8, f'avisó {len(g_)} acordes a su tiempo')
+ok(T('La acompañaste'), 'acompaña hasta el final'); foto('29_fin'); g_ = re.findall(r'AHORA (\S+) (-?[\d.]+)', A_()); print(g_); ok(len(g_) >= 8, f'avisó {len(g_)} acordes a su tiempo')
 r_ = sh('grep -h "Acordes aprendidos" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('cambios' in r_ and '-' in r_, 'el avance de acordes queda con respaldo: ' + r_.strip()); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); ok(T('Velocidad'), 'atrás vuelve a la canción'); foto('30_botones')
+# con la guitarra grabada de verdad, y cambiando la velocidad mientras suena
+sh('input keyevent 4'); time.sleep(1); toca('Solo acordes', 4); time.sleep(2); print(A_()[:200])
+if T('Tienes un capo'): toca('No tengo')
+toca('Tocar con la canción'); ok(T('la guitarra de la canción'), 'ofrece la guitarra grabada'); toca('▶ Empezar'); time.sleep(12); foto('31_grabada'); toca('🐢 Lento'); time.sleep(10); toca('⏹ Parar'); ok(T('▶ Empezar'), 'se para')
+V_ = [(float(l.split()[1].split(':')[2]) + 60 * float(l.split()[1].split(':')[1]), float(l.split()[-1])) for l in A_().splitlines() if 'AHORA' in l]; print(V_); ok(len(V_) >= 4, f'con la grabación avisó {len(V_)} acordes')
+R_ = [round((b[1] - a[1]) / (b[0] - a[0]), 2) for a, b in zip(V_, V_[1:]) if b[1] > a[1]]; print(R_); ok(len(R_) >= 2 and abs(R_[0] - .75) < .12 and abs(R_[-1] - .5) < .12, f'va a la velocidad elegida: {R_}')
+toca('la guitarra de la canción  (cambiar)'); toca('▶ Empezar'); time.sleep(8); foto('32_rasgueo'); ok('AHORA' in A_(), 'con rasgueo'); sh('input keyevent 4'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
+import random; Z = random.Random(3); mel = [[(5, 0), (5, 1), (5, 3), (4, 0), (4, 1), (4, 3), (3, 0), (3, 2)][Z.randrange(8)] for _ in range(48)]
+tab = 'Solo melodia\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{k*3:02d}\n' + '\n'.join(n + '|' + ''.join((str(t) if 5 - r == c else '-') + '--' for c, t in mel[k*8:k*8+8]) for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*3+i*.37:.2f}' for i in range(8)) for k in range(6)) + '\n'
+sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); toca('Solo acordes'); ok(T('Esta guitarra puntea'), 'si es una melodía lo dice y no inventa'); foto('33_puntea'); toca('nota por nota'); ok(T('Pedazo 1'), 'y ofrece nota por nota')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)
