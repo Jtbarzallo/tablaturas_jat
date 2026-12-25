@@ -101,26 +101,20 @@ object Mesa {
  * y no hace falta armar toda la canción en memoria.
  */
 class Mezclador(pistas: List<List<Tablatura.GolpeVista>>, desde: Double, private val sr: Int, muestra: (Int) -> ShortArray?) {
-    private class N(val ini: Int, val voz: Int, val datos: ShortArray, val largo: Int)
+    private class N(val ini: Int, val voz: Int, val datos: ShortArray, val largo: Int, val fuerza: Float, val apagar: Int)
     private val ns = ArrayList<N>()
     private val vol = FloatArray(pistas.size) { -1f }
     private val activas = ArrayList<N>()
     private var sig = 0
     private var pos = 0
     private var gan = 1f
-    private val apagar = sr * 15 / 1000
     private var mezcla = FloatArray(0)
 
     init {
         for ((v, gs) in pistas.withIndex()) {
-            val prox = IntArray(6) { Int.MAX_VALUE }
-            for (g in gs.asReversed()) {
-                if (g.t < desde - 0.001) break
-                val ini = ((g.t - desde) * sr).toInt().coerceAtLeast(0)
-                for ((c, tr) in g.cuerdas) {
-                    val m = muestra(Tablatura.AFINACION[c] + tr) ?: continue
-                    ns.add(N(ini, v, m, minOf(m.size, prox[c] - ini))); prox[c] = ini
-                }
+            for (s in Toque.plan(gs.filter { it.t >= desde - 0.001 }, desde, 1.0) { Tablatura.AFINACION[it] }) {
+                val m = muestra(s.midi) ?: continue
+                ns.add(N((s.ini * sr).toInt().coerceAtLeast(0), v, m, Toque.largo(s, m.size, sr), s.fuerza, (s.apaga * sr).toInt()))
             }
         }
         ns.sortBy { it.ini }
@@ -141,8 +135,8 @@ class Mezclador(pistas: List<List<Tablatura.GolpeVista>>, desde: Double, private
             val corta = x.largo < x.datos.size
             for (i in a until b) {
                 val k = pos + i - x.ini
-                var s = x.datos[k] / 32768f * (v0 + (v1 - v0) * i / n)
-                if (corta && k > x.largo - apagar) s *= (x.largo - k).toFloat() / apagar
+                var s = x.datos[k] / 32768f * x.fuerza * (v0 + (v1 - v0) * i / n)
+                if (corta && k > x.largo - x.apagar) s *= (x.largo - k).toFloat() / x.apagar
                 mezcla[i] += s
             }
         }

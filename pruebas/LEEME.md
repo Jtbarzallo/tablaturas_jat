@@ -19,3 +19,6 @@ Compilar: `kotlinc Tablatura.kt Acordes.kt Importar.kt -d lib.jar` y luego cada 
 
 ## Mesa de pistas (22 dic 2026) — `mesa/PruebaMesa.kt`
 `kotlinc Tablatura.kt Acordes.kt Importar.kt Arreglo.kt Mesa.kt PruebaMesa.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaMesaKt android/app/src/main/assets`. Debe terminar en **TODO BIEN**.
+
+## Punteo y rasgueo (25 dic 2026) — `toque/PruebaToque.kt`
+`kotlinc Tablatura.kt Toque.kt PruebaToque.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaToqueKt android/app/src/main/assets [carpeta]` (con carpeta, guarda ejemplos .wav). Debe terminar en **TODO BIEN**. La prueba de la mesa ahora también necesita `Toque.kt`.

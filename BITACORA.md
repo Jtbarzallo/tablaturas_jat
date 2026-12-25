@@ -7,6 +7,23 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 (tarde) — 🎸 El punteo suena a punteo y el rasgueo a rasgueo
+**Pedido de Jorge:** en «Solo las notas» todo sonaba como un jalón de cuerdas al mismo tiempo.
+**Causa:** todas las cuerdas de un golpe arrancaban en el mismo instante y con la misma fuerza.
+**Lluvia de ideas → elegido:** `Toque.kt` (la «mano derecha», sin Android). Decide según las cuerdas de cada golpe:
+- Punteo: 1 nota, exacta en su tiempo. Pellizco: 2–3 cuerdas con los dedos, 12 ms entre cuerdas, bajo primero y melodía más clara.
+- Rasgueo: 4 o más cuerdas (o 3 vecinas); barre cuerda por cuerda (17 ms abajo, 13 ms arriba), alterna abajo/arriba si van seguidos (< 0,36 s).
+- El acorde anterior se apaga al rasguear el nuevo; una nota pisada se apaga cuando la mano se va a más de 5 trastes.
+- Grabaciones recortadas: algunas traían hasta 14 ms de silencio al inicio.
+- Muchas cuerdas a la vez: el volumen se redondea, sin distorsión.
+Vale para «Solo las notas», la lección, la mesa de pistas y al tocar un número o un acorde.
+**Límite:** la dirección (abajo/arriba) se deduce del ritmo; no se lee de la grabación. Las tablaturas ya hechas sirven: no hay que rehacerlas.
+**Prueba dura:** `pruebas/toque/PruebaToque.kt` y la de la mesa: TODO BIEN.
+**Respaldo:** no cambia ningún dato guardado.
+**Checklist:** 1) causa ✔ 2) motor ✔ 3) pruebas ✔ 4) bitácora/MEJORAS ✔ 5) GitHub ✔ 6) compilar 7) que Jorge lo oiga
+
+---
+
 ## 25 dic 2026 — 🎓 Aprender paso a paso y mejor oído
 **Pedido de Jorge:** no entiende las partituras; quiere tablaturas o una forma de aprender paso a paso.
 

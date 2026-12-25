@@ -22,38 +22,10 @@ class Sonido(private val ctx: Context) {
 
         /**
          * Arma el sonido de toda la tablatura. [velocidad] 1.0 = normal, 0.5 = a la mitad (el tono no cambia:
-         * solo se separan más las notas). Cuando una cuerda vuelve a sonar, la nota anterior de esa cuerda se apaga.
+         * solo se separan más las notas). Punteo, pellizco y rasgueo: ver Toque.kt.
          */
         fun mezclar(golpes: List<Tablatura.GolpeVista>, velocidad: Double, cuenta: Int = 0, pulso: Double = 0.6,
-                    muestra: (Int) -> ShortArray?): ShortArray {
-            if (golpes.isEmpty()) return ShortArray(0)
-            // con cuenta de entrada (1-2-3-4) la mezcla empieza [cuenta] pulsos antes del primer golpe
-            val t0 = golpes.first().t - cuenta * pulso
-            val total = ((golpes.last().t - t0) / velocidad * SR).toInt() + SR * 3
-            val mezcla = FloatArray(total)
-            for (k in 0 until cuenta) {
-                val ini = ((k * pulso) / velocidad * SR).toInt()
-                val c = clic(k == 0)
-                for (i in c.indices) if (ini + i < total) mezcla[ini + i] += c[i]
-            }
-            // cuándo vuelve a sonar cada cuerda (para apagar la anterior)
-            data class N(val ini: Int, val cuerda: Int, val midi: Int)   // cada guitarra tiene sus 6 cuerdas
-            val ns = golpes.flatMap { g -> g.cuerdas.map { (c, tr) -> N(((g.t - t0) / velocidad * SR).toInt(), g.voz * 6 + c, Tablatura.alAire(c) + tr) } }
-            // (de atrás hacia adelante: así se sabe al vuelo, sin buscar en toda la lista)
-            val prox = IntArray((golpes.maxOf { it.voz } + 1) * 6) { Int.MAX_VALUE }
-            for (n in ns.asReversed()) {
-                val sig = prox[n.cuerda]; prox[n.cuerda] = n.ini
-                val m = muestra(n.midi) ?: continue
-                val fin = minOf(m.size, sig - n.ini, total - n.ini)
-                val apagar = (SR * 0.015).toInt()
-                for (i in 0 until fin) {
-                    var v = m[i] / 32768f * 0.45f
-                    if (sig != Int.MAX_VALUE && i > fin - apagar) v *= (fin - i).toFloat() / apagar
-                    mezcla[n.ini + i] += v
-                }
-            }
-            return ShortArray(total) { (mezcla[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
-        }
+                    muestra: (Int) -> ShortArray?): ShortArray = Toque.mezclar(golpes, velocidad, cuenta, pulso, SR, ::clic, muestra)
 
         /** Un "tic" de metrónomo (el primero más agudo). */
         fun clic(fuerte: Boolean): FloatArray {
@@ -86,7 +58,7 @@ class Sonido(private val ctx: Context) {
             try {
                 val b = ctx.assets.open("$tipo/$m.pcm").use { it.readBytes() }
                 val sb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                ShortArray(sb.remaining()).also { sb.get(it) }
+                Toque.recortar(ShortArray(sb.remaining()).also { sb.get(it) }, SR)
             } catch (e: Exception) { return null }
         }
     }
@@ -100,12 +72,10 @@ class Sonido(private val ctx: Context) {
 
     private var nota: AudioTrack? = null
 
-    /** Toca una nota (o varias juntas, como un acorde). */
+    /** Toca una nota (o varias, barridas como un acorde). */
     fun tocar(midis: List<Int>) {
-        val m = midis.mapNotNull { muestra(it) }
-        if (m.isEmpty()) return
-        val largo = m.maxOf { it.size }
-        val datos = ShortArray(largo) { i -> (m.sumOf { s -> if (i < s.size) s[i].toInt() else 0 } * 0.6).toInt().coerceIn(-32768, 32767).toShort() }
+        val datos = Toque.juntas(midis.sorted().mapNotNull { muestra(it) }, SR)
+        if (datos.isEmpty()) return
         try { nota?.release() } catch (e: Exception) {}
         val t = pista(AudioTrack.MODE_STATIC, datos.size * 2)
         t.write(datos, 0, datos.size)
