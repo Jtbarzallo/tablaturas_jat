@@ -7,6 +7,21 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 (noche) — 🎵 Solo acordes: acompañar antes de saberse cada nota
+**Pedido de Jorge:** aprobó («Sí, hazlo») la lección de solo acordes, porque no entiende partituras y busca aprender paso a paso.
+**Lluvia de ideas → elegido:**
+- `Acompanar.kt` (sin Android): decide el acorde de cada golpe (notas del acorde suman, ajenas restan, cambiar cuesta); 24 formas fáciles con su dedo; busca el traste del capo que las vuelve más fáciles; lista de cambios del más usado al menos usado.
+- `AcordesPaso.kt`: 1) cada acorde (dibujo, dedos, ✕ en lo que no se toca, cuerda por cuerda, dictado) 2) los cambios, con el dedo que no hay que levantar 3) con la canción: «ahora Am, sigue F en 3», lento/medio/normal, con la guitarra grabada (sin cambiar el tono) o con rasgueo.
+- Si la guitarra solo puntea, lo dice y no inventa acordes.
+- `Hoja.kt`: lo común de las lecciones en un solo lugar (Paso.kt quedó más corto).
+**Descartado:** acordes con 7ª y bajos raros (confunden al empezar); decidir por ventanas de tiempo (fallaba si los cambios eran rápidos: 78 %).
+**Prueba dura:** `pruebas/acompanar/`, 600 canciones inventadas en todos los tonos. Rasgueo 99 % del tiempo bien (97 % con fallos del detector); arpegio 89 % (67 % con fallos); melodías: se calla en 99–100 de cada 100. Con audio de respuesta conocida: 95, 98 y 96 %.
+**Límites:** en arpegios con muchas notas perdidas se equivoca 1 de cada 3 veces. No escucha tu guitarra: «Ya me sale» lo decides tú.
+**Respaldo:** línea «Acordes aprendidos:» del .txt en Descargas.
+**Checklist:** 1) buscador ✔ 2) prueba dura ✔ 3) pantallas ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+
+---
+
 ## 25 dic 2026 (tarde 2) — ↓↑ Ritmo del rasgueo
 **Pedido de Jorge:** el rasgueo solo iba hacia abajo; quiere que suba y baje según la canción y que la app enseñe cuándo baja, cuándo sube y cuándo es mute.
 **Causa:** solo alternaba si los rasgueos iban a menos de 0,36 s; en «Shape of my heart» van cada 0,7 s.

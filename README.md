@@ -7,6 +7,9 @@ App Android que arma la **tablatura** (cuerda y traste) a partir de la **guitarr
 3. Reparte cada nota en una cuerda y un traste buscando que la mano se mueva lo menos posible y que los acordes se puedan tocar.
 4. Muestra la tablatura en letra grande, con **▶ Escuchar la guitarra**: el renglón que suena se marca en amarillo y la pantalla lo sigue.
 
+## 🎵 Solo acordes
+Para acompañar la canción sin saberse cada nota: la forma de cada acorde, los cambios y tocar con la canción. Si un capo la vuelve más fácil, lo dice.
+
 ## 🎓 Aprender paso a paso
 No hace falta saber leer nada: explica la tablatura desde cero y enseña la canción en pedazos de cuatro golpes, con el dibujo del brazo, el dedo de cada nota y una voz que dicta. El avance queda guardado en el .txt de la tablatura.
 

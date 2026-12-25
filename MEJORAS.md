@@ -34,7 +34,9 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Leer ↓ ↑ y mute de los archivos Guitar Pro y MusicXML cuando los traen (propuesta)
 - [ ] Elegir un ritmo distinto por parte de la canción: estrofa, coro (propuesta)
 - [ ] Mover el «1» del ritmo si la canción no empieza en el primer tiempo (propuesta)
-- [ ] 🎓 Lección «solo acordes»: aprender primero los acordes de la canción y cuándo cambiar (propuesta)
+- [x] (25 dic) 🎵 Lección «Solo acordes»: cada acorde, los cambios y tocar con la canción
+- [ ] 🎵 Que los acordes salgan también del piano y el bajo que separa el Separador: así funciona aunque la guitarra puntee (propuesta)
+- [ ] 🎵 Escribir la letra debajo de los acordes, para cantar mientras acompaña (propuesta)
 - [ ] 🎓 Repaso del día: volver a preguntar los pedazos aprendidos hace días, antes de olvidarlos (propuesta)
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
 - [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
@@ -45,7 +47,7 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 ### Fase 3 — aprobadas
 - [ ] Pestaña «Buscar música»: navegador interno con accesos a GProTab (sin cuenta) y Ultimate Guitar; descarga directa a la app (idea de Jorge)
 - [ ] Tocar sobre la canción original: la pista sin guitarra del Separador de fondo
-- [ ] Versión fácil con acordes básicos (melodía y bajo ya está, en los arreglos de piano)
+- [x] Versión fácil con acordes básicos: está en 🎵 Solo acordes (melodía y bajo ya está, en los arreglos de piano)
 - [ ] Capo y cambio de tono; afinaciones alternativas (Drop D, medio tono abajo)
 - [ ] Exportar a PDF para imprimir
 - [ ] Dibujar solo los renglones que se ven (canciones muy largas)

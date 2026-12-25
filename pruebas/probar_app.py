@@ -108,4 +108,24 @@ while time.time() - t0 < 25 and len(vistos) < 2: vistos |= {q for q in ('La mano
 ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute', 4); time.sleep(2); foto('16_mute'); toca('⏹ Parar')
 toca('Usar este ritmo'); time.sleep(1); ok(T('Velocidad') and T('mute'), 'vuelve a la canción con el ritmo'); foto('17_cancion_mute'); toca('Solo las notas'); time.sleep(4); foto('18_cancion_sonando'); toca('Parar notas')
 toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(T('Velocidad'), 'vuelve a como la grabación')
+# 🎵 solo acordes, con la misma canción
+A_ = lambda n=60: adb('logcat', '-d', '-s', 'TABJAT').split('ACORDES')[-1]
+toca('Solo acordes'); ok(T('Un acorde son varias cuerdas'), 'acordes: explica qué es'); foto('20_que_es'); toca('Entendí'); foto('21_como_se_lee'); toca('Ver los acordes'); print(A_()[:200])
+if T('Tienes un capo'): foto('22_capo'); toca('Sí, tengo'); ok(T('Pon el capo en el traste'), 'recuerda el capo')
+ok(T('Aprende cada acorde') and T('Practica los cambios'), 'los tres pasos'); foto('23_plan'); toca('Empezar ▶'); ok(T('Acorde 1 de'), 'primer acorde'); foto('24_acorde'); toca('Cuerda por cuerda'); time.sleep(1); foto('25_una_por_una'); toca('Que me dicte el acorde'); time.sleep(2)
+for i in range(9):
+    if T('Cambio 1 de'): break
+    toca('Ya me sale')
+ok(T('Cambio 1 de'), 'de los acordes pasa a los cambios'); toca('🏃 Normal'); vistos = set(); t0 = time.time()
+while time.time() - t0 < 24 and len(vistos) < 2: vistos |= {q for q in ('en 1:', 'en 2:', 'en 3:', 'en 4:') if T(q)}
+ok(len(vistos) >= 2, 'cuenta cuánto falta para cambiar'); foto('26_cambio')
+for i in range(9):
+    if T('Con la canción') and T('▶ Empezar'): break
+    toca('Ya me sale')
+foto('27_cancion'); toca('🏃 Normal'); toca('▶ Empezar'); time.sleep(9); foto('28_cancion_sonando')
+for i in range(20):
+    if T('La acompañaste'): break
+    time.sleep(2)
+ok(T('La acompañaste'), 'acompaña hasta el final'); foto('29_fin'); g_ = re.findall(r'AHORA (\S+) ([\d.]+)', A_()); print(g_); ok(len(g_) >= 8, f'avisó {len(g_)} acordes a su tiempo')
+r_ = sh('grep -h "Acordes aprendidos" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('cambios' in r_ and '-' in r_, 'el avance de acordes queda con respaldo: ' + r_.strip()); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); ok(T('Velocidad'), 'atrás vuelve a la canción'); foto('30_botones')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)
