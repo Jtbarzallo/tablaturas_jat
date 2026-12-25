@@ -102,7 +102,7 @@ class Paso(private val a: Activity, private val titulo: String, gs: List<Tablatu
     // ---------------- ❓ Cómo se lee una tablatura ----------------
 
     private val EJ = listOf(Tablatura.GolpeVista(0.0, 0, mapOf(4 to 3)), Tablatura.GolpeVista(.6, 0, mapOf(5 to 0)), Tablatura.GolpeVista(1.2, 0, mapOf(3 to 2)))
-    private fun dibujo(gs: List<Tablatura.GolpeVista>, elegido: Int, tam: Float = 26f): TabView { val b = Tablatura.bloquesDe(gs, 60)[0]; return TabView(a, b, tam, true, emptyMap(), { g, _ -> sonido.tocar(midis(g)) }, {}).apply { this.elegido = elegido } }
+    private fun dibujo(gs: List<Tablatura.GolpeVista>, elegido: Int, tam: Float = 26f): TabView { val b = Tablatura.bloquesDe(gs, 60)[0].let { x -> x.copy(dibujo = x.dibujo.split('\n').joinToString("\n") { l -> l.padEnd(16, '-') }) }; return TabView(a, b, tam, true, emptyMap(), { g, _ -> sonido.tocar(midis(g)) }, {}).apply { this.elegido = elegido } }
 
     private fun explicar(p: Int) {
         callar(); vista = "leer"; pantalla("❓ Cómo se lee", "Paso ${p + 1} de 5")
@@ -110,12 +110,12 @@ class Paso(private val a: Activity, private val titulo: String, gs: List<Tablatu
         fun grande(t: String) = cuerpo.addView(texto(t, 20f), abajo(12))
         when (p) {
             0 -> { grande("Una tablatura es un dibujo de las 6 cuerdas de tu guitarra. Sirve para tocar sin saber leer notas."); cuerpo.addView(dibujo(listOf(EJ[1]), -1), abajo(12))
-                grande("Cada raya es una cuerda:"); grande("• La raya de ARRIBA es la cuerda 1, la más delgada."); grande("• La raya de ABAJO es la cuerda 6, la más gruesa."); grande("Parece al revés, pero es lo que ves si te acuestas la guitarra en las piernas."); sigue() }
+                grande("Cada raya es una cuerda:"); grande("• La raya de ARRIBA es la cuerda 1, la más delgada."); grande("• La raya de ABAJO es la cuerda 6, la más gruesa."); grande("Parece al revés, pero es lo que ves si te acuestas la guitarra en las piernas."); grande("Las letras de la izquierda son el nombre de cada cuerda. No hace falta aprenderlas: fíjate en el color y en contar las rayas."); sigue() }
             1 -> { grande("El número dice en qué traste pisas esa cuerda. Los trastes son los espacios entre las barritas de metal; el 1 es el que está junto a la cabeza de la guitarra."); cuerpo.addView(dibujo(listOf(EJ[0]), 0), abajo(12))
-                grande("Aquí: el 3 está en la segunda raya. Pisa la cuerda 2 en el traste 3:"); cuerpo.addView(Diapason(a).apply { poner(mapOf(4 to 3), mapOf(4 to 3), 1) }, abajo(8)); pie.addView(boton("🔊 Oír cómo suena", CLARO, OSCURO) { sonido.tocar(midis(EJ[0])) }, abajo(8)); sigue() }
+                grande("Aquí: el 3 está en la segunda raya. Pisa la cuerda 2 en el traste 3, donde está el círculo:"); cuerpo.addView(Diapason(a).apply { poner(mapOf(4 to 3), emptyMap(), 1) }, abajo(8)); pie.addView(boton("🔊 Oír cómo suena", CLARO, OSCURO) { sonido.tocar(midis(EJ[0])) }, abajo(8)); sigue() }
             2 -> { grande("El 0 significa «al aire»: tocas la cuerda sin pisar nada."); cuerpo.addView(dibujo(listOf(EJ[1]), 0), abajo(12)); cuerpo.addView(Diapason(a).apply { poner(mapOf(5 to 0), emptyMap(), 1) }, abajo(8)); pie.addView(boton("🔊 Oír cómo suena", CLARO, OSCURO) { sonido.tocar(midis(EJ[1])) }, abajo(8)); sigue() }
             3 -> { grande("Se lee de izquierda a derecha, como un texto. Primero este número, después el que sigue."); cuerpo.addView(dibujo(EJ, 0), abajo(12)); grande("Si hay números uno encima de otro, se tocan todos juntos: es un acorde."); cuerpo.addView(dibujo(listOf(Tablatura.GolpeVista(0.0, 0, mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0))), 0), abajo(12))
-                grande("El número dentro de cada círculo del dibujo del brazo es el dedo: 1 índice, 2 medio, 3 anular, 4 meñique."); sigue("Entendí, quiero practicar ▶") }
+                grande("En las lecciones, el dibujo del brazo trae un número dentro del círculo: es el DEDO con que pisas. 1 índice, 2 medio, 3 anular, 4 meñique."); cuerpo.addView(Diapason(a).apply { poner(mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0), mapOf(2 to 2, 3 to 3, 4 to 1), 1) }, abajo(8)); sigue("Entendí, quiero practicar ▶") }
             else -> practicar(0)
         }
     }
@@ -128,7 +128,7 @@ class Paso(private val a: Activity, private val titulo: String, gs: List<Tablatu
         cuerpo.addView(texto("Tócalo en el brazo de la guitarra. Si es al aire, toca a la izquierda.", 17f, GRIS), abajo(10))
         val r = texto("", 20f, negrita = true); val (c, t) = g.entries.first()
         lateinit var br: Diapason; br = Diapason(a) { cu, tr ->
-            if (cu == c && tr == t) { br.pista = null; br.poner(g, mapOf(c to t), 1); sonido.tocar(listOf(Tablatura.alAire(c) + t)); r.setTextColor(VERDE); r.text = "✔ ¡Eso es! Cuerda ${6 - c}, ${if (t == 0) "al aire" else "traste $t"}."; pie.removeAllViews(); pie.addView(boton("Siguiente ▶", VERDE) { practicar(q + 1) }, abajo(8)) }
+            if (cu == c && tr == t) { br.pista = null; br.poner(g, emptyMap(), 1); sonido.tocar(listOf(Tablatura.alAire(c) + t)); r.setTextColor(VERDE); r.text = "✔ ¡Eso es! Cuerda ${6 - c}, ${if (t == 0) "al aire" else "traste $t"}."; pie.removeAllViews(); pie.addView(boton("Siguiente ▶", VERDE) { practicar(q + 1) }, abajo(8)) }
             else if (br.cuerdas.isEmpty()) { br.pista = cu to tr; br.invalidate(); r.setTextColor(Color.parseColor("#B3261E")); r.text = if (cu != c) "Ahí es la cuerda ${6 - cu}. Cuenta las rayas desde arriba: el número está en la raya ${6 - c}." else "La cuerda está bien. Fíjate en el número: dice $t." } }
         br.contentDescription = "Brazo para responder"; cuerpo.addView(br, abajo(8)); cuerpo.addView(r, abajo(8))
     }
@@ -167,25 +167,25 @@ class Paso(private val a: Activity, private val titulo: String, gs: List<Tablatu
     private fun dictar() {
         if (voz == null) { voz = TextToSpeech(a) { r -> vozLista = r == TextToSpeech.SUCCESS && (voz?.setLanguage(Locale("es", "US")) ?: -2) >= 0; main.post { if (!abierta) return@post; if (vozLista) dictar() else { android.widget.Toast.makeText(a, "Tu celular no tiene voz en español. Actívala en Ajustes → Texto a voz.", android.widget.Toast.LENGTH_LONG).show() } } }; return }
         if (!vozLista) return
-        voz!!.setSpeechRate(.9f); dicta = true; android.util.Log.i("TABJAT", "DICTA")
+        voz!!.setSpeechRate(.9f); dicta = true; android.util.Log.i("TABJAT", "DICTA empieza")
         voz!!.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(u: String?) {}
             @Deprecated("Deprecated in Java") override fun onError(u: String?) {}
             override fun onDone(u: String?) { main.post { if (!dicta) return@post; sonido.tocar(midis(ps[k].golpes[n])); main.postDelayed({ if (dicta) { if (n + 1 < ps[k].golpes.size) { n++; dicho() } else { n = 0; mostrar(false); callar(); voz?.speak("Ese es el pedazo. Ahora júntalo.", TextToSpeech.QUEUE_FLUSH, null, "fin") } } }, 4500) } }
         }); dicho()
     }
-    private fun dicho() { mostrar(false); val g = ps[k].golpes[n]; voz?.speak(Leccion.decir(g, dedos[inicio[k] + n]).joinToString(". ") { it.replace("(", "").replace(")", "") }, TextToSpeech.QUEUE_FLUSH, null, "n$n") }
+    private fun dicho() { mostrar(false); android.util.Log.i("TABJAT", "DICTA nota ${n + 1}"); val g = ps[k].golpes[n]; voz?.speak(Leccion.decir(g, dedos[inicio[k] + n]).joinToString(". ") { it.replace("(", "").replace(")", "") }, TextToSpeech.QUEUE_FLUSH, null, "n$n") }
 
     // ---------------- 🎵 El pedazo junto ----------------
 
     private fun junto() {
         callar(); vista = "junto"; pantalla(cabeza(), sub(), ps.indices.count { sabido(it) }); val gs = ps[k].golpes
         cuerpo.addView(texto("Ahora todo junto", 22f, negrita = true), abajo(8)); cuerpo.addView(texto("Óyelo y tócalo al mismo tiempo. Empieza en lento. La raya roja te dice por dónde va.", 18f, GRIS), abajo(4)); ponerTab(gs); brazo = Diapason(a); cuerpo.addView(brazo, abajo(8)); brazo.poner(gs[0].cuerdas, dedos[inicio[k]], ventana(gs, gs[0]))
-        cuerpo.addView(fila(boton("🐢 Lento", CLARO, OSCURO) { tocar(k, .5) }, boton("🚶 Medio", CLARO, OSCURO) { tocar(k, .75) }, boton("🏃 Normal", CLARO, OSCURO) { tocar(k, 1.0) }), abajo(8))
         if (audio != null) cuerpo.addView(boton("🎧 Oír la guitarra de la canción", CLARO, OSCURO) { original() }, abajo(8))
         if (k > 0) cuerpo.addView(boton("🔗 Juntarlo con el pedazo anterior", CLARO, OSCURO) { tocar(k - 1, .75) }, abajo(8))
-        pie.addView(boton("↩ Otra vez nota por nota", Color.parseColor("#EEEFF1"), TEXTO) { callar(); nota() }, abajo(6))
-        pie.addView(boton("✔ Ya me sale", VERDE) { sabe.add(if (ps[k].igualA >= 0) ps[k].igualA else k); guardar(sabe); otro() }, abajo(8))
+        pie.addView(texto("▶ Tócalo conmigo (suenan 4 tics y empieza):", 15f, GRIS), abajo(6))
+        pie.addView(fila(boton("🐢 Lento", CLARO, OSCURO) { tocar(k, .5) }, boton("🚶 Medio", CLARO, OSCURO) { tocar(k, .75) }, boton("🏃 Normal", CLARO, OSCURO) { tocar(k, 1.0) }), abajo(4))
+        pie.addView(fila(boton("↩ Nota a nota", Color.parseColor("#EEEFF1"), TEXTO) { callar(); nota() }, boton("✔ Ya me sale", VERDE) { sabe.add(if (ps[k].igualA >= 0) ps[k].igualA else k); guardar(sabe); otro() }), abajo(8))
     }
     private fun tocar(desde: Int, v: Double) { callar(); val gs = (desde..k).flatMap { ps[it].golpes }; if (desde != k) { for (t in tabs) cuerpo.removeView(t); val i = 2; val antes = cuerpo.childCount; ponerTab(gs); val nuevas = (antes until cuerpo.childCount).map { cuerpo.getChildAt(it) }; nuevas.forEach { cuerpo.removeView(it) }; nuevas.forEachIndexed { q, x -> cuerpo.addView(x, i + q) } }
         fin = gs.last().t + 1.2; sonido.tocarTablatura(gs, v, 4, .6) { main.post { for (t in tabs) t.tiempo = null } }; seguir { sonido.segundoActual() } }

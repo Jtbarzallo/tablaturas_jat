@@ -59,7 +59,9 @@ ok(T('Pregunta 1'), 'llega a la práctica'); brazo(5, 3); ok(T('Ahí es la cuerd
 toca('Siguiente ▶'); brazo(1, 0); ok(T('Eso es'), 'al aire'); toca('Siguiente ▶'); brazo(3, 2); ok(T('Eso es'), 'tercera'); toca('Siguiente ▶'); ok(T('Ya sabes leerla'), 'termina la práctica'); toca('Empezar la canción')
 ok(T('Pedazo 1 de') and T('Nota 1 de'), 'abre el primer pedazo'); foto('5_nota'); tx = lambda q: next((n.get('text') for n in nodos() if q in n.get('text', '')), ''); a = tx('Nota 1 de'); print(a); ok('Cuerda' in a and ('dedo' in a or 'al aire' in a), 'dice cuerda, traste y dedo')
 toca('Oír la nota'); toca('Siguiente ▶'); ok(T('Nota 2 de'), 'pasa a la nota 2'); foto('6_nota2'); toca('Anterior'); ok(T('Nota 1 de'), 'vuelve a la nota 1')
-toca('Que me dicte'); time.sleep(4); print('voz:', bool(logs('DICTA'))); ok(not T('Pedazo 1 de') or espera(lambda: T('Nota 2 de') or not logs('DICTA'), 25), 'dicta y avanza solo'); toca('Que me dicte'); toca('Oír la nota')
+toca('Que me dicte'); time.sleep(6); print('voz:', logs('DICTA')); v_ = bool(logs('DICTA')); ok(not v_ or espera(lambda: logs('DICTA nota 2'), 40), 'dicta y avanza solo' if v_ else 'este Android simulado no tiene voz en español: no se pudo probar el dictado');
+if T('Nota 2 de') or v_: toca('Que me dicte')
+toca("Oír la nota")
 for _ in range(7):
     if T('Ahora todo junto'): break
     toca('Siguiente ▶')
