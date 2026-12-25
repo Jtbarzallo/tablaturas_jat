@@ -18,7 +18,7 @@ android {
         versionCode = numero
         versionName = "1.0.$numero"
         // el motor de Basic Pitch (ONNX Runtime): solo celulares de 64 bits (como el Redmi Note 11)
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk { abiFilters += (project.findProperty("abi") as String?) ?: "arm64-v8a" }      // x86_64 solo para el Android simulado de las pruebas
     }
 
     // misma llave que el Reproductor JAT: las actualizaciones se instalan encima

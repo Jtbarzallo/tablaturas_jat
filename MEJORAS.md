@@ -23,8 +23,13 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-22: silenciar se oye al instante (mezcla por pedacitos, menos memoria); en «Ver juntas» las guitarras ya no se cortan entre sí
 
 - [x] 2026-12-22: 🔎 Buscar música en MuseScore — por nombre o pegando/compartiendo el enlace; abre en Chrome (la app de MuseScore no baja MusicXML) y al volver ofrece elegir el archivo en Descargas. Idea de Jorge
+- [x] 2026-12-25: 🎓 Aprender paso a paso — explica la tablatura desde cero con práctica; la canción en pedazos cortos; dibujo del brazo con el dedo de cada nota; 🗣 dictado por voz; lento / medio / normal; reconoce los pedazos repetidos; avance con respaldo
+- [x] 2026-12-25: mejor oído (el del Separador): rasgueo de 202 a 452 notas bien de 600
+- [x] 2026-12-25: dedos sugeridos (1 índice, 2 medio…), en la lección
 
 ## Pendientes
+- [ ] 🎓 Lección «solo acordes»: aprender primero los acordes de la canción y cuándo cambiar (propuesta)
+- [ ] 🎓 Repaso del día: volver a preguntar los pedazos aprendidos hace días, antes de olvidarlos (propuesta)
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
 - [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
 - [ ] Calibración por acordes: la app pide los acordes de la canción (La menor, La mayor…), Jorge los rasga 3–5 veces y guarda la huella de su guitarra (con respaldo en archivo) (idea de Jorge)
@@ -35,7 +40,6 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Pestaña «Buscar música»: navegador interno con accesos a GProTab (sin cuenta) y Ultimate Guitar; descarga directa a la app (idea de Jorge)
 - [ ] Tocar sobre la canción original: la pista sin guitarra del Separador de fondo
 - [ ] Versión fácil con acordes básicos (melodía y bajo ya está, en los arreglos de piano)
-- [ ] Dedos sugeridos (1 índice, 2 medio…)
 - [ ] Capo y cambio de tono; afinaciones alternativas (Drop D, medio tono abajo)
 - [ ] Exportar a PDF para imprimir
 - [ ] Dibujar solo los renglones que se ven (canciones muy largas)

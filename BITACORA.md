@@ -7,6 +7,27 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 — 🎓 Aprender paso a paso y mejor oído
+**Pedido de Jorge:** no entiende las partituras; quiere tablaturas o una forma de aprender paso a paso.
+
+**Lluvia de ideas → elegido:** explicar la tablatura desde cero (4 pantallas y una práctica donde toca el brazo de la guitarra); partir la canción en pedazos de 4 golpes; primero nota por nota con el dibujo del brazo y el número de dedo, después junto y lento; 🗣 que la voz dicte (manos ocupadas, letra difícil de ver); lo que se repite en la canción no se vuelve a estudiar.
+
+**Checklist**
+- [x] `Leccion.kt` (pedazos, dedos, frases, avance): sin Android, probado en la PC. Dedos de La menor, Do, Re, La, Sol y Fa con cejilla iguales a los de los métodos
+- [x] `Paso.kt`: pantallas y `Diapason` (el brazo va igual que la tablatura: arriba la cuerda delgada)
+- [x] Entradas: botón en la tablatura, en la lista y desde el Separador (extra «clave»)
+- [x] Mejor oído en `Tablatura.notas/unir`: ataque 0,55 · sonido 0,4; un rasgueo que se repite ya no se borra como re-ataque falso
+- [x] Prueba en Android simulado en cada compilación (rama `pruebas`)
+- [ ] Falta: probarla con la guitarra real de Jorge
+
+**Medido con guitarras inventadas ya separadas (bien / total, de más):** arpegio 122/128 +14 → 123/128 +18; rasgueo 202/600 +30 → 452/600 +16; punteo 97/97 +6 → 97/97 +0; arpegio con piano 145/160 +67 → 148/160 +87 (las de más son del piano).
+
+**Respaldo:** el avance va en la línea «Pedazos aprendidos» dentro del .txt de la tablatura en Descargas.
+
+**Ojo:** las tablaturas ya hechas no cambian solas; para usar el oído nuevo hay que tocar «↻ Hacerla de nuevo» (borra el avance de esa canción).
+
+---
+
 ## 20 dic 2026 — Fase 1: línea de tiempo arreglada, acordes, práctica e importar de internet
 **Pedido de Jorge:** la línea de tiempo no funciona en «solo las notas» (quiere aprender ritmo y velocidad); que la app reconozca si toca bien (fase 2); ponerle el nombre del acorde a la tablatura; importar tablaturas de internet y buscarlas desde la app. Aprobó todas las mejoras propuestas (bucle, metrónomo, afinador, letra grande, puntaje…).
 

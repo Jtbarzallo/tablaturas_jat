@@ -88,6 +88,9 @@ class MainActivity : Activity() {
     /** Archivos o texto que llegan con «Compartir → Tablaturas JAT» o «Abrir con». */
     private fun manejarIntent(i: Intent?) {
         i ?: return
+        // desde el Separador: «Aprender con tablatura» de una canción
+        i.getStringExtra("clave")?.let { c -> i.removeExtra("clave"); if (trabajando) return; val g = guitarras().firstOrNull { it.clave == c }
+            if (g == null) toast("No encontré esa guitarra. Prepárala en el Separador de Pistas.") else { cerrarPaso(); if (archivoInterno(g.clave).exists()) verGuardada(g) else { alTerminar = true; crear(g) }; if (!alTerminar) aprender() }; return }
         when (i.action) {
             Intent.ACTION_VIEW -> i.data?.let { importarUri(it) }
             Intent.ACTION_SEND -> {
@@ -106,11 +109,29 @@ class MainActivity : Activity() {
         i.action = null
     }
 
-    override fun onDestroy() { pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
+    // ---------------- 🎓 Aprender paso a paso ----------------
+    private var paso: Paso? = null
+    private var alTerminar = false
+    private var tituloActual = ""
+    private var reabrir: () -> Unit = {}
+    private fun cerrarPaso() { paso?.cerrar(); paso = null }
+    /** El archivo de la tablatura que se está viendo (ahí se guarda el avance, y su copia en Descargas). */
+    private fun archivoActual(): File? = audioActual?.let { u -> guitarras().firstOrNull { it.uri == u }?.let { archivoInterno(it.clave) } }?.takeIf { it.exists() }
+        ?: importadas().firstOrNull { f -> try { f.bufferedReader().use { it.readLine() } == tituloActual } catch (e: Exception) { false } }
+    private fun aprender() {
+        pararMusica(); if (golpesTodos.isEmpty()) return
+        val f = archivoActual(); val t = tituloActual
+        paso = Paso(this, t, golpesTodos, audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
+            { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; reabrir() }).also { it.abrir() }
+    }
+
+    override fun onStop() { super.onStop(); paso?.callar() }
+
+    override fun onDestroy() { cerrarPaso(); pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (paso != null) paso!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---------------- Ayudas de pantalla ----------------
@@ -217,6 +238,8 @@ class MainActivity : Activity() {
                     if (hecha) Color.parseColor("#085041") else Color.WHITE).apply {
                     setOnClickListener { if (hecha) verGuardada(g) else crear(g) }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+                if (hecha) caja.addView(boton("🎓 Aprender paso a paso", VERDE).apply { setOnClickListener { verGuardada(g); if (!trabajando) aprender() } },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                 if (hecha) caja.addView(boton(if (vieja) "⚠ Rehacer: tiene notas corridas" else "↻ Hacerla de nuevo",
                     if (vieja) Color.parseColor("#B26A00") else Color.parseColor("#EEEFF1"), if (vieja) Color.WHITE else TEXTO).apply { setOnClickListener { crear(g) } },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
@@ -280,11 +303,11 @@ class MainActivity : Activity() {
                 main.post {
                     trabajando = false
                     toast(if (guardada) "Tablatura guardada en Descargas/ReproductorJAT/Tablaturas" else "Tablatura lista (no se pudo copiar a Descargas)")
-                    ver(g.titulo, g.uri, bloques)
+                    ver(g.titulo, g.uri, bloques); if (alTerminar) { alTerminar = false; aprender() }
                 }
             } catch (e: Throwable) {
                 main.post {
-                    trabajando = false
+                    trabajando = false; alTerminar = false
                     if (e !is InterruptedException) toast("⚠ " + (if (e is OutOfMemoryError) "El celular se quedó sin memoria." else e.message ?: "No se pudo"))
                     mostrarLista()
                 }
@@ -374,7 +397,8 @@ class MainActivity : Activity() {
     private var voces = listOf<String>()
     private val silencio = HashSet<Int>()
     private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false) {
-        enLista = false; enMesa = false
+        enLista = false; enMesa = false; cerrarPaso()
+        tituloActual = titulo; reabrir = { ver(titulo, audio, bloques, ritmo, nombres, re) }
         pararMusica()
         Tablatura.sextaRe = re
         audioActual = audio
@@ -399,6 +423,7 @@ class MainActivity : Activity() {
         btnNotas = boton("🎸 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
         fila.addView(btnNotas, lp())
         raiz.addView(fila)
+        raiz.addView(boton("🎓 Aprender paso a paso", VERDE).apply { setOnClickListener { aprender() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2); bottomMargin = dp(4) })
         // sonido de las notas: guitarra de acero o de nylon (grabaciones reales)
         val filaTipo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
         lateinit var bAcero: Button; lateinit var bNylon: Button

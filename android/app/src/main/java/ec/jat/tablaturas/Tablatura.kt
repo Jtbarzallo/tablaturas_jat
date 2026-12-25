@@ -9,7 +9,7 @@ import kotlin.math.min
  *
  * 1) notas(): de la salida de Basic Pitch (por cada cuadro de ~11,6 ms, 88 teclas: "suena" y "ataque")
  *    saca las notas: dónde empieza, dónde termina y qué tono es.
- *    Es la misma extracción que Basic Pitch (ataque 0,5 · sonido 0,3), con dos arreglos para guitarra:
+ *    Es la misma extracción que Basic Pitch (ataque 0,55 · sonido 0,4), con dos arreglos para guitarra:
  *    - sin el "truco de melodía" (inventaba notas sin ataque),
  *    - une los "re-ataques" falsos de una nota que sigue sonando cuando entra otra (ataque < 0,8).
  *    Además quita armónicos (octava, quinta) que salen junto a una nota más fuerte.
@@ -47,11 +47,11 @@ object Tablatura {
      * suena[t*88+k] y ataque[t*88+k]: salida del modelo (k = tecla 0..87, MIDI = k + 21).
      */
     fun notas(suena: FloatArray, ataque: FloatArray, nT: Int,
-              umbralAtaque: Float = 0.5f, umbralSuena: Float = 0.3f, minimo: Int = 8, energia: Int = 11): List<Nota> {
+              umbralAtaque: Float = 0.55f, umbralSuena: Float = 0.4f, minimo: Int = 5, energia: Int = 11): List<Nota> {
         // picos de ataque en el tiempo
         data class Pico(val t: Int, val k: Int)
         val picos = ArrayList<Pico>()
-        for (t in 1 until nT - 1) for (k in 0 until 88) {
+        for (t in 1 until nT - 1) for (k in 19..67) {          // solo lo que da una guitarra: Mi grave a Mi muy agudo
             val v = ataque[t * 88 + k]
             if (v >= umbralAtaque && v > ataque[(t - 1) * 88 + k] && v >= ataque[(t + 1) * 88 + k]) picos.add(Pico(t, k))
         }
@@ -76,7 +76,7 @@ object Tablatura {
         for (a in ev.indices) for (b in ev.indices) {
             if (a == b) continue
             val x = ev[a]; val y = ev[b]
-            if (abs(x.ini - y.ini) <= 5 && (x.midi - y.midi) in intArrayOf(12, 19, 24) && x.fuerza < y.fuerza * 1.05f) fuera.add(a)
+            if (abs(x.ini - y.ini) <= 4 && (x.midi - y.midi) in intArrayOf(12, 19, 24, 28) && x.fuerza + x.ataque < (y.fuerza + y.ataque) * 0.8f) fuera.add(a)
         }
         val limpias = ev.filterIndexed { i, _ -> i !in fuera }
         return unir(limpias)
@@ -89,7 +89,9 @@ object Tablatura {
         val out = ArrayList<Nota>()
         for (x in orden) {
             val u = ultima[x.midi]
-            if (u != null && x.ini <= u.fin + hueco && x.ataque < fuerte) { u.fin = max(u.fin, x.fin); continue }
+            // rasgueo de verdad: tres o más notas que ya sonaban vuelven a atacar juntas (no es un re-ataque falso)
+            val juntas = orden.count { y -> abs(y.ini - x.ini) <= 4 && ultima[y.midi]?.let { y.ini <= it.fin + hueco } == true }
+            if (u != null && x.ini <= u.fin + hueco && x.ataque < fuerte && juntas < 3) { u.fin = max(u.fin, x.fin); continue }
             val n = x.copy(); out.add(n); ultima[x.midi] = n
         }
         return out

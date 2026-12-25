@@ -9,6 +9,8 @@
     <!-- para abrir «Separador de Pistas JAT» -->
     <queries>
         <package android:name="ec.jat.separadorpistas" />
+        <!-- la voz que dicta -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application

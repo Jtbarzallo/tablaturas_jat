@@ -7,6 +7,7 @@ on:
     branches: [ main ]
     paths:
       - "android/**"
+      - "pruebas/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -33,7 +34,26 @@ jobs:
           set -o pipefail
           gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/release/app-release.apk ../TablaturasJAT.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk ../TablaturasJAT.apk
+          gradle assembleRelease -Pabi=x86_64 --no-daemon 2>&1 | tail -3
+          cp app/build/outputs/apk/release/app-release.apk ../prueba.apk
+      - name: Permitir el Android simulado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; pip install -q uiautomator2
+      - name: Probar en Android simulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          ram-size: 4096M
+          cores: 4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 pruebas/probar_app.py
       - name: Guardar APK en Actions
         uses: actions/upload-artifact@v4
         with:
@@ -59,3 +79,11 @@ jobs:
           git add -f errores.txt
           git commit -m "Registro de la compilación ${{ github.run_number }}"
           git push -f origin registro-compilacion
+      - name: Guardar capturas de la prueba
+        if: always()
+        working-directory: .
+        run: |
+          mkdir -p capturas; grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log > capturas/errores.txt || true
+          cd capturas; git init -q -b pruebas; git config user.name jat; git config user.email jat@users.noreply.github.com
+          git add -A; git commit -qm "Pruebas de la compilación ${{ github.run_number }}: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pruebas

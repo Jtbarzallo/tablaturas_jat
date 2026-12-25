@@ -1,0 +1,97 @@
+"""Usa Tablaturas JAT como una persona, en un Android simulado, y guarda capturas."""
+import subprocess as sp, re, time, os, sys
+import xml.etree.ElementTree as ET
+os.makedirs('capturas', exist_ok=True); L = open('capturas/resultado.txt', 'w'); mal = 0
+def adb(*a, t=90): return sp.run(['adb', *a], capture_output=True, timeout=t).stdout.decode('utf8', 'replace')
+def sh(c, t=90): return adb('shell', c, t=t)
+def ok(b, t):
+    global mal; mal += not b; s = ('OK  ' if b else 'MAL ') + t; print(s, flush=True); L.write(s + '\n'); L.flush()
+def foto(n): open(f'capturas/{n}.png', 'wb').write(sp.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+U = None
+def nodos():
+    global U
+    import uiautomator2                      # lee la pantalla aunque el reloj de la canción se mueva
+    for _ in range(4):
+        try:
+            U = U or uiautomator2.connect(); U.settings['wait_timeout'] = 1
+            return list(ET.fromstring(U.dump_hierarchy().encode()).iter('node'))
+        except Exception as e: print('pantalla:', e); U = None; time.sleep(2)
+    return []
+def halla(t):
+    t = t.lower(); ns = [(n, (n.get('text', '') + '|' + n.get('content-desc', '')).lower()) for n in nodos()]
+    ns = [n for n, x in ns if t in x.split('|')] or [n for n, x in ns if t in x and len(t) > 2]
+    if ns: return list(map(int, re.findall(r'\d+', ns[-1 if t == 'más opciones' else 0].get('bounds'))))
+def toca(t, baja=0):
+    for _ in range(baja + 1):
+        b = halla(t)
+        if b and b[3] - b[1] > 40: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); return True
+        sh('input swipe 100 1500 100 900 400'); time.sleep(.7)
+    ok(False, 'no encontré el botón: ' + t); return False
+import hashlib, zipfile, io
+P = 'ec.jat.tablaturas'; logs = lambda t: [l for l in adb('logcat', '-d', '-s', 'TABJAT').splitlines() if t in l]
+def espera(f, seg):
+    t = time.time()
+    while time.time() - t < seg:
+        if f(): return True
+        time.sleep(3)
+    return False
+arriba = lambda: [sh('input swipe 540 700 540 1900 200') for _ in range(5)]
+for _ in range(40):
+    if 'listo' in sh('touch /sdcard/Download/x && rm /sdcard/Download/x && echo listo'): break
+    time.sleep(2)
+sh('settings put global hide_error_dialogs 1')
+def fin(e, t, v): foto('falla'); open('capturas/log.txt', 'w').write(''.join(__import__('traceback').format_exception(e, t, v)) + adb('logcat', '-d', '-s', 'TABJAT', 'AndroidRuntime')[-9000:])
+sys.excepthook = fin
+G = '/sdcard/Download/ReproductorJAT/Guitarras'; K = 'abcd1234'; time.sleep(8); sh(f'mkdir -p {G}'); adb('push', 'pruebas/guitarra.m4a', f'{G}/Guitarra {K} - Arpegios.m4a')
+for _ in range(12):
+    sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(4)
+    if 'Arpegios' in sh('content query --uri content://media/external/audio/media --projection _display_name'): break
+print(adb('install', '-r', 'prueba.apk', t=200)); sh(f'pm grant {P} android.permission.READ_MEDIA_AUDIO')
+abre = lambda *x: sh(f'am start -W -n {P}/.MainActivity ' + ' '.join(x))
+T = lambda q: any(q in n.get('text', '') for n in nodos())
+# llega desde el Separador: hace la tablatura y abre la lección
+abre('--es clave', K); ok(espera(lambda: halla('Cómo se lee'), 240), 'desde el Separador: hace la tablatura y abre la explicación'); foto('1_leer')
+for i in range(4): foto(f'2_leer{i+1}'); toca('Entendí', 0)
+def brazo(c, t):      # toca la cuerda c (1..6) y el traste t en el brazo
+    b = halla('Brazo para responder'); d = sh('wm density'); d = int(re.findall(r'\d+', d)[-1]) / 160; iz = b[0] + 62 * d; ca = (b[2] - b[0] - 68 * d) / 5; f = (b[3] - b[1] - 30 * d) / 6
+    sh(f'input tap {int(iz + (t - .5) * ca) if t else int(b[0] + 40 * d)} {int(b[1] + (c - .5) * f)}'); time.sleep(1)
+ok(T('Pregunta 1'), 'llega a la práctica'); brazo(5, 3); ok(T('Ahí es la cuerda 5'), 'si se equivoca de cuerda, le explica'); foto('3_practica_mal'); brazo(2, 1); ok(T('dice 3'), 'si se equivoca de traste, le explica'); brazo(2, 3); ok(T('Eso es'), 'acierta'); foto('4_practica_bien')
+toca('Siguiente ▶'); brazo(1, 0); ok(T('Eso es'), 'al aire'); toca('Siguiente ▶'); brazo(3, 2); ok(T('Eso es'), 'tercera'); toca('Siguiente ▶'); ok(T('Ya sabes leerla'), 'termina la práctica'); toca('Empezar la canción')
+ok(T('Pedazo 1 de') and T('Nota 1 de'), 'abre el primer pedazo'); foto('5_nota'); tx = lambda q: next((n.get('text') for n in nodos() if q in n.get('text', '')), ''); a = tx('Nota 1 de'); print(a); ok('Cuerda' in a and ('dedo' in a or 'al aire' in a), 'dice cuerda, traste y dedo')
+toca('Oír la nota'); toca('Siguiente ▶'); ok(T('Nota 2 de'), 'pasa a la nota 2'); foto('6_nota2'); toca('Anterior'); ok(T('Nota 1 de'), 'vuelve a la nota 1')
+toca('Que me dicte'); time.sleep(4); print('voz:', bool(logs('DICTA'))); ok(not T('Pedazo 1 de') or espera(lambda: T('Nota 2 de') or not logs('DICTA'), 25), 'dicta y avanza solo'); toca('Que me dicte'); toca('Oír la nota')
+for _ in range(7):
+    if T('Ahora todo junto'): break
+    toca('Siguiente ▶')
+ok(T('Ahora todo junto'), 'junta el pedazo'); toca('🐢 Lento'); time.sleep(6); foto('7_junto'); toca('🏃 Normal'); time.sleep(2); toca('Oír la guitarra de la canción', 1); time.sleep(1); foto('8_original'); toca('Ya me sale'); ok(T('Pedazo 2 de') and T('Ya sabes'), 'pasa al pedazo 2')
+txt = sh('cat /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('Pedazos aprendidos: 1\n' in txt.replace('\r', ''), 'el avance queda con respaldo en Descargas')
+def pasa():
+    for _ in range(9):
+        if T('Ahora todo junto') or T('Este ya te lo sabes'): break
+        toca('Siguiente ▶')
+    toca('Siguiente pedazo') if T('Este ya te lo sabes') else toca('Ya me sale')
+igual = False
+for i in range(14):
+    if T('Este ya te lo sabes'):
+        if not igual: foto('9_repetido')
+        igual = True
+    if T('Llegaste') or T('Te sabes la'): break
+    if i == 1: [toca('Siguiente ▶') for _ in range(4) if not T('Ahora todo junto')]; ok(bool(halla('Juntarlo con el pedazo anterior') or toca('Juntarlo con el pedazo anterior', 2)), 'junta con el anterior'); toca('Juntarlo con el pedazo anterior', 2); time.sleep(4); arriba(); foto('10_dos_pedazos')
+    pasa()
+print('repetidos:', igual); a = tx('Pedazo '); sh('input keyevent 4'); time.sleep(1); ok(T('Aprender paso a paso') and T('Velocidad'), 'atrás vuelve a la tablatura'); foto('11_tablatura')
+toca('Aprender paso a paso'); b = tx('Pedazo '); print(a, '→', b); ok(b != 'Pedazo 1 de' and 'Pedazo 1 ' not in b, 'sigue donde quedó'); sh('input keyevent 4'); time.sleep(1); toca('Solo las notas'); time.sleep(3); foto('12_sonando'); sh('input keyevent 4'); time.sleep(1); ok(T('Guitarras separadas'), 'vuelve a la lista'); toca('Aprender paso a paso', 3); ok(T('Pedazo '), 'se abre desde la lista')
+# notas correctas dentro de la app
+import json; V = json.load(open('pruebas/guitarra.json')); A = [40, 45, 50, 55, 59, 64]; N = []; L_ = txt.replace('\r', '').split('\n')
+for i, l in enumerate(L_):
+    if l.startswith('@ '):
+        rs = L_[i-6:i]; ts = list(map(float, l[2:].split())); cs = sorted({m.start() for r in rs for m in re.finditer(r'(?<!\d)\d+', r[2:])})
+        for t, c in zip(ts, cs):
+            for r, x in enumerate(rs):
+                m = re.match(r'\d+', x[2:][c:])
+                if m: N.append((t, A[5 - r] + int(m.group())))
+us = set(); bien = 0
+for t, p in N:
+    q = next((i for i, v in enumerate(V) if i not in us and abs(v[0] - t) < .1 and v[1] == p), None)
+    if q is not None: us.add(q); bien += 1
+ok(bien >= .85 * len(V), f'notas bien: {bien} de {len(V)}, sobran {len(N) - bien}')
+sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)
