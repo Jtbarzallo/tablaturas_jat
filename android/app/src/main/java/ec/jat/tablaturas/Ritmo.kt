@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 /**
  * El ritmo de la mano derecha: cuándo baja (a), cuándo sube (s), cuándo es mute (x) y cuándo pasa sin tocar (-). Sin nada de Android.
  * La mano es un péndulo: baja en los tiempos (1, 2, 3, 4) y sube en los «y». Cada letra de un ritmo es medio tiempo;
- * si empieza con «2», va al doble (un cuarto de tiempo: rumba). Mayúscula = golpe con acento. b = solo el bajo; r = rasgueado flamenco (se abren los dedos).
+ * si empieza con «2», va al doble (un cuarto de tiempo: rumba). Mayúscula = golpe con acento. b = el pulgar toca el bajo; c = el pulgar toca la otra cuerda gruesa; r = rasgueado flamenco (se abren los dedos).
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
 object Ritmo {
@@ -21,14 +21,14 @@ object Ritmo {
         Patron("Rumba flamenca", "La de los Gipsy Kings: golpe seco en el medio y acentos en 1, 4 y 7", "2AsaSxsAs"),
         Patron("Rumba con rasgueado", "La misma, abriendo los dedos al comienzo", "2R-aSxsAs"),
         Patron("Bulería", "Flamenco de 12 tiempos, con acento en 12, 3, 6, 8 y 10", "RsaAsaAsAsAs"),
-        Patron("Ranchera", "De tres tiempos: el bajo solo y dos bajadas", "B-a-a-"),
-        Patron("Bolero", "Lento y romántico: bajo y mano suave", "B-asa-as"),
+        Patron("Ranchera", "De tres tiempos: el pulgar cambia de cuerda y dos bajadas", "B-a-a-C-a-a-"),
+        Patron("Bolero", "Lento y romántico: bajo y mano suave", "B-asC-as"),
         Patron("Rock", "Con golpe seco en el 2 y en el 4, y subidas que empujan", "2A-a-XsaS-sa-XsaS"),
-        Patron("Balada de piano", "Para baladas hechas en piano, como las de Keane: el bajo, y la mano que va llenando", "2B-a-A-as-sasA-as"),
+        Patron("Balada de piano", "Para baladas hechas en piano, como las de Keane: el bajo, y la mano que va llenando", "2B-a-A-asC-asA-as"),
     )
     fun cuerpo(p: String) = p.removePrefix("2")
     fun rapido(p: String) = p.startsWith("2")
-    fun valido(p: String?) = p != null && cuerpo(p).let { q -> q.length in 4..16 && q.all { it.lowercaseChar() in "asxbr-" } && q.any { it != '-' } }
+    fun valido(p: String?) = p != null && cuerpo(p).let { q -> q.length in 4..16 && q.all { it.lowercaseChar() in "asxbcr-" } && q.any { it != '-' } }
     private fun fuerza(m: Char, pasos: String) = if (pasos.none { it.isUpperCase() }) 1f else if (m.isUpperCase()) 1.25f else .82f
 
     private fun fuerte(g: Tablatura.GolpeVista) = Toque.tipo(g.cuerdas.keys) == Toque.Tipo.RASGUEO
@@ -76,12 +76,31 @@ object Ritmo {
             do { val t = gs[b].t + m++ * paso; if (m > 1 && t > tope) break; pon(gs[b], t) } while (s % pasos.length != 0)   // completa el compás
             a = b + 1
         }
-        out
+        caminar(out)
     }
 
-    private fun golpe(g: Tablatura.GolpeVista, t: Double, m: Char, pasos: String, por: Float = 1f) = m.lowercaseChar().let { x -> g.copy(t = t, mano = x, cuerdas = cuerdas(g.cuerdas, x), fuerza = fuerza(m, pasos) * por) }
+    private fun golpe(g: Tablatura.GolpeVista, t: Double, m: Char, pasos: String, por: Float = 1f) = m.lowercaseChar().let { x -> g.copy(t = t, mano = if (x == 'c') 'b' else x, cuerdas = cuerdas(g.cuerdas, if (x == 'a' && conPulgar(pasos)) 's' else x), fuerza = fuerza(m, pasos) * por) }
     /** Al subir, la mano solo roza las cuerdas delgadas; «b» toca solo la más gruesa del acorde. */
-    private fun cuerdas(c: Map<Int, Int>, m: Char) = if (m == 's' && c.size > 4) c.toSortedMap(reverseOrder()).entries.take(4).associate { it.key to it.value } else if (m == 'b') c.minByOrNull { it.key }!!.let { mapOf(it.key to it.value) } else c
+    private fun cuerdas(c: Map<Int, Int>, m: Char) = if (m == 's' && c.size > 4) c.toSortedMap(reverseOrder()).entries.take(4).associate { it.key to it.value } else if (m == 'b' || m == 'c') bajo(c, m == 'c') else c
+    fun conPulgar(p: String) = p.any { it in "bBcC" }
+    /** El bajo del acorde o, si es [otro], la quinta (o la cuerda gruesa que sigue). */
+    private fun bajo(c: Map<Int, Int>, otro: Boolean): Map<Int, Int> { val k = c.keys.sorted(); val r = k[0]; if (!otro || k.size < 2) return mapOf(r to c.getValue(r))
+        fun n(x: Int) = Tablatura.alAire(x) + c.getValue(x)
+        val q = k.drop(1).take(3).firstOrNull { (n(it) - n(r)) % 12 == 7 } ?: k[1]
+        if (n(q) > 55 && r > 0) (n(r) - 5 - Tablatura.alAire(r - 1)).let { t -> if (t in 0..12 && abs(t - c.getValue(r)) <= 2) return mapOf(r - 1 to t) }      // acordes en las cuerdas delgadas: la quinta de abajo
+        return mapOf(q to c.getValue(q)) }
+    /** Cualquier ritmo, con bajos de pulgar al empezar el compás y en la mitad. */
+    fun ponerPulgar(p: String): String { val q = StringBuilder(cuerpo(p)); if (conPulgar(p)) return p; q.setCharAt(0, 'B'); if (q.length % 4 == 0) q.setCharAt(q.length / 2, 'C'); return (if (rapido(p)) "2" else "") + q }
+    /** El bajo camina: justo antes de cambiar de acorde, el pulgar toca la nota vecina que lleva al bajo nuevo. */
+    fun caminar(gs: List<Tablatura.GolpeVista>): List<Tablatura.GolpeVista> {
+        if (gs.none { it.mano == 'b' }) return gs; val o = gs.toMutableList(); val hay = gs.flatMap { g -> g.cuerdas.map { (c, t) -> (Tablatura.alAire(c) + t) % 12 } }.toSet(); var ant = -1
+        for ((i, g) in gs.withIndex()) { if (g.mano != 'b') continue; val (c, tr) = g.cuerdas.entries.first(); val n = Tablatura.alAire(c) + tr
+            val p = gs.getOrNull(i - 1); if (ant >= 0 && n != ant && p != null && (p.mano == 'a' || p.mano == 's') && g.t - p.t < .6 && gs.getOrNull(i - 2)?.mano != 'b' && p.cuerdas.keys.none { it == c && p.cuerdas[it] == tr }) {
+                val d = if (n > ant) -1 else 1; val x = listOf(n + d, n + 2 * d).firstOrNull { it % 12 in hay && it != ant } ?: (n + 2 * d)
+                (0..2).firstOrNull { x - Tablatura.alAire(it) in 0..4 }?.let { q -> o[i - 1] = p.copy(cuerdas = mapOf(q to x - Tablatura.alAire(q)), mano = 'b', fuerza = p.fuerza) } }
+            ant = n }
+        return o
+    }
 
     private fun porVoz(g: List<Tablatura.GolpeVista>, f: (List<Tablatura.GolpeVista>) -> List<Tablatura.GolpeVista>) =
         g.groupBy { it.voz }.values.let { v -> if (v.size == 1) f(v.first()) else v.flatMap(f).sortedBy { it.t } }
@@ -149,14 +168,14 @@ object Ritmo {
         if (ts[0] - tramos[0].t > largo) llena(tramos[0].t, ts[0] - paso)
         for ((x, y) in ts.zipWithNext()) if (y - x > largo) llena(x + tp, y - paso * .8)
         if (tramos.last().fin - ts.last() > largo) llena(ts.last() + tp, tramos.last().fin - paso)
-        return if (nuevos.isEmpty()) golpes else (golpes + nuevos).sortedBy { it.t }
+        return if (nuevos.isEmpty()) golpes else (golpes + caminar(nuevos)).sortedBy { it.t }
     }
 
-    fun signo(m: Char?) = when (m?.lowercaseChar()) { 'a' -> "↓"; 's' -> "↑"; 'x' -> "✕"; 'b' -> "●"; 'r' -> "⇊"; else -> "·" }
-    fun decir(m: Char) = when (m.lowercaseChar()) { 'a' -> if (m == 'A') "↓ La mano baja, más fuerte" else "↓ La mano baja"; 's' -> if (m == 'S') "↑ La mano sube, más fuerte" else "↑ La mano sube"; 'b' -> "● Solo la cuerda gruesa"; 'r' -> "⇊ Rasgueado: abre los dedos uno tras otro"; else -> "✕ Mute: apoya la mano, golpe seco" }
+    fun signo(m: Char?) = when (m?.lowercaseChar()) { 'a' -> "↓"; 's' -> "↑"; 'x' -> "✕"; 'b', 'c' -> "●"; 'r' -> "⇊"; else -> "·" }
+    fun decir(m: Char) = when (m.lowercaseChar()) { 'a' -> if (m == 'A') "↓ La mano baja, más fuerte" else "↓ La mano baja"; 's' -> if (m == 'S') "↑ La mano sube, más fuerte" else "↑ La mano sube"; 'b' -> "● El pulgar toca el bajo"; 'c' -> "● El pulgar, en la otra cuerda gruesa"; 'r' -> "⇊ Rasgueado: abre los dedos uno tras otro"; else -> "✕ Mute: apoya la mano, golpe seco" }
 
     // El ritmo elegido se guarda dentro del archivo de la tablatura (así tiene respaldo en Descargas)
-    fun leer(txt: String): String? = Regex("(?m)^Rasgueo: (2?[asxbrASXBR-]+)$").find(txt.replace("\r", ""))?.groupValues?.get(1)?.takeIf { valido(it) }
+    fun leer(txt: String): String? = Regex("(?m)^Rasgueo: (2?[asxbcrASXBCR-]+)$").find(txt.replace("\r", ""))?.groupValues?.get(1)?.takeIf { valido(it) }
     /** ¿Llenar los silencios? null = no lo ha decidido. */
     fun silencios(txt: String): Boolean? = Regex("(?m)^Silencios: (si|no)$").find(txt.replace("\r", ""))?.groupValues?.get(1)?.let { it == "si" }
     fun ponerSilencios(txt: String, si: Boolean): String { val l = txt.replace(Regex("(?m)^Silencios: .*\\n"), ""); val i = l.indexOf('\n') + 1; return l.substring(0, i) + "Silencios: ${if (si) "si" else "no"}\n" + l.substring(i) }

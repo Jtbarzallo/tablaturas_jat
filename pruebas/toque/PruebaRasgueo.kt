@@ -27,7 +27,7 @@ fun main(a: Array<String>) {
     for (p in Ritmo.LISTA) { val r = Ritmo.rellenar(sola, tr, p.pasos, .6); val nue = r.filter { it !in sola }
         if (!(r.containsAll(sola) && nue.size >= 8 && r.zipWithNext().all { it.first.t <= it.second.t } && nue.all { x -> sola.none { Math.abs(it.t - x.t) < .11 } })) si(false, "relleno ${p.nombre}")
         val hueco = r.map { it.t }.zipWithNext { x, y -> y - x }.max(); if (hueco > 1.25) si(false, "${p.nombre}: queda un silencio de $hueco s")
-        for (x in nue) { val c = tr.last { it.t <= x.t + Ritmo.pasoDe(p.pasos) / 2 + .001 }; if (!x.cuerdas.all { (k, v) -> Acompanar.forma(c.ac).cuerdas[k] == v }) si(false, "${p.nombre}: acorde equivocado en ${x.t}") } }
+        for (x in nue) if (x.mano != 'b') { val c = tr.last { it.t <= x.t + Ritmo.pasoDe(p.pasos) / 2 + .001 }; if (!x.cuerdas.all { (k, v) -> Acompanar.forma(c.ac).cuerdas[k] == v }) si(false, "${p.nombre}: acorde equivocado en ${x.t}") } }
     si(true, "llena los silencios con los ${Ritmo.LISTA.size} ritmos, sin tocar el punteo y con el acorde correcto")
     for (p in Ritmo.LISTA) { val s = Ritmo.poner("t\n", p.pasos); if (Ritmo.leer(s) != p.pasos) si(false, "guardar ${p.nombre}") }; si(Ritmo.silencios(Ritmo.ponerSilencios("t\nx\n", false)) == false, "se guarda")
     // ---- sonido
@@ -36,9 +36,12 @@ fun main(a: Array<String>) {
     fun suena(g: List<Tablatura.GolpeVista>) = Toque.mezclar(g, 1.0, 0, .6, 22050, { FloatArray(1) }, ::m)
     fun wav(n: String, g: List<Tablatura.GolpeVista>) { val x = suena(g); val pico = x.maxOf { Math.abs(it.toInt()) }; si(pico in 3000..32767 && x.count { Math.abs(it.toInt()) > 32600 } < 50, "$n sin distorsión ($pico)")
         if (a.size > 1) { val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN); b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(22050).putInt(44100).putShort(2).putShort(16).put("data".toByteArray()).putInt(x.size * 2); x.forEach { b.putShort(it) }; File(a[1], "$n.wav").writeBytes(b.array()) } }
-    fun canta(p: String, u: Double): List<Tablatura.GolpeVista> { val q = Ritmo.cuerpo(p); val por = if (q.length <= 8 && Ritmo.rapido(p)) 2 else 1; return (0 until 4).flatMap { k -> Ritmo.practica(ac[k], p, por, u).map { it.copy(t = it.t + k * por * q.length * u) } } + Ritmo.practica(AM, "a---", 1, u).map { it.copy(t = it.t + 4 * por * q.length * u) } }
+    fun canta(p: String, u: Double): List<Tablatura.GolpeVista> { val q = Ritmo.cuerpo(p); val por = if (q.length <= 8 && Ritmo.rapido(p)) 2 else 1; return Ritmo.caminar((0 until 4).flatMap { k -> Ritmo.practica(ac[k], p, por, u).map { it.copy(t = it.t + k * por * q.length * u) } } + Ritmo.practica(AM, "a---", 1, u).map { it.copy(t = it.t + 4 * por * q.length * u) }) }
     val t0 = System.nanoTime()
-    wav("rumba", canta("2AsaSxsAs", .145)); wav("rasgueado", canta("2R-aSxsAs", .145)); wav("buleria", canta("RsaAsaAsAsAs", .2)); wav("balada", canta("a-as-sas", .36)); wav("bolero", canta("B-asa-as", .33)); wav("silencio_antes", sola)
-    wav("silencio_despues", Ritmo.rellenar(sola, tr, "a-as-sas", .6)); wav("silencio_rumba", Ritmo.rellenar(sola, tr, "2AsaSxsAs", .6)); tipo = "acero"; wav("ranchera", canta("B-a-a-", .24)); wav("rock", canta("2A-a-XsaS-sa-XsaS", .135)); wav("piano", canta("2B-a-A-as-sasA-as", .19))
+    wav("rumba", canta("2AsaSxsAs", .145)); wav("rasgueado", canta("2R-aSxsAs", .145)); wav("buleria", canta("RsaAsaAsAsAs", .2)); wav("balada", canta("a-as-sas", .36)); wav("bolero", canta("B-asC-as", .33)); wav("silencio_antes", sola)
+    wav("silencio_despues", Ritmo.rellenar(sola, tr, "a-as-sas", .6)); wav("silencio_rumba", Ritmo.rellenar(sola, tr, "2AsaSxsAs", .6)); tipo = "acero"; wav("ranchera", canta("B-a-a-C-a-a-", .24)); wav("rock", canta("2A-a-XsaS-sa-XsaS", .135)); wav("piano", canta("2B-a-A-asC-asA-as", .19))
+    tipo = "nylon"; val sin = "a-as-sas"; val con = Ritmo.ponerPulgar(sin); si(con == "B-asCsas", "pulgar: $con"); wav("pulgar_antes", canta(sin, .33)); wav("pulgar", canta(con, .33))
+    for (p in Ritmo.LISTA) { val x = Ritmo.ponerPulgar(p.pasos); si(Ritmo.valido(x) && Ritmo.leer(Ritmo.poner("t\n", x)) == x, "pulgar en ${p.nombre}") }
+    val cam = canta(con, .33).filter { it.mano == 'b' }.map { Tablatura.alAire(it.cuerdas.keys.first()) + it.cuerdas.values.first() }; println("bajos: $cam"); si(cam.size > 8 && cam.all { it in 40..55 }, "el bajo camina de un acorde a otro, en las cuerdas gruesas")
     val e = Runtime.getRuntime().let { it.gc(); (it.totalMemory() - it.freeMemory()) / 1000000 }; println("sonidos en ${(System.nanoTime() - t0) / 1000000} ms, $e MB"); println("TODO BIEN")
 }

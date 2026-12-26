@@ -27,6 +27,8 @@ object Toque {
         var brillo = 1f; var toma = 0
         /** Roce de la uña o la púa al empezar el rasgueo. */
         var roce = false
+        /** La tocó el pulgar: sigue sonando debajo del rasgueo. */
+        var pulgar = false
     }
 
     fun tipo(cuerdas: Collection<Int>): Tipo {
@@ -70,7 +72,7 @@ object Toque {
                 val v = viva[c] ?: continue
                 if (c in g.cuerdas) continue
                 val seFue = v.traste > 0 && pisados.isNotEmpty() && max(pisados.max(), v.traste) - min(pisados.min(), v.traste) > 4
-                if (mute || (ras && g.cuerdas.size >= 4 && g.mano != 's') || seFue) { v.fin = t; v.apaga = 0.05; viva[c] = null }
+                if (mute || (ras && g.cuerdas.size >= 4 && g.mano != 's' && !v.pulgar) || (if (g.mano == 'b') v.pulgar else seFue && !v.pulgar)) { v.fin = t; v.apaga = 0.05; viva[c] = null }
             }
             // rasgueado flamenco: se abren los dedos y cada uno barre las cuerdas; el último pega más fuerte
             val dedos = if (g.mano == 'r') 4 else 1; val cada = if (dedos == 1) 0.0 else min(cabe * .8, .24) / 4
@@ -80,7 +82,7 @@ object Toque {
                 val s = Son(max(0.0, t + q * cada + d + azar), alAire(c) + tr, f * g.fuerza * (if (dedos > 1) .55f + .15f * q else 1f) * (1f + ((k * 7 + c * 3) % 5 - 2) * 0.03f), c, tr)   // una mano nunca pega dos veces igual
                 viva[c]?.fin = s.ini
                 s.mute = mute; s.toma = if (ras) (k + q) % 3 else 0
-                if (ras) { s.brillo = ((if (g.mano == 's') .62f else .78f) + (g.fuerza - 1f) * .8f).coerceIn(.35f, 1f); s.roce = !mute && d == 0.0 }
+                if (g.mano == 'b') s.pulgar = true else if (ras) { s.brillo = ((if (g.mano == 's') .62f else .78f) + (g.fuerza - 1f) * .8f).coerceIn(.35f, 1f); s.roce = !mute && d == 0.0 }
                 viva[c] = if (mute) null else s; out.add(s)
             }
         }

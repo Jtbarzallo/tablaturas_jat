@@ -36,8 +36,10 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-26: 🔊 Donde la guitarra se calla, rasguea el acorde que suena. Idea de Jorge
 - [x] 2026-12-26: ritmos nuevos: rumba flamenca, rumba con rasgueado, bulería, ranchera, bolero, rock y balada de piano (Keane). Idea de Jorge
 - [x] 2026-12-26: el rasgueo suena menos artificial (cada golpe distinto, roce de uña, cuarto con eco corto)
+- [x] 2026-12-26: 👍 Bajos con el pulgar en cualquier ritmo, con la otra cuerda gruesa a mitad de compás y el bajo que camina al cambiar de acorde. Idea de Jorge
 
 ## Pendientes
+- [ ] 🎓 Lección del pulgar: primero solo los bajos, después solo los dedos, y al final juntos (propuesta)
 - [ ] 🎸 Acordes con número (7, m7, 9…): dibujar su figura cuando la canción los lleva. Hoy «Solo acordes» usa solo mayores y menores (pedido de Jorge, 26 dic)
 - [ ] 🃏 Tarjetas para aprender de memoria las figuras de los 20 acordes más usados y leer un cancionero sin celular (aprobada, 26 dic)
 - [ ] 🎹 Piano y rasgueo que suenan a la vez: revisar que la separación no los mezcle («No te vayas nunca», Perales) (reporte de Jorge)

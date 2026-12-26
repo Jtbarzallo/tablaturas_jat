@@ -7,6 +7,14 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 26 dic 2026 (tarde 3) — 👍 Bajos con el pulgar
+**Pedido de Jorge:** al tocar acordes, los que saben también tocan bajos con el pulgar y suena más profesional.
+**Cómo funciona:** botón «Bajos con el pulgar» en Ritmo, sirve con todos los ritmos. El pulgar toca el bajo del acorde al empezar el compás y la otra cuerda gruesa en la mitad; los dedos rasguean solo las cuatro delgadas, para que el bajo siga sonando. Antes de cambiar de acorde, el bajo pasa por la nota vecina.
+**Prueba dura:** los 12 ritmos con pulgar se guardan y se leen; los bajos quedan siempre en las cuerdas gruesas (la prueba encontró un bajo muy agudo en Fa, corregido).
+**Límites:** apagado al inicio, para que Jorge lo prenda cuando quiera. Bolero, ranchera y balada de piano ya lo llevan.
+**Respaldo:** va dentro del ritmo guardado en el .txt.
+**Checklist:** 1) MEJORAS ✔ 2) código ✔ 3) prueba ✔ 4) demo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo oiga
+
 ## 26 dic 2026 (tarde 2) — 🎸 El rasgueo como en la canción
 **Pedido de Jorge:** el rasgueo no suena como en la pista original y la mayoría de sus canciones lo llevan; donde la guitarra calla queda un silencio, y un guitarrista no se queda callado; quiere ritmos flamencos y españoles, y una base de rasgueos según su música. La idea central, en sus palabras: que suene como la canción.
 **Lluvia de ideas → elegido:** copiar el ritmo de la misma grabación en vez de inventarlo. **Descartado por ahora:** grabaciones de rasgueos completos (no sirven para cualquier acorde ni velocidad).
