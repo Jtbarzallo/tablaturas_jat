@@ -147,12 +147,28 @@ class MainActivity : Activity() {
             { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; reabrir() }).also { it.abrir() }
     }
 
-    /** 🎵 Solo los acordes: para acompañar la canción. */
+    /** 🎤 Solo los acordes, para acompañar. Si el Separador ya sacó las 6 pistas, los busca en el piano y el bajo (una sola vez). */
     private fun acompanar() {
         pararMusica(); if (golpesBase.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
-        paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual,
-            { v -> if (f != null) { val txt = Acompanar.poner(f.readText(), v); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.abrir() }
+        fun guarda(txt: String) { f!!.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() }
+        fun abre(o: Oido.Oidos?) { paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual, o,
+            { v -> if (f != null) guarda(Acompanar.poner(f.readText(), v)) }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.abrir() } }
+        val o = f?.let { Oido.leer(it.readText()) }; val p = if (o == null && f != null) audioActual?.let { u -> guitarras().firstOrNull { it.uri == u } }?.let { pistasDe(it) } else null
+        if (p == null) abre(o) else paso = EscuchaPaso(this, tituloLimpio(t), sonido, { av, no -> Analizador(this).acordes(p, av, no) },
+            { r -> if (r != null) { android.util.Log.i("TABJAT", "OIDO ${"%.1f".format(r.bpm)} por minuto, claro ${"%.2f".format(r.claro)}, ${r.tramos.size} tramos"); guarda(Oido.poner(f!!.readText(), r)) }; abre(r) }, { paso = null; reabrir() }).also { it.abrir() }
+    }
+    /** El archivo con las 6 pistas de la misma canción: mismo título y misma duración. */
+    private fun pistasDe(g: Guitarra): Uri? {
+        val base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; val col = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.Audio.Media.DURATION)
+        fun igual(t: String) = t.replace(Regex(" \\(\\d+\\)$"), "").trim().lowercase()
+        return try {
+            val dura = contentResolver.query(g.uri, arrayOf(MediaStore.Audio.Media.DURATION), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
+            contentResolver.query(base, col, "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("Download/JAT8D/Grabaciones separadas%"), null)?.use { c ->
+                while (c.moveToNext()) { val m = Regex("^Pistas [0-9a-f]{12} - (.*)\\.[^.]+$").find(c.getString(1) ?: "") ?: continue
+                    if (igual(m.groupValues[1]) == igual(g.titulo) && (dura == 0L || c.getLong(2) == 0L || Math.abs(dura - c.getLong(2)) < 2000)) return@use ContentUris.withAppendedId(base, c.getLong(0)) }
+                null }
+        } catch (e: Exception) { null }
     }
 
     override fun onStop() { super.onStop(); paso?.callar(); pantRitmo?.callar() }
@@ -329,7 +345,7 @@ class MainActivity : Activity() {
                 val r = Analizador(this).analizar(g.uri, { p, t -> main.post { barra.progress = (p * 1000).toInt(); estado.text = t } }, { cancelar })
                 if (r.golpes.isEmpty()) throw Exception("No encontré notas claras en esta guitarra.")
                 val bloques = Tablatura.bloques(r.golpes, r.posiciones, ancho)
-                val txt = Tablatura.texto(g.titulo, bloques)
+                val txt = Tablatura.texto(g.titulo, bloques).let { n -> archivoInterno(g.clave).let { if (it.exists()) Oido.heredar(it.readText(), n) else n } }
                 archivoInterno(g.clave).writeText(txt)
                 val guardada = guardarEnDescargas(g, txt)
                 main.post {

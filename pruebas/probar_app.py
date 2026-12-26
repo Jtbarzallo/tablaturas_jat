@@ -142,4 +142,17 @@ toca('la guitarra de la canción  (cambiar)'); toca('▶ Empezar'); time.sleep(8
 import random; Z = random.Random(3); mel = [[(5, 0), (5, 1), (5, 3), (4, 0), (4, 1), (4, 3), (3, 0), (3, 2)][Z.randrange(8)] for _ in range(48)]
 tab = 'Solo melodia\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{k*3:02d}\n' + '\n'.join(n + '|' + ''.join((str(t) if 5 - r == c else '-') + '--' for c, t in mel[k*8:k*8+8]) for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*3+i*.37:.2f}' for i in range(8)) for k in range(6)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); toca('Solo acordes'); ok(T('Esta guitarra puntea'), 'si es una melodía lo dice y no inventa'); foto('33_puntea'); toca('Aprenderla nota por nota'); ok(T('Pedazo 1'), 'y ofrece nota por nota')
+# 👂 acordes desde el piano y el bajo: la guitarra de esta canción solo puntea
+for d_, a_, n_ in ((G, 'punteo', 'Guitarra beef0001 - Punteada.m4a'), ('/sdcard/Download/JAT8D/Grabaciones separadas', 'pistas', 'Pistas 0123456789ab - Punteada.m4a')): sh(f'mkdir -p "{d_}"'); adb('push', f'pruebas/{a_}.m4a', f'{d_}/{n_}')
+for _ in range(12):
+    sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(4)
+    if 'Pistas 0123' in sh('content query --uri content://media/external/audio/media --projection _display_name'): break
+sh(f'am force-stop {P}'); abre('--es clave beef0001'); ok(espera(lambda: T('Pedazo 1'), 200), 'hace la tablatura de la que puntea'); sh('input keyevent 4'); time.sleep(1)
+toca('Solo acordes'); ok(T('Buscando los acordes'), 'escucha las otras pistas'); toca('Seguir solo con la guitarra'); ok(T('Esta guitarra puntea'), 'sola, la guitarra no alcanza'); sh('input keyevent 4'); time.sleep(1)
+toca('Solo acordes'); time.sleep(4); foto('34_escuchando'); t0 = time.time(); ok(espera(lambda: T('Aprende cada acorde') or T('Tienes un capo'), 200), f'encuentra los acordes'); print(round(time.time() - t0), 's'); foto('35_plan_oido'); print([l for l in logs('OIDO')])
+x_ = re.search(r'Acordes de la canción: (.*)', sh('cat /sdcard/Download/ReproductorJAT/Tablaturas/*beef0001*') or sh('grep -h "Acordes de la" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt')); x_ = x_ or re.search(r'Acordes de la canción: (.*)', sh('grep -h "Acordes de la" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'))
+W_ = [q.split() for q in x_.group(1).split('; ')[2:]] if x_ else []; V2 = json.load(open('pruebas/pistas.json')); b_ = 0; n_ = 0; t = .5
+while W_ and t < V2[-1][0] + .6: b_ += [c for u, c in V2 if u <= t][-1] == ([c for u, c in W_ if float(u) <= t] or ['?'])[-1]; n_ += 1; t += .05
+ok(n_ and b_ / n_ > .9, f'acordes bien {100*b_/max(1, n_):.0f} % del tiempo, y con respaldo')
+sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); time.sleep(1); ok(T('Aprende cada acorde'), 'la segunda vez abre al instante'); toca('Tocar con la canción'); toca('▶ Empezar'); time.sleep(9); foto('36_con_punteo'); ok('AHORA' in A_(), 'avisa los acordes con la guitarra que puntea'); sh('input keyevent 4'); sh('input keyevent 4')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

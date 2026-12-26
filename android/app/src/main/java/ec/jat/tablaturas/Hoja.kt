@@ -22,7 +22,7 @@ import java.util.Locale
 /** Lo que comparten las lecciones: la hoja con su cabecera, los botones grandes y la voz que dicta. */
 abstract class Hoja(protected val a: Activity, protected val sonido: Sonido) {
     protected val main = Handler(Looper.getMainLooper()); protected val prefs = a.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
-    protected lateinit var cuerpo: LinearLayout; protected lateinit var pie: LinearLayout; protected var abierta = true
+    protected lateinit var cuerpo: LinearLayout; protected lateinit var pie: LinearLayout; @Volatile protected var abierta = true
     private var voz: TextToSpeech? = null; private var vozLista = false
 
     protected val TEXTO = Color.parseColor("#1F2328"); protected val GRIS = Color.parseColor("#5F6670"); protected val VERDE = Color.parseColor("#1B9E5A"); protected val AZUL = Color.parseColor("#14786E"); protected val CLARO = Color.parseColor("#E1F5EE"); protected val OSCURO = Color.parseColor("#085041")

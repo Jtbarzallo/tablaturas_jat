@@ -47,11 +47,11 @@ object Tablatura {
      * suena[t*88+k] y ataque[t*88+k]: salida del modelo (k = tecla 0..87, MIDI = k + 21).
      */
     fun notas(suena: FloatArray, ataque: FloatArray, nT: Int,
-              umbralAtaque: Float = 0.55f, umbralSuena: Float = 0.4f, minimo: Int = 5, energia: Int = 11): List<Nota> {
+              umbralAtaque: Float = 0.55f, umbralSuena: Float = 0.4f, minimo: Int = 5, energia: Int = 11, teclas: IntRange = 19..67): List<Nota> {
         // picos de ataque en el tiempo
         data class Pico(val t: Int, val k: Int)
         val picos = ArrayList<Pico>()
-        for (t in 1 until nT - 1) for (k in 19..67) {          // solo lo que da una guitarra: Mi grave a Mi muy agudo
+        for (t in 1 until nT - 1) for (k in teclas) {          // de fábrica, solo lo que da una guitarra: Mi grave a Mi muy agudo
             val v = ataque[t * 88 + k]
             if (v >= umbralAtaque && v > ataque[(t - 1) * 88 + k] && v >= ataque[(t + 1) * 88 + k]) picos.add(Pico(t, k))
         }

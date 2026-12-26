@@ -7,6 +7,20 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 (noche 2) — 👂 Acordes desde el piano y el bajo
+**Pedido de Jorge:** aprobó («Hazlo») sacar los acordes también del piano y el bajo, para que «Solo acordes» sirva aunque la guitarra solo puntee.
+**Lluvia de ideas → elegido:**
+- Tablaturas lee el archivo de 6 pistas que ya deja el Separador en Descargas (mismo título y duración). No se tocó el Separador.
+- `Oido.kt` (sin Android): pulso con la batería, suma lo que suena en cada tiempo, y elige compás (4 o 3) y acordes juntos: los cambios suelen caer en el primer tiempo y ahí el bajo manda.
+- Una sola pasada del modelo con bajo + teclado + guitarra + otros: acierta igual que dos (97 y 96 %) y tarda la mitad.
+**Descartado:** usar la voz (adorna y confunde); decidir por golpes sueltos (80 %); pasar el bajo aparte.
+**Prueba dura:** 16 canciones inventadas y separadas de verdad. Las 11 primeras con solo guitarra: 51 %; con todo: 97 %. Las 5 de examen (vals, sin batería, velocidad que varía, séptimas, cambios rápidos), que no se usaron para afinar: 95 %. En la app, las 16: 96 %.
+**Límites:** son canciones inventadas; con música real será menos. Solo acordes mayores y menores. Una canción sin separar sigue usando solo la guitarra.
+**Respaldo:** línea «Acordes de la canción:» del .txt en Descargas. Al rehacer una tablatura se conservan los acordes y lo aprendido.
+**Checklist:** 1) medir ✔ 2) oído ✔ 3) pantalla con avance y salida ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+
+---
+
 ## 25 dic 2026 (noche) — 🎵 Solo acordes: acompañar antes de saberse cada nota
 **Pedido de Jorge:** aprobó («Sí, hazlo») la lección de solo acordes, porque no entiende partituras y busca aprender paso a paso.
 **Lluvia de ideas → elegido:**

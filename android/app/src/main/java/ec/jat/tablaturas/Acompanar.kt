@@ -17,12 +17,14 @@ object Acompanar {
     fun nombre(a: Int) = NOTA[a % 12] + if (a >= 12) " menor" else " mayor"
 
     /** El acorde de cada golpe. Cada nota que es del acorde suma y cada una ajena resta; cambiar de acorde cuesta, así no cambia por una nota suelta. */
-    fun tramos(gs: List<Tablatura.GolpeVista>, alAire: (Int) -> Int): List<Tramo> {
+    fun tramos(gs: List<Tablatura.GolpeVista>, alAire: (Int) -> Int) = deGolpes(gs.map { Golpe(it.t, it.cuerdas.map { (c, t) -> alAire(c) + t }.sorted()) })
+    /** Lo que empieza a sonar a la vez: [ms] de grave a agudo; [bajo]: la nota del bajo, si se oye aparte. */
+    class Golpe(val t: Double, val ms: List<Int>, val bajo: Int = if (ms[0] < 55) ms[0] else -1)
+    fun deGolpes(gs: List<Golpe>): List<Tramo> {
         if (gs.size < 8) return emptyList()
-        val ms = gs.map { g -> g.cuerdas.map { (c, t) -> alAire(c) + t }.sorted() }; val total = DoubleArray(12); for (m in ms) for (x in m) total[x % 12] += 1.0
-        val ton = (0..11).maxByOrNull { k -> intArrayOf(0, 2, 4, 5, 7, 9, 11).sumOf { total[(k + it) % 12] } }!!
-        val propio = BooleanArray(24); for (q in intArrayOf(0, 5, 7)) propio[(ton + q) % 12] = true; for (q in intArrayOf(2, 4, 9)) propio[12 + (ton + q) % 12] = true
-        val v = ms.map { m -> DoubleArray(24) { a -> m.distinctBy { it % 12 }.sumOf { x -> if (del(a, x)) (if ((x - a) % 12 == 0) 1.1 else 1.0) else -AJENA } + (if (m[0] < 55 && m[0] % 12 == a % 12) BAJO else 0.0) + if (propio[a]) CASA else 0.0 } }
+        val total = DoubleArray(12); for (g in gs) for (x in g.ms) total[x % 12] += 1.0
+        val propio = propios(total)
+        val v = gs.map { g -> DoubleArray(24) { a -> g.ms.distinctBy { it % 12 }.sumOf { x -> if (del(a, x)) (if ((x - a) % 12 == 0) 1.1 else 1.0) else -AJENA } + (if (g.bajo >= 0 && g.bajo % 12 == a % 12) BAJO else 0.0) + if (propio[a]) CASA else 0.0 } }
         val n = gs.size; val p = Array(n) { IntArray(24) }; var pts = v[0].clone()
         for (i in 1 until n) { val m = pts.indices.maxByOrNull { pts[it] }!!; val junto = if (gs[i].t - gs[i - 1].t < .12) 3.0 else 0.0
             pts = DoubleArray(24) { a -> val c = pts[m] - CAMBIO - junto; if (pts[a] >= c) { p[i][a] = a; pts[a] + v[i][a] } else { p[i][a] = m; c + v[i][a] } } }
@@ -30,6 +32,9 @@ object Acompanar {
         val out = ArrayList<Tramo>(); for (i in 0 until n) if (i == 0 || ac[i] != ac[i - 1]) out.add(Tramo(gs[i].t, 0.0, ac[i]))
         return out.mapIndexed { q, x -> Tramo(x.t, out.getOrNull(q + 1)?.t ?: (gs.last().t + 1.2), x.ac) }
     }
+    /** Los seis acordes de la tonalidad: tienen ventaja cuando hay duda. */
+    fun propios(total: DoubleArray): BooleanArray { val ton = (0..11).maxByOrNull { k -> intArrayOf(0, 2, 4, 5, 7, 9, 11).sumOf { total[(k + it) % 12] } }!!
+        return BooleanArray(24).also { for (q in intArrayOf(0, 5, 7)) it[(ton + q) % 12] = true; for (q in intArrayOf(2, 4, 9)) it[12 + (ton + q) % 12] = true } }
     private const val CAMBIO = 2.6; private const val BAJO = .8; private const val AJENA = 1.0; private const val CASA = .3
     private fun del(a: Int, m: Int) = (m - a % 12 + 120) % 12 in if (a >= 12) MENOR else MAYOR
     private val MAYOR = intArrayOf(0, 4, 7); private val MENOR = intArrayOf(0, 3, 7)

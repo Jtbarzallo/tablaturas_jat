@@ -35,7 +35,9 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Elegir un ritmo distinto por parte de la canción: estrofa, coro (propuesta)
 - [ ] Mover el «1» del ritmo si la canción no empieza en el primer tiempo (propuesta)
 - [x] (25 dic) 🎵 Lección «Solo acordes»: cada acorde, los cambios y tocar con la canción
-- [ ] 🎵 Que los acordes salgan también del piano y el bajo que separa el Separador: así funciona aunque la guitarra puntee (propuesta)
+- [x] (25 dic) 👂 Los acordes salen también del piano y el bajo que separa el Separador: funciona aunque la guitarra puntee
+- [ ] 🎧 Que en «Con la canción» suene toda la música sin la guitarra, para que tú seas el guitarrista (propuesta)
+- [ ] 👂 Poner en la tablatura los nombres de los acordes oídos en toda la canción (propuesta)
 - [ ] 🎵 Escribir la letra debajo de los acordes, para cantar mientras acompaña (propuesta)
 - [ ] 🎓 Repaso del día: volver a preguntar los pedazos aprendidos hace días, antes de olvidarlos (propuesta)
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas

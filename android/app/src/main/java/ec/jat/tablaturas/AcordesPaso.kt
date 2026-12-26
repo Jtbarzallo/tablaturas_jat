@@ -18,9 +18,9 @@ import android.widget.Toast
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
 class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.GolpeVista>, private val audio: Uri?, sonido: Sonido, private val av: Acompanar.Avance,
-                  ritmo: String?, bpm: Double?, private val guardar: (Acompanar.Avance) -> Unit, private val notaANota: () -> Unit, private val salir: () -> Unit) : Hoja(a, sonido) {
-    private val todos = gs.filter { it.voz == 0 && it.cuerdas.isNotEmpty() }; private val ts = Acompanar.tramos(todos, Tablatura::alAire)
-    private val claro = ts.isNotEmpty() && Acompanar.seguro(todos, ts, Tablatura::alAire) >= Acompanar.MINIMO
+                  ritmo: String?, bpmTab: Double?, private val oidos: Oido.Oidos?, private val guardar: (Acompanar.Avance) -> Unit, private val notaANota: () -> Unit, private val salir: () -> Unit) : Hoja(a, sonido) {
+    private val todos = gs.filter { it.voz == 0 && it.cuerdas.isNotEmpty() }; private val ts = oidos?.tramos ?: Acompanar.tramos(todos, Tablatura::alAire); private val bpm = oidos?.bpm ?: bpmTab
+    private val claro = oidos != null || ts.isNotEmpty() && Acompanar.seguro(todos, ts, Tablatura::alAire) >= Acompanar.MINIMO
     private val lista = Acompanar.lista(ts); private val cambios = Acompanar.cambios(ts, lista); private val sugerido = Acompanar.capo(ts)
     private val pasos = ritmo ?: "a-a-a-a-"; private val corchea = 30.0 / (bpm?.takeIf { it in 50.0..220.0 } ?: 100.0)
     private val capo get() = maxOf(0, av.capo); private val total get() = lista.size + cambios.size
@@ -51,7 +51,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
 
     private fun noHay() {
         vista = "no"; pantalla("🎤 Solo los acordes", titulo, -1, 1); cuerpo.addView(texto("Esta guitarra puntea", 24f, negrita = true), abajo(16))
-        grande("En esta grabación la guitarra toca una melodía, nota por nota. Con notas sueltas no puedo saber qué acordes van debajo, y prefiero no inventarlos."); grande("Prueba esta lección en una canción donde la guitarra rasguea o acompaña. Esta la puedes aprender nota por nota.")
+        grande("En esta grabación la guitarra toca una melodía, nota por nota. Con notas sueltas no puedo saber qué acordes van debajo, y prefiero no inventarlos."); grande("Si separas esta canción en el Separador de Pistas, busco los acordes en el piano y el bajo."); grande("Mientras tanto, puedes aprenderla nota por nota.")
         pie.addView(boton("🎓 Aprenderla nota por nota", VERDE) { cerrar(); notaANota() }, abajo(8)); pie.addView(boton("Volver", PLOMO, TEXTO) { atras() }, abajo(8))
     }
 
@@ -75,6 +75,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
     private fun plan() {
         callar(); vista = "plan"; pantalla("🎤 Solo los acordes", titulo, hechos(), total)
         if (sugerido > 0) cuerpo.addView(boton(if (capo > 0) "🗜 Pon el capo en el traste $capo  (cambiar)" else "🗜 Sin capo  (cambiar)", PLOMO, TEXTO) { pregCapo() }, abajo(8))
+        if (oidos != null) cuerpo.addView(texto("👂 Acordes oídos en el piano, el bajo y la guitarra." + if (oidos.claro < .95) " En esta canción no se oyen muy claros: confía en tu oído." else "", 16f, GRIS), abajo(8))
         var n = 0; fun paso(t: String, para: String) { cuerpo.addView(texto("${++n}. $t", 21f, negrita = true), abajo(16)); cuerpo.addView(texto(para, 16f, GRIS), abajo(2)) }
         fun fichas(l: List<Triple<String, Boolean, () -> Unit>>, por: Int) { for (f in l.chunked(por)) cuerpo.addView(fila(*(f.map { (t, si, h) -> boton(if (si) "$t ✔" else t, if (si) VERDE else CLARO, if (si) Color.WHITE else OSCURO, h).apply { textSize = 24f } as View } + List(por - f.size) { View(a) }).toTypedArray()), abajo(8)) }
         paso("Aprende cada acorde", if (lista.size == 1) "La canción usa uno solo. Tócalo para ver dónde van los dedos." else "Son ${lista.size}. Toca uno para ver dónde van los dedos."); fichas(lista.mapIndexed { i, x -> Triple(letra(x), x in av.acordes) { acorde(i) } }, 3)
@@ -138,4 +139,21 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
         pie.addView(fila(*bs.toTypedArray()), abajo(6)); bp = boton("▶ Empezar", VERDE) { if (tocando) { quieto(); pinta(0, null) } else empieza() }
         pie.addView(fila(boton("◀ Lista", PLOMO, TEXTO) { plan() }, bp), abajo(8))
     }
+}
+
+/** 👂 Mientras la app escucha la canción completa para sacar los acordes. Se hace una sola vez. */
+class EscuchaPaso(a: Activity, private val titulo: String, sonido: Sonido, private val hacer: ((Double, String) -> Unit, () -> Boolean) -> Oido.Oidos, private val lista: (Oido.Oidos?) -> Unit, private val salir: () -> Unit) : Hoja(a, sonido) {
+    override fun atras() { cerrar(); salir() }
+    fun abrir() {
+        a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); pantalla("👂 Buscando los acordes", titulo, -1, 1)
+        cuerpo.addView(texto("Escucho el piano, el bajo y la guitarra que separó el Separador de Pistas, para saber qué acorde va en cada momento.", 20f), abajo(16))
+        val que = texto("Empezando…", 20f, VERDE, true); val barra = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }; cuerpo.addView(que, abajo(20)); cuerpo.addView(barra, abajo(4))
+        cuerpo.addView(texto("Tarda más o menos lo que dura la canción. Es una sola vez: queda guardado. Deja la pantalla prendida.", 17f, GRIS), abajo(16))
+        pie.addView(boton("Seguir solo con la guitarra", PLOMO_, TEXTO) { cerrar(); lista(null) }, abajo(8))
+        Thread {
+            val r = try { hacer({ p, t -> a.runOnUiThread { if (abierta) { barra.progress = (p * 1000).toInt(); que.text = "$t ${(p * 100).toInt()} %" } } }, { !abierta }) } catch (e: Throwable) { Log.w("TABJAT", "OIDO", e); if (abierta) a.runOnUiThread { Toast.makeText(a, (if (e is OutOfMemoryError) "Faltó memoria." else e.message ?: "No se pudo.") + " Sigo con la guitarra.", Toast.LENGTH_LONG).show() }; null }
+            a.runOnUiThread { if (abierta) { cerrar(); lista(r) } }
+        }.start()
+    }
+    private val PLOMO_ = Color.parseColor("#EEEFF1")
 }

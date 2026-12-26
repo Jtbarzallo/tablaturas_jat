@@ -9,6 +9,7 @@ App Android que arma la **tablatura** (cuerda y traste) a partir de la **guitarr
 
 ## 🎵 Solo acordes
 Para acompañar la canción sin saberse cada nota: la forma de cada acorde, los cambios y tocar con la canción. Si un capo la vuelve más fácil, lo dice.
+Si la canción está separada en el Separador de Pistas, busca los acordes en el piano, el bajo y la guitarra.
 
 ## 🎓 Aprender paso a paso
 No hace falta saber leer nada: explica la tablatura desde cero y enseña la canción en pedazos de cuatro golpes, con el dibujo del brazo, el dedo de cada nota y una voz que dicta. El avance queda guardado en el .txt de la tablatura.

@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Process
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import kotlin.math.abs
 
 /**
  * Lee la guitarra separada, la pasa por Basic Pitch (Spotify, Apache 2.0; el mismo modelo nmp.onnx
@@ -36,8 +37,35 @@ class Analizador(private val ctx: Context) {
         avance(0.0, "Leyendo la guitarra…")
         val audio = leerMono22050(uri, cancelado)
         if (audio.size < SR) throw Exception("La guitarra está vacía o es muy corta.")
-        val n0 = audio.size
-        val nT = n0 / 256
+        val (suena, ataque) = modelo(audio, avance, cancelado); val nT = audio.size / 256
+
+        avance(0.92, "Armando la tablatura…")
+        val notas = Tablatura.notas(suena, ataque, nT)
+        val golpes = Tablatura.golpes(notas)
+        val pos = Tablatura.tablatura(golpes)
+        avance(1.0, "Lista")
+        return Resultado(golpes, pos, notas.size)
+    }
+
+    /**
+     * 👂 Los acordes de la canción completa, con el archivo de pistas del Separador (tres pares: voz y bajo, batería y teclado,
+     * guitarra y otros). La voz no se usa: adorna mucho y confunde.
+     */
+    fun acordes(uri: Uri, avance: (Double, String) -> Unit, cancelado: () -> Boolean): Oido.Oidos {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        fun leer(par: Int, canal: Int, p: Double, que: String): FloatArray { avance(p, "Leyendo $que…"); return leerMono22050(uri, cancelado, par, canal) }
+        fun sumar(a: FloatArray, b: FloatArray, por: Float) { for (i in 0 until minOf(a.size, b.size)) a[i] += b[i] * por }
+        val x = leer(0, 1, .0, "el bajo"); if (x.size < SR * 5) throw Exception("La canción es muy corta.")
+        sumar(x, leer(1, 1, .04, "el piano"), 1f); sumar(x, leer(2, -1, .08, "la guitarra"), 2f)
+        val b = leer(1, 0, .12, "la batería").let { bat -> avance(.16, "Buscando el ritmo…"); sumar(bat, x, 1f); Oido.pulso(bat) }
+        val m = x.maxOf { abs(it) }; if (m < 1e-3f) throw Exception("No se oye el piano ni el bajo."); for (i in x.indices) x[i] *= .7f / m
+        val suena = modelo(x, { p, _ -> avance(.2 + .8 * p, "Escuchando los acordes…") }, cancelado).first
+        return Oido.acordes(suena, b) ?: throw Exception("No encontré acordes claros en esta canción.")
+    }
+
+    /** Pasa el sonido por el modelo: qué suena y qué empieza, 88 teclas por cuadro. */
+    private fun modelo(audio: FloatArray, avance: (Double, String) -> Unit, cancelado: () -> Boolean): Pair<FloatArray, FloatArray> {
+        val n0 = audio.size; val nT = n0 / 256
         val suena = FloatArray(nT * 88)
         val ataque = FloatArray(nT * 88)
 
@@ -75,21 +103,14 @@ class Analizador(private val ctx: Context) {
                 avance(0.05 + 0.85 * minOf(1.0, i.toDouble() / total), "Escuchando las notas…")
             }
         } finally { ses.close() }
-
-        avance(0.92, "Armando la tablatura…")
-        val notas = Tablatura.notas(suena, ataque, nT)
-        val golpes = Tablatura.golpes(notas)
-        val pos = Tablatura.tablatura(golpes)
-        avance(1.0, "Lista")
-        return Resultado(golpes, pos, notas.size)
+        return suena to ataque
     }
 
-    /** Decodifica el audio a mono y lo pasa a 22 050 muestras por segundo (lo que usa el modelo). */
-    private fun leerMono22050(uri: Uri, cancelado: () -> Boolean): FloatArray {
+    /** Decodifica el audio (la pista de sonido número [par]; un solo [canal] o los dos) a mono y lo pasa a 22 050 muestras por segundo (lo que usa el modelo). */
+    private fun leerMono22050(uri: Uri, cancelado: () -> Boolean, par: Int = 0, canal: Int = -1): FloatArray {
         val ex = MediaExtractor()
         ex.setDataSource(ctx, uri, null)
-        var pista = -1
-        for (i in 0 until ex.trackCount) if (ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) { pista = i; break }
+        val pista = (0 until ex.trackCount).filter { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }.getOrElse(par) { -1 }
         if (pista < 0) throw Exception("No encontré el sonido de este archivo.")
         ex.selectTrack(pista)
         val fmt = ex.getTrackFormat(pista)
@@ -101,7 +122,7 @@ class Analizador(private val ctx: Context) {
         var flotante = false
         val info = MediaCodec.BufferInfo()
         var finEntrada = false
-        var mono = FloatArray(1 shl 20); var n = 0
+        var mono = FloatArray(maxOf(1 shl 20, if (fmt.containsKey(MediaFormat.KEY_DURATION)) ((fmt.getLong(MediaFormat.KEY_DURATION) / 1e6 + 1) * sr).toInt() else 0)); var n = 0
         try {
             while (true) {
                 if (!finEntrada) {
@@ -125,8 +146,8 @@ class Analizador(private val ctx: Context) {
                     if (n + cuadros > mono.size) mono = mono.copyOf(maxOf(mono.size * 2, n + cuadros))
                     for (i in 0 until cuadros) {
                         var s = 0f
-                        for (c in 0 until ch) s += if (flotante) buf.getFloat() else buf.getShort() / 32768f
-                        mono[n++] = s / ch
+                        for (c in 0 until ch) { val v = if (flotante) buf.getFloat() else buf.getShort() / 32768f; if (canal < 0 || c == canal) s += v }
+                        mono[n++] = if (canal < 0) s / ch else s
                     }
                     dec.releaseOutputBuffer(oi, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
