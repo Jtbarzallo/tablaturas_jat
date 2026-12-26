@@ -4,7 +4,7 @@ name: Diagnostico mxl
 
 on:
   push:
-    branches: [ diag-mxl ]
+    branches: [ diag-mxl, diag-mxl2 ]
     paths:
       - "android/**"
       - "pruebas/**"
@@ -50,10 +50,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: python3 pruebas/probar_importar.py
-      - uses: actions/upload-artifact@v4
+      - name: Capturas
         if: always()
-        with:
-          name: capturas
-          path: |
-            capturas
-            build.log
+        working-directory: .
+        run: |
+          mkdir -p capturas; cd capturas; git init -q -b cap; git config user.name jat; git config user.email jat@users.noreply.github.com
+          git add -A; git commit -qm "Capturas"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cap:cap-${{ github.ref_name }}

@@ -1,7 +1,9 @@
 """Abre una partitura de piano comprimida (.mxl, como las de MuseScore) por todas las puertas: 📥, 📂, «Abrir con» y «Compartir»."""
 if 'halla' not in globals():
     exec(open('pruebas/probar_app.py').read().split("G = '/sdcard")[0]); time.sleep(8)
+    T = lambda q: any(q in n.get('text', '') for n in nodos())
     print(adb('install', '-r', 'prueba.apk', t=200)); sh(f'pm grant {P} android.permission.READ_MEDIA_AUDIO')
+    sys.excepthook = sys.__excepthook__
 M_ = 'piano-prueba.mxl'; adb('push', 'pruebas/importar/piano.mxl', f'/sdcard/Download/{M_}')
 for _ in range(10):
     sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
