@@ -34,7 +34,7 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-26: 🎸 Varios instrumentos en una sola tablatura: se eligen en el Separador y aquí se unen (voz + guitarra, voz + teclado…). Idea de Jorge
 - [x] 2026-12-26: 🎸 Rasgueo copiado de la misma canción («⭐ El de esta canción») y base de rasgueos de tus canciones. Idea de Jorge
 - [x] 2026-12-26: 🔊 Donde la guitarra se calla, rasguea el acorde que suena. Idea de Jorge
-- [x] 2026-12-26: ritmos nuevos: rumba flamenca, rumba con rasgueado, bulería, ranchera, bolero, rock y «como piano» (Keane). Idea de Jorge
+- [x] 2026-12-26: ritmos nuevos: rumba flamenca, rumba con rasgueado, bulería, ranchera, bolero, rock y balada de piano (Keane). Idea de Jorge
 - [x] 2026-12-26: el rasgueo suena menos artificial (cada golpe distinto, roce de uña, cuarto con eco corto)
 
 ## Pendientes

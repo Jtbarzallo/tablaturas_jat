@@ -39,6 +39,6 @@ fun main(a: Array<String>) {
     fun canta(p: String, u: Double): List<Tablatura.GolpeVista> { val q = Ritmo.cuerpo(p); val por = if (q.length <= 8 && Ritmo.rapido(p)) 2 else 1; return (0 until 4).flatMap { k -> Ritmo.practica(ac[k], p, por, u).map { it.copy(t = it.t + k * por * q.length * u) } } + Ritmo.practica(AM, "a---", 1, u).map { it.copy(t = it.t + 4 * por * q.length * u) } }
     val t0 = System.nanoTime()
     wav("rumba", canta("2AsaSxsAs", .145)); wav("rasgueado", canta("2R-aSxsAs", .145)); wav("buleria", canta("RsaAsaAsAsAs", .2)); wav("balada", canta("a-as-sas", .36)); wav("bolero", canta("B-asa-as", .33)); wav("silencio_antes", sola)
-    wav("silencio_despues", Ritmo.rellenar(sola, tr, "a-as-sas", .6)); wav("silencio_rumba", Ritmo.rellenar(sola, tr, "2AsaSxsAs", .6)); tipo = "acero"; wav("ranchera", canta("B-a-a-", .24)); wav("rock", canta("aaAaaaAa", .22)); wav("piano", canta("AaaaAaaa", .27))
+    wav("silencio_despues", Ritmo.rellenar(sola, tr, "a-as-sas", .6)); wav("silencio_rumba", Ritmo.rellenar(sola, tr, "2AsaSxsAs", .6)); tipo = "acero"; wav("ranchera", canta("B-a-a-", .24)); wav("rock", canta("2A-a-XsaS-sa-XsaS", .135)); wav("piano", canta("2B-a-A-as-sasA-as", .19))
     val e = Runtime.getRuntime().let { it.gc(); (it.totalMemory() - it.freeMemory()) / 1000000 }; println("sonidos en ${(System.nanoTime() - t0) / 1000000} ms, $e MB"); println("TODO BIEN")
 }

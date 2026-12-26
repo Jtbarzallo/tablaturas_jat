@@ -43,7 +43,7 @@ class CasillasRitmo(ctx: Context, private var patron: String, private val alCamb
     private var pasos = Ritmo.cuerpo(patron)
     fun poner(q: String) { patron = q; pasos = Ritmo.cuerpo(q); contentDescription = "Casillas del ritmo: " + pasos.map { Ritmo.signo(it) }.joinToString(" "); invalidate() }
     init { poner(patron) }
-    private fun cuenta(i: Int) = if (pasos.length == 12) (if (i == 0) "12" else "$i") else if (Ritmo.rapido(patron)) "${i + 1}" else if (i % 2 == 0) "${i / 2 + 1}" else "y"
+    private fun cuenta(i: Int) = if (pasos.length == 12) (if (i == 0) "12" else "$i") else if (pasos.length == 16) (if (i % 4 == 0) "${i / 4 + 1}" else "") else if (Ritmo.rapido(patron)) "${i + 1}" else if (i % 2 == 0) "${i / 2 + 1}" else "y"
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (118 * d).toInt())
     override fun onDraw(c: Canvas) {
         val w = width / pasos.length.toFloat()

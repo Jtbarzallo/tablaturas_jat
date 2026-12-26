@@ -16,6 +16,7 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 - **Ritmos nuevos:** con acentos, bajo solo y rasgueado (se abren los dedos). La rumba va en 3+3+2.
 - **Sonido:** error corregido: al subir la mano se apagaban las cuerdas gruesas y sonaba cortado. Ahora cada golpe usa otra toma, los suaves son más opacos, hay roce de uña y un eco de cuarto.
 **Prueba dura:** 180 rasgueos inventados con mano humana y golpes perdidos: 180 bien; 40 sin ritmo: ninguno inventado. Relleno con los 12 ritmos: el punteo no se toca y el acorde es el correcto. Las pruebas anteriores de rasgueo: TODO BIEN.
+**Corrección de Jorge al oír el demo:** rock y «como piano» eran un golpe parejo que no aportaba nada, y muchas de Keane son baladas. Rehechos: rock con golpe seco en 2 y 4 y subidas que empujan; «Balada de piano» con el bajo y la mano que va llenando.
 **Límites:** si suena mejor lo decide el oído de Jorge. Con música real acertará menos. El ritmo se copia, la fuerza de cada golpe todavía no.
 **Respaldo:** el ritmo y la opción de silencios van dentro del .txt en Descargas.
 **Checklist:** 1) lluvia de ideas ✔ 2) motor ✔ 3) prueba ✔ 4) pantalla ✔ 5) respaldo ✔ 6) demo para oír ✔ 7) GitHub ✔ 8) Android simulado 9) que Jorge pruebe con «No te vayas nunca»

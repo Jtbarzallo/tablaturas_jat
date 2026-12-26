@@ -23,8 +23,8 @@ object Ritmo {
         Patron("Bulería", "Flamenco de 12 tiempos, con acento en 12, 3, 6, 8 y 10", "RsaAsaAsAsAs"),
         Patron("Ranchera", "De tres tiempos: el bajo solo y dos bajadas", "B-a-a-"),
         Patron("Bolero", "Lento y romántico: bajo y mano suave", "B-asa-as"),
-        Patron("Rock", "Todo hacia abajo, más fuerte en el 2 y en el 4", "aaAaaaAa"),
-        Patron("Como piano", "Para canciones hechas en piano o sintetizador: pulso parejo", "AaaaAaaa"),
+        Patron("Rock", "Con golpe seco en el 2 y en el 4, y subidas que empujan", "2A-a-XsaS-sa-XsaS"),
+        Patron("Balada de piano", "Para baladas hechas en piano, como las de Keane: el bajo, y la mano que va llenando", "2B-a-A-as-sasA-as"),
     )
     fun cuerpo(p: String) = p.removePrefix("2")
     fun rapido(p: String) = p.startsWith("2")
