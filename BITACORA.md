@@ -18,7 +18,7 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Prueba dura:** `pruebas/acompanar/`, 600 canciones inventadas en todos los tonos. Rasgueo 99 % del tiempo bien (97 % con fallos del detector); arpegio 89 % (67 % con fallos); melodías: se calla en 99–100 de cada 100. Con audio de respuesta conocida: 95, 98 y 96 %.
 **Límites:** en arpegios con muchas notas perdidas se equivoca 1 de cada 3 veces. No escucha tu guitarra: «Ya me sale» lo decides tú.
 **Respaldo:** línea «Acordes aprendidos:» del .txt en Descargas.
-**Checklist:** 1) buscador ✔ 2) prueba dura ✔ 3) pantallas ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+**Checklist:** 1) buscador ✔ 2) prueba dura ✔ 3) pantallas ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado ✔ (también con la guitarra grabada a 0,75 y 0,5) 7) que Jorge lo pruebe
 
 ---
 
