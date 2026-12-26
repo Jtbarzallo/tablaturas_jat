@@ -53,7 +53,6 @@ class MainActivity : Activity() {
         const val CARPETA_T = "Download/ReproductorJAT/Tablaturas/"
         private const val REQ_PERMISO = 1
         private const val REQ_AUDIO = 2
-        private const val REQ_TXT = 3
         private const val REQ_IMPORTAR = 4
     }
 
@@ -219,6 +218,8 @@ class MainActivity : Activity() {
         addView(texto("JAT – Jorge Andrés Toledo · Cuenca, Ecuador · diciembre 2026", 12f, GRIS).apply { gravity = Gravity.CENTER })
     }
 
+    /** Un aviso que no se va solo (el toast dura poco para leerlo). */
+    private fun aviso(t: String) { if (!isFinishing) AlertDialog.Builder(this).setTitle("⚠ No se pudo abrir").setMessage(t).setPositiveButton("Entendido", null).show() }
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
 
     // ---------------- Pantalla 1: guitarras separadas ----------------
@@ -231,7 +232,7 @@ class MainActivity : Activity() {
             val fila = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
             fila.addView(boton("🎵 Otro audio", AZUL).apply { setOnClickListener { elegir(REQ_AUDIO, "audio/*") } },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            fila.addView(boton("📂 Abrir guardada", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply { setOnClickListener { elegir(REQ_TXT, "text/plain") } },
+            fila.addView(boton("📂 Abrir guardada", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(fila)
             addView(boton("📥 Importar tablatura (Guitar Pro, MusicXML, MIDI, texto)", VERDE).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
@@ -931,7 +932,7 @@ class MainActivity : Activity() {
         val nombre = nombreDe(u)
         Thread {
             val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
-            main.post { if (bytes == null) toast("No se pudo leer ese archivo") else importarBytes(bytes, nombre) }
+            main.post { if (bytes == null) aviso("Android no me dejó leer «$nombre».\n\nÁbrelo desde aquí: toca «📥 Importar tablatura» y elígelo en Descargas.") else importarBytes(bytes, nombre) }
         }.start()
     }
 
@@ -960,10 +961,11 @@ class MainActivity : Activity() {
                     main.post { mostrarMesa(m) }
                 } else main.post { unaPista(r, r.pistas[0], nombre) }
             } catch (e: Throwable) {
-                main.post { toast("⚠ " + when (e) {
-                    is Importar.NoSoportado -> e.message
+                android.util.Log.e("TABJAT", "IMPORTAR $nombre", e)
+                main.post { aviso(when (e) {
+                    is Importar.NoSoportado -> e.message ?: ""
                     is OutOfMemoryError -> "El celular se quedó sin memoria."
-                    else -> "No pude leer «$nombre». Prueba con un archivo .gp5, .gp4, .gp3, MusicXML o MIDI."
+                    else -> "No pude leer «$nombre». Prueba con un archivo .gp5, .gp4, .gp3, MusicXML o MIDI.\n\nSi le pides ayuda a Claude, mándale una captura de esto:\n${e.javaClass.simpleName}: ${e.message?.take(160)}"
                 }) }
             }
         }.start()
@@ -1272,15 +1274,6 @@ class MainActivity : Activity() {
             crear(Guitarra(u, u.toString().hashCode().toUInt().toString(16).padStart(8, '0'), nombre.substringBeforeLast('.')))
         } else if (requestCode == REQ_IMPORTAR) {
             importarUri(u)
-        } else if (requestCode == REQ_TXT) {
-            val txt = try { contentResolver.openInputStream(u)!!.use { it.readBytes().toString(Charsets.UTF_8) } } catch (e: Exception) { "" }
-            val bs = Tablatura.leer(txt)
-            if (bs.isEmpty()) { toast("Ese archivo no es una tablatura de Tablaturas JAT"); return }
-            // si es de una guitarra que sigue en el celular, se puede escuchar
-            val clave = Regex("^Tablatura[ _]([0-9a-f]{8})[ _]-[ _]").find(nombre)?.groupValues?.get(1)
-            val g = clave?.let { c -> guitarras().firstOrNull { it.clave == c } }
-            if (g != null) archivoInterno(g.clave).writeText(txt)
-            ver(txt.lineSequence().firstOrNull() ?: nombre, g?.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt))
         }
     }
 
