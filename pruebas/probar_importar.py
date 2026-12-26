@@ -35,3 +35,11 @@ for _ in range(10):
 sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d content://media/external/file/{f_.group(1)} -t application/vnd.recordare.musicxml --ez unir true --grant-read-uri-permission')
 ok(espera(lambda: T('Melodía: «Voz»'), 25), 'varios instrumentos: pregunta qué tan completa, con la voz de melodía'); foto('48_unir'); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'los une en una sola tablatura'); foto('49_unida'); toca('Ver'); time.sleep(2); ok(T('Voz + Teclado + Guitarra (Fácil)') and T('Velocidad'), 'el título dice qué instrumentos lleva'); foto('50_unida_tab')
 sh('input keyevent 4'); time.sleep(2); ok(T('Hacer mi pista final'), 'atrás vuelve a la mesa de pistas'); foto('51_mesa')
+# las pistas que el Separador deja dentro de la guitarra
+import struct; x_ = open('pruebas/importar/juntas.mxl', 'rb').read(); open('/tmp/gh.m4a', 'wb').write(open('pruebas/guitarra.m4a', 'rb').read() + struct.pack('>I', len(x_) + 28) + b'freeJATHOJA1' + x_ + struct.pack('>I', len(x_)) + b'JATFINH1')
+sh('mkdir -p /sdcard/Download/ReproductorJAT/Guitarras'); adb('push', '/tmp/gh.m4a', '/sdcard/Download/ReproductorJAT/Guitarras/Guitarra cafe0002 - Con instrumentos.m4a')
+for _ in range(10):
+    sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+    if 'cafe0002' in sh('content query --uri content://media/external/audio/media --projection _display_name'): break
+lista(); toca('Escoger instrumentos', 8); ok(espera(lambda: T('Hacer mi pista final (3 pistas)'), 25), 'escoger instrumentos: abre la mesa con las 3 pistas'); foto('52_escoger')
+toca('Silenciar Teclado', 3); ok(T('(2 pistas)'), 'quita el teclado'); toca('Hacer mi pista final'); time.sleep(1); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'hace la tablatura con los dos que quedan'); toca('Ver'); time.sleep(2); ok(T('Con instrumentos · Voz + Guitarra (Fácil)') or T('Prueba · Voz + Guitarra (Fácil)'), 'lleva solo voz y guitarra'); foto('53_dos')

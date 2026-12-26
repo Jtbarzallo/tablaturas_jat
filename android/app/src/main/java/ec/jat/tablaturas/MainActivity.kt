@@ -285,6 +285,10 @@ class MainActivity : Activity() {
                     if (hecha) Color.parseColor("#085041") else Color.WHITE).apply {
                     setOnClickListener { if (hecha) verGuardada(g) else crear(g) }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+                if (hoja(g, false) != null) {
+                    caja.addView(boton("🎚 Escoger instrumentos", AZUL).apply { setOnClickListener { abrirHoja(g) } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+                    caja.addView(texto("Voz, guitarra, teclado… Elige cuáles quieres y haz una sola tablatura.", 15f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
+                }
                 if (hecha) caja.addView(LinearLayout(this@MainActivity).apply {
                     addView(boton("🎓 Nota por nota", VERDE).apply { textSize = 16f; contentDescription = "Aprender paso a paso"; setOnClickListener { verGuardada(g); if (!trabajando) aprender() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(8) })
                     addView(boton("🎤 Solo acordes", VERDE).apply { textSize = 16f; setOnClickListener { verGuardada(g); if (!trabajando) acompanar() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)) },
@@ -296,6 +300,13 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    /** Las notas de todos los instrumentos que el Separador dejó al final del archivo de la guitarra: …<mxl>[largo]JATFINH1. Sin [todo], solo dice si están. */
+    private fun hoja(g: Guitarra, todo: Boolean): ByteArray? = try { contentResolver.openFileDescriptor(g.uri, "r")!!.use { d -> java.io.FileInputStream(d.fileDescriptor).use { f ->
+        val n = d.statSize; val pie = ByteArray(12); f.channel.position(n - 12); java.io.DataInputStream(f).readFully(pie)
+        if (String(pie, 4, 8, Charsets.ISO_8859_1) != "JATFINH1") null else if (!todo) pie
+        else { val k = java.nio.ByteBuffer.wrap(pie).int; if (k !in 1..5_000_000 || k > n - 12) null else ByteArray(k).also { f.channel.position(n - 12 - k); java.io.DataInputStream(f).readFully(it) } } } } } catch (e: Exception) { null }
+    private fun abrirHoja(g: Guitarra) { Thread { val b = hoja(g, true); main.post { if (b == null) aviso("No pude leer los instrumentos de «${g.titulo}».") else importarBytes(b, "${g.titulo}.mxl") } }.start() }
 
     /** Guitarras que guardó el Separador: "Guitarra <clave> - <canción>.m4a". */
     private fun guitarras(): List<Guitarra> {

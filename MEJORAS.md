@@ -30,6 +30,7 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-25 (tarde 2): ↓↑ Ritmo del rasgueo: flechas y mute en la tablatura, 5 ritmos, armar uno propio y practicarlo. Idea de Jorge
 - [x] 2026-12-25 (tarde 2): nombres de acordes sin cortar y título limpio
 - [x] 2026-12-26: ARREGLO — «📂 Abrir guardada» también abre partituras (.mxl, .musicxml, .mid, Guitar Pro); «Abrir con» y «Compartir» aparecen aunque el celular llame «zip» al .mxl; los errores al abrir salen en una ventana que no se va sola
+- [x] 2026-12-26: 🎚 «Escoger instrumentos» en cada canción separada: el Separador manda las pistas solo. Idea de Jorge
 - [x] 2026-12-26: 🎸 Varios instrumentos en una sola tablatura: se eligen en el Separador y aquí se unen (voz + guitarra, voz + teclado…). Idea de Jorge
 
 ## Pendientes

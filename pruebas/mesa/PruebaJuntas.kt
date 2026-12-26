@@ -5,7 +5,7 @@ fun main(a: Array<String>) {
     val r = Importar.leer(File(a[0], "juntas.mxl").readBytes(), "x.mxl"); var mal = 0; fun ok(b: Boolean, t: String) { if (!b) { mal++; println("MAL $t") } }
     ok(r.pistas.map { it.nombre } == listOf("Voz", "Teclado", "Guitarra"), "pistas ${r.pistas.map { it.nombre }}")
     val neg = 60 / r.ritmo!!; val real = File(a[0], "voz.txt").readLines().map { it.split(' ').let { x -> x[0].toDouble() * neg to x[1].toInt() } }
-    val g0 = r.pistas[2].notas.minOf { it.t }; val ks = listOf(listOf(0, 1, 2), listOf(0, 2), listOf(1, 2), listOf(0, 1))
+    val g0 = r.pistas[2].notas.map { it.t }.sorted()[1]; val ks = listOf(listOf(0, 1, 2), listOf(0, 2), listOf(1, 2), listOf(0, 1))
     for (k in ks) { val ps = k.map { r.pistas[it] }; val m = Mesa.melodia(ps); if (0 in k) ok(ps[m].nombre == "Voz", "melodía")
         for (n in Arreglo.Nivel.values()) { val x = Arreglo.arreglar(Mesa.juntar(ps, m), n, mismoTono = true); val af = Tablatura.AFINACION.copyOf().also { if (x.sextaRe) it[0] = 38 }
             for (q in x.golpes) { val f = q.cuerdas.values.filter { it > 0 }; ok(f.isEmpty() || f.max() - f.min() <= 4, "mano ${q.cuerdas}") }
