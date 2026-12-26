@@ -120,21 +120,43 @@ class MainActivity : Activity() {
     /** Los golpes de la tablatura guardada, sin el ritmo elegido. */
     private var golpesBase = listOf<Tablatura.GolpeVista>()
     private var patron: String? = null
+    /** El rasgueo sacado de la grabación, y si se llenan los silencios (null: no se sabe qué acordes suenan). */
+    private var propio: Ritmo.Propio? = null; private var llena: Boolean? = null
     private val patronSinArchivo = HashMap<String, String?>()
     /** Pone el ritmo elegido (o deduce ↓ ↑ de la grabación) y los nombres de los acordes. */
     private fun ponerRitmo() {
         golpesTodos = patron?.let { Ritmo.aplicar(golpesBase, it, ritmoActual) } ?: Ritmo.auto(golpesBase, ritmoActual)
+        val txt = archivoActual()?.let { try { it.readText() } catch (e: Exception) { null } } ?: ""; propio = Ritmo.deLaCancion(golpesBase)
+        // una sola guitarra: donde se calla, rasguea el acorde que suena. Por defecto en lo que sale de una canción grabada; en partituras de internet los silencios suelen ser a propósito
+        val oido = Oido.leer(txt); val tramos = if (golpesBase.any { it.voz > 0 }) emptyList() else oido?.tramos ?: Acompanar.tramos(golpesBase) { Tablatura.alAire(it) }
+        llena = if (tramos.isEmpty()) null else Ritmo.silencios(txt) ?: (audioActual != null || " + " in tituloActual)
+        var nuevos = emptyList<Tablatura.GolpeVista>()
+        if (llena == true) { val p = propio; val antes = golpesTodos.toHashSet()
+            golpesTodos = Ritmo.rellenar(golpesTodos, tramos, patron ?: p?.let { Ritmo.parecido(it)?.pasos ?: it.pasos } ?: "a-as-sas", p?.let { it.paso * if (Ritmo.rapido(it.pasos)) 4 else 2 } ?: (60 / (oido?.bpm ?: ritmoActual ?: 90.0)))
+            nuevos = golpesTodos.filter { it !in antes }; android.util.Log.i("TABJAT", "SILENCIOS ${nuevos.size} rasgueos") }
+        propio?.let { recordarRitmo(tituloLimpio(tituloActual), it.pasos) }
         val ac = LinkedHashMap<Double, Acordes.Acorde>(); val nom = Acordes.etiquetas(golpesBase) { c, tr -> midiDe(c, tr) }
         for ((i, a) in nom) golpesTodos.firstOrNull { it.t >= golpesBase[i].t - 0.001 }?.let { ac[it.t] = a }
+        var ant: Tablatura.GolpeVista? = null      // el acorde de lo que se agregó en los silencios
+        for (g in nuevos) { val u = ant; if (g.cuerdas.size >= 4 && g.mano != 's' && (u == null || g.t - u.t > 2.5 || g.cuerdas != u.cuerdas)) Acordes.nombrar(g.cuerdas.map { (c, tr) -> midiDe(c, tr) })?.let { ac[g.t] = it }; if (g.cuerdas.size >= 4 && g.mano != 's') ant = g }
         acordesPorT = ac
     }
     private fun abrirRitmo() {
         pararMusica(); val f = archivoActual(); val t = tituloActual
         val es = Ritmo.acordes(golpesBase); val i = golpesBase.indices.firstOrNull { es[it] && golpesBase[it].cuerdas.size >= 4 } ?: es.indexOfFirst { it }
         val g = golpesBase.getOrNull(i); val nom = g?.let { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) }) }
-        pantRitmo = RitmoPantalla(this, g?.cuerdas, if (g == null) "La menor" else nom?.nombre ?: "el de tu canción", sonido, patron, firma(),
+        pantRitmo = RitmoPantalla(this, g?.cuerdas, if (g == null) "La menor" else nom?.nombre ?: "el de tu canción", sonido, patron, propio?.pasos, propio?.let { Ritmo.parecido(it)?.nombre }, llena, { si ->
+                if (f != null) { val x = Ritmo.ponerSilencios(f.readText(), si); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start() }; llena = si },
+            ritmosDeCanciones().filter { it.first != tituloLimpio(t) }, firma(),
             { p -> if (f != null) { val txt = Ritmo.poner(f.readText(), p); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } else patronSinArchivo[t] = p },
             { pantRitmo = null; reabrir() }).also { it.abrir() }
+    }
+    /** La base de rasgueos: el de cada canción que se abre. Se guarda aquí y en Descargas («Mis rasgueos.txt»). */
+    private fun ritmosDeCanciones(): List<Pair<String, String>> = try { File(filesDir, "rasgueos.txt").readLines().mapNotNull { l -> l.split('\t').takeIf { it.size == 2 && Ritmo.valido(it[1]) }?.let { it[0] to it[1] } } } catch (e: Exception) { emptyList() }
+    private fun recordarRitmo(t: String, p: String) {
+        val l = ritmosDeCanciones(); if (t to p in l) return
+        val x = ((listOf(t to p) + l.filter { it.first != t }).take(500)).joinToString("\n") { "${it.first}\t${it.second}" } + "\n"
+        File(filesDir, "rasgueos.txt").writeText(x); Thread { copiarADescargas("Mis rasgueos", "de mis canciones.txt", "text/plain", x.toByteArray()) }.start()
     }
     /** El archivo de la tablatura que se está viendo (ahí se guarda el avance, y su copia en Descargas). */
     private fun archivoActual(): File? = audioActual?.let { u -> guitarras().firstOrNull { it.uri == u }?.let { archivoInterno(it.clave) } }?.takeIf { it.exists() }

@@ -7,6 +7,19 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 26 dic 2026 (tarde 2) — 🎸 El rasgueo como en la canción
+**Pedido de Jorge:** el rasgueo no suena como en la pista original y la mayoría de sus canciones lo llevan; donde la guitarra calla queda un silencio, y un guitarrista no se queda callado; quiere ritmos flamencos y españoles, y una base de rasgueos según su música. La idea central, en sus palabras: que suene como la canción.
+**Lluvia de ideas → elegido:** copiar el ritmo de la misma grabación en vez de inventarlo. **Descartado por ahora:** grabaciones de rasgueos completos (no sirven para cualquier acorde ni velocidad).
+- **«⭐ El de esta canción»** (`Ritmo.deLaCancion`): busca qué golpes se repiten compás a compás. Dice a cuál ritmo de la lista se parece. Si no hay uno claro, no lo inventa.
+- **Base de rasgueos:** el de cada canción que se abre queda en «De tus otras canciones», con respaldo en Descargas («Mis rasgueos»). Su música está solo en el celular, por eso la arma la app.
+- **Silencios** (`Ritmo.rellenar`): rasguea suave el acorde que suena ahí, y para antes de la nota que sigue. Prendido en canciones grabadas; en partituras de internet se prende a mano (ahí el silencio suele ser a propósito).
+- **Ritmos nuevos:** con acentos, bajo solo y rasgueado (se abren los dedos). La rumba va en 3+3+2.
+- **Sonido:** error corregido: al subir la mano se apagaban las cuerdas gruesas y sonaba cortado. Ahora cada golpe usa otra toma, los suaves son más opacos, hay roce de uña y un eco de cuarto.
+**Prueba dura:** 180 rasgueos inventados con mano humana y golpes perdidos: 180 bien; 40 sin ritmo: ninguno inventado. Relleno con los 12 ritmos: el punteo no se toca y el acorde es el correcto. Las pruebas anteriores de rasgueo: TODO BIEN.
+**Límites:** si suena mejor lo decide el oído de Jorge. Con música real acertará menos. El ritmo se copia, la fuerza de cada golpe todavía no.
+**Respaldo:** el ritmo y la opción de silencios van dentro del .txt en Descargas.
+**Checklist:** 1) lluvia de ideas ✔ 2) motor ✔ 3) prueba ✔ 4) pantalla ✔ 5) respaldo ✔ 6) demo para oír ✔ 7) GitHub ✔ 8) Android simulado 9) que Jorge pruebe con «No te vayas nunca»
+
 ## 26 dic 2026 (tarde) — 🎸 Varios instrumentos en una sola tablatura
 **Pedido de Jorge:** no lee partituras. En cada canción manda un instrumento distinto (en «Ingrato Amor», voz y guitarra; en otras, el teclado): quiere escoger cuáles y tener una sola pista en tablatura.
 **Lluvia de ideas → elegido:** se elige en el Separador, con los mismos botones «Solo» con que se escucha. El Separador escribe una sola hoja con esos instrumentos y la manda aquí con «unir»: se abre la mesa y pregunta de una vez Completo / Medio / Fácil. **Descartado:** juntar las partituras sueltas que ya existen (si un instrumento toca un anticipo antes del primer compás, su hoja empieza un compás antes y quedarían corridas 4 tiempos; comprobado en la prueba); otra pantalla de selección (repetía los botones).

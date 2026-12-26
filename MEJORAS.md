@@ -32,8 +32,17 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-26: ARREGLO — «📂 Abrir guardada» también abre partituras (.mxl, .musicxml, .mid, Guitar Pro); «Abrir con» y «Compartir» aparecen aunque el celular llame «zip» al .mxl; los errores al abrir salen en una ventana que no se va sola
 - [x] 2026-12-26: 🎚 «Escoger instrumentos» en cada canción separada: el Separador manda las pistas solo. Idea de Jorge
 - [x] 2026-12-26: 🎸 Varios instrumentos en una sola tablatura: se eligen en el Separador y aquí se unen (voz + guitarra, voz + teclado…). Idea de Jorge
+- [x] 2026-12-26: 🎸 Rasgueo copiado de la misma canción («⭐ El de esta canción») y base de rasgueos de tus canciones. Idea de Jorge
+- [x] 2026-12-26: 🔊 Donde la guitarra se calla, rasguea el acorde que suena. Idea de Jorge
+- [x] 2026-12-26: ritmos nuevos: rumba flamenca, rumba con rasgueado, bulería, ranchera, bolero, rock y «como piano» (Keane). Idea de Jorge
+- [x] 2026-12-26: el rasgueo suena menos artificial (cada golpe distinto, roce de uña, cuarto con eco corto)
 
 ## Pendientes
+- [ ] 🎸 Acordes con número (7, m7, 9…): dibujar su figura cuando la canción los lleva. Hoy «Solo acordes» usa solo mayores y menores (pedido de Jorge, 26 dic)
+- [ ] 🃏 Tarjetas para aprender de memoria las figuras de los 20 acordes más usados y leer un cancionero sin celular (aprobada, 26 dic)
+- [ ] 🎹 Piano y rasgueo que suenan a la vez: revisar que la separación no los mezcle («No te vayas nunca», Perales) (reporte de Jorge)
+- [ ] 💪 Copiar también la fuerza de cada golpe de la grabación (propuesta)
+- [ ] 🎧 Usar pedazos del rasgueo real de la grabación para llenar los silencios (propuesta)
 - [ ] 🎧 Que «Mi pista final» suene junto con la canción original (hoy solo suena con las notas de guitarra) (propuesta)
 - [ ] Un solo botón «Abrir» en vez de «Abrir guardada» e «Importar», que ahora hacen lo mismo (propuesta)
 - [ ] Leer ↓ ↑ y mute de los archivos Guitar Pro y MusicXML cuando los traen (propuesta)

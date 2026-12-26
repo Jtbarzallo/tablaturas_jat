@@ -102,12 +102,19 @@ R = lambda s, a, b: s + '|' + ''.join((a if i % 2 else b) + '----' for i in rang
 filas = '\n'.join([R('e', '2', '2'), R('B', '2', '2'), R('G', '2', '2'), R('D', '4', '2'), R('A', '4', '-'), R('E', '2', '-')])
 tab = 'Sting__Prueba_1796699293318\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'{k*42//600}:{k*42//10%60:02d}\n{filas}\n@ ' + ' '.join(f'{k*4.2+i*.7:.2f}' for i in range(6)) for k in range(4)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3)
-ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flechas_grabacion'); toca('Ritmo del rasgueo'); ok(T('la mano nunca se detiene'), 'abre el ritmo del rasgueo'); foto('14_ritmo')
+ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flechas_grabacion'); toca('Ritmo del rasgueo'); ok(T('El de esta canción') and T('Llenar los silencios'), 'abre el ritmo del rasgueo, con el de la canción'); foto('14_ritmo')
 toca('🐢 Lento'); vistos = set(); t0 = time.time()
 while time.time() - t0 < 25 and len(vistos) < 2: vistos |= {q for q in ('La mano baja', 'La mano sube') if T(q)}
 ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute', 4); time.sleep(2); foto('16_mute'); toca('⏹ Parar')
 toca('Usar este ritmo'); time.sleep(1); ok(T('Velocidad') and T('mute'), 'vuelve a la canción con el ritmo'); foto('17_cancion_mute'); toca('Solo las notas'); time.sleep(4); foto('18_cancion_sonando'); toca('Parar notas')
 toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(T('Velocidad'), 'vuelve a como la grabación')
+# donde la guitarra calla, rasguea
+sh('input keyevent 4'); time.sleep(1); Cs = ['x02210', '320003', 'xx3211', '022100']
+def grupo(k): return [''.join('-' if q == 'x' else q for q in Cs[k // 2 % 4])[::-1]] * 4
+tab = 'Con huecos\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{int(k*5):02d}\n' + '\n'.join(n + '|' + ''.join(c[r] + '----' for c in grupo(k)) for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*5+i*.6:.2f}' for i in range(4)) for k in range(6)) + '\n'
+sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); ok(T('Con huecos'), 'abre la canción con silencios'); foto('18b_huecos'); toca('Ritmo del rasgueo'); toca('Llenar los silencios: NO', 2); ok(bool(halla('Llenar los silencios: SÍ')), 'se prende'); foto('18c_llenar')
+toca('Rumba flamenca', 6); time.sleep(3); foto('18d_rumba'); ok(bool(halla('Rumba flamenca')), 'suena la rumba'); toca('⏹ Parar'); sh('input keyevent 4'); time.sleep(2); l_ = logs('SILENCIOS'); print(l_[-1:]); ok(bool(l_) and int(l_[-1].split()[-2]) >= 8, 'rellena los silencios: ' + ' '.join(l_[-1:])[-25:]); toca('Solo las notas'); time.sleep(4); foto('18e_llena'); toca('Parar notas')
+r_ = sh('ls /sdcard/Download/ReproductorJAT/Tablaturas/'); ok('Mis rasgueos' in r_, 'la base de rasgueos queda con respaldo')
 # 🎵 solo acordes, con la misma canción
 A_ = lambda n=60: adb('logcat', '-d', '-s', 'TABJAT').split('ACORDES')[-1]
 sh('input keyevent 4'); time.sleep(1); F = dict(Bb='113331', Gm='333553', Eb='668886', F='112331'); L4 = ['Bb', 'Gm', 'Eb', 'F'] * 2      # de la 1ª a la 6ª cuerda

@@ -23,11 +23,13 @@ import android.widget.TextView
 fun dibujarMano(c: Canvas, p: Paint, m: Char, x: Float, y1: Float, y2: Float, grueso: Float) {
     val h = y2 - y1; val r = h * .3f
     p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = grueso
-    p.color = Color.parseColor(when (m) { 'a' -> "#14703F"; 's' -> "#1565C0"; 'x' -> "#C62828"; else -> "#9AA0A6" })
+    p.color = Color.parseColor(when (m) { 'a' -> "#14703F"; 's' -> "#1565C0"; 'x' -> "#C62828"; 'r' -> "#8E24AA"; 'b' -> "#14703F"; else -> "#9AA0A6" })
     when (m) {
         'a' -> { c.drawLine(x, y1, x, y2, p); c.drawLine(x - r, y2 - r, x, y2, p); c.drawLine(x + r, y2 - r, x, y2, p) }
         's' -> { c.drawLine(x, y1, x, y2, p); c.drawLine(x - r, y1 + r, x, y1, p); c.drawLine(x + r, y1 + r, x, y1, p) }
         'x' -> { val y = (y1 + y2) / 2; c.drawLine(x - r, y - r, x + r, y + r, p); c.drawLine(x - r, y + r, x + r, y - r, p) }
+        'b' -> { p.style = Paint.Style.FILL; c.drawCircle(x, y2 - r, r, p) }
+        'r' -> for (q in -1..1) { val z = x + q * r * .8f; c.drawLine(z, y1, z, y2, p); c.drawLine(z - r * .4f, y2 - r * .4f, z, y2, p); c.drawLine(z + r * .4f, y2 - r * .4f, z, y2, p) }
         else -> c.drawPoint(x, (y1 + y2) / 2, p)
     }
     p.style = Paint.Style.FILL
@@ -35,26 +37,28 @@ fun dibujarMano(c: Canvas, p: Paint, m: Char, x: Float, y1: Float, y2: Float, gr
 
 /** El ritmo en grande: una casilla por medio tiempo, con su cuenta (1 y 2 y…). Al tocar una casilla cambia. */
 @SuppressLint("ViewConstructor")
-class CasillasRitmo(ctx: Context, var pasos: String, private val alCambiar: (String) -> Unit) : View(ctx) {
+class CasillasRitmo(ctx: Context, private var patron: String, private val alCambiar: (String) -> Unit) : View(ctx) {
     private val d = resources.displayMetrics.density; private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val r = RectF()
     var ahora = -1; set(v) { if (field != v) { field = v; invalidate() } }
-    fun poner(q: String) { pasos = q; contentDescription = "Casillas del ritmo: " + q.map { Ritmo.signo(it) }.joinToString(" "); invalidate() }
-    init { poner(pasos) }
+    private var pasos = Ritmo.cuerpo(patron)
+    fun poner(q: String) { patron = q; pasos = Ritmo.cuerpo(q); contentDescription = "Casillas del ritmo: " + pasos.map { Ritmo.signo(it) }.joinToString(" "); invalidate() }
+    init { poner(patron) }
+    private fun cuenta(i: Int) = if (pasos.length == 12) (if (i == 0) "12" else "$i") else if (Ritmo.rapido(patron)) "${i + 1}" else if (i % 2 == 0) "${i / 2 + 1}" else "y"
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (118 * d).toInt())
     override fun onDraw(c: Canvas) {
         val w = width / pasos.length.toFloat()
         for ((i, m) in pasos.withIndex()) {
             r.set(i * w + 2 * d, 2 * d, (i + 1) * w - 2 * d, 84 * d)
             p.style = Paint.Style.FILL; p.color = Color.parseColor(if (i == ahora) "#FFD84D" else if (i % 2 == 0) "#E1F5EE" else "#F1F2F4"); c.drawRoundRect(r, 8 * d, 8 * d, p)
-            dibujarMano(c, p, m, r.centerX(), 20 * d, 66 * d, 5 * d)
-            p.color = Color.parseColor("#1F2328"); p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = 20 * d
-            c.drawText(if (i % 2 == 0) "${i / 2 + 1}" else "y", r.centerX(), 108 * d, p)
+            dibujarMano(c, p, m.lowercaseChar(), r.centerX(), (if (m.isUpperCase()) 12 else 24) * d, (if (m.isUpperCase()) 74 else 62) * d, (if (m.isUpperCase()) 7f else if (pasos.length > 8) 3.5f else 5f) * d)
+            p.color = Color.parseColor("#1F2328"); p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = (if (pasos.length > 8) 15 else 20) * d
+            c.drawText(cuenta(i), r.centerX(), 108 * d, p)
         }
     }
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.action == MotionEvent.ACTION_UP) { val i = (e.x / width * pasos.length).toInt().coerceIn(pasos.indices); val q = "asx-"
-            val n = StringBuilder(pasos).also { it.setCharAt(i, q[(q.indexOf(pasos[i]) + 1) % 4]) }.toString()
+        if (e.action == MotionEvent.ACTION_UP) { val i = (e.x / width * pasos.length).toInt().coerceIn(pasos.indices); val q = "aAsSxbr-"
+            val n = (if (Ritmo.rapido(patron)) "2" else "") + StringBuilder(pasos).also { it.setCharAt(i, q[(q.indexOf(pasos[i]).coerceAtLeast(0) + 1) % q.length]) }
             if (Ritmo.valido(n)) { poner(n); alCambiar(n) } }
         return true
     }
@@ -64,10 +68,10 @@ class CasillasRitmo(ctx: Context, var pasos: String, private val alCambiar: (Str
  * ↓↑ Ritmo del rasgueo: enseña cuándo baja la mano, cuándo sube y cuándo es mute; se practica con un acorde y se usa en la canción.
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
-class RitmoPantalla(private val a: Activity, private val acorde: Map<Int, Int>?, private val nombre: String, private val sonido: Sonido, private val puesto: String?,
+class RitmoPantalla(private val a: Activity, private val acorde: Map<Int, Int>?, private val nombre: String, private val sonido: Sonido, private val puesto: String?, private val propio: String?, private val parecido: String?, private var llena: Boolean?, private val alLlenar: (Boolean) -> Unit, private val otras: List<Pair<String, String>>,
                     private val firma: View, private val usar: (String?) -> Unit, private val salir: () -> Unit) {
     private val main = Handler(Looper.getMainLooper()); private var abierta = true
-    private var pasos = puesto ?: Ritmo.LISTA[2].pasos; private var vel = 0.0
+    private var pasos = puesto ?: propio ?: Ritmo.LISTA[2].pasos; private var vel = 0.0
     private lateinit var casillas: CasillasRitmo; private lateinit var que: TextView; private lateinit var parar: Button; private val botones = ArrayList<Pair<Button, String>>()
     private val VERDE = Color.parseColor("#1B9E5A"); private val CLARO = Color.parseColor("#E1F5EE"); private val OSCURO = Color.parseColor("#085041"); private val TEXTO = Color.parseColor("#1F2328"); private val GRISF = Color.parseColor("#EEEFF1")
     private fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
@@ -84,10 +88,15 @@ class RitmoPantalla(private val a: Activity, private val acorde: Map<Int, Int>?,
         que = texto("", 19f, true); raiz.addView(que, abajo(4))
         raiz.addView(fila(boton("🐢 Lento", CLARO, OSCURO) { tocar(.6) }, boton("🏃 Normal", CLARO, OSCURO) { tocar(1.0) }, boton("⏹ Parar", GRISF, TEXTO) { callar() }.also { parar = it }), abajo(6))
         val cu = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        cu.addView(texto("↓  la mano baja, hacia el piso\n↑  la mano sube, solo roza las cuerdas delgadas\n✕  mute: apoya la mano sobre las cuerdas y golpea; suena seco, sin nota\n·   la mano pasa por el aire, sin tocar", 17f), abajo(10))
+        if (propio != null) { val b = boton("⭐ El de esta canción   ${Ritmo.cuerpo(propio).map { Ritmo.signo(it) }.joinToString(" ")}\nLo saqué de la grabación" + (if (parecido != null) ". Se parece a: $parecido" else ""), GRISF, TEXTO) { elegir(propio, true) }; botones += b to propio; cu.addView(b, abajo(10)) }
+        if (llena != null) { lateinit var b: Button; fun p() { b.text = if (llena == true) "🔊 Llenar los silencios: SÍ" else "🔇 Llenar los silencios: NO"; b.background = fondo(if (llena == true) CLARO else GRISF); b.setTextColor(if (llena == true) OSCURO else TEXTO) }
+            b = boton("", CLARO, OSCURO) { llena = !llena!!; alLlenar(llena!!); p() }; p(); cu.addView(b, abajo(10)); cu.addView(texto("Donde la guitarra se calla, la app rasguea suave el acorde que suena en ese momento.", 16f), abajo(4)) }
+        cu.addView(texto("↓  la mano baja, hacia el piso\n↑  la mano sube, solo roza las cuerdas delgadas\n✕  mute: apoya la mano sobre las cuerdas y golpea; suena seco, sin nota\n●  solo la cuerda más gruesa del acorde\n⇊  rasgueado flamenco: se abren los dedos uno tras otro\n·   la mano pasa por el aire, sin tocar\nFlecha más grande: ese golpe va más fuerte", 17f), abajo(10))
         cu.addView(texto("Truco: la mano nunca se detiene. Baja en los números y sube en las «y».", 17f), abajo(6))
         cu.addView(texto("Elige un ritmo", 20f, true), abajo(12))
-        for (r in Ritmo.LISTA) { val b = boton("${r.nombre}   ${r.pasos.map { Ritmo.signo(it) }.joinToString(" ")}\n${r.para}", GRISF, TEXTO) { elegir(r.pasos, true) }; botones += b to r.pasos; cu.addView(b, abajo(6)) }
+        for (r in Ritmo.LISTA) { val b = boton("${r.nombre}   ${Ritmo.cuerpo(r.pasos).map { Ritmo.signo(it) }.joinToString(" ")}\n${r.para}", GRISF, TEXTO) { elegir(r.pasos, true) }; botones += b to r.pasos; cu.addView(b, abajo(6)) }
+        if (otras.isNotEmpty()) { cu.addView(texto("De tus otras canciones", 20f, true), abajo(12))
+            for ((t, q) in otras.take(30)) { val b = boton("$t\n${Ritmo.cuerpo(q).map { Ritmo.signo(it) }.joinToString(" ")}", GRISF, TEXTO) { elegir(q, true) }; botones += b to q; cu.addView(b, abajo(6)) } }
         cu.addView(texto("¿Tu canción lleva otro? Toca las casillas de arriba para cambiar cada golpe y arma el tuyo.", 17f), abajo(10))
         raiz.addView(ScrollView(a).apply { addView(cu) }, LinearLayout.LayoutParams(-1, 0, 1f))
         if (acorde != null) {
@@ -97,15 +106,15 @@ class RitmoPantalla(private val a: Activity, private val acorde: Map<Int, Int>?,
         raiz.addView(firma); a.setContentView(raiz); pintar(); decir(-1)
     }
     private fun pintar() { for ((b, p) in botones) { b.background = fondo(if (p == pasos) CLARO else GRISF); b.setTextColor(if (p == pasos) OSCURO else TEXTO) } }
-    private fun decir(i: Int) { que.text = if (i < 0) "Acorde: $nombre. Toca 🐢 Lento para practicar" else pasos[i].let { if (it == '-') "· Pasa sin tocar" else Ritmo.decir(it) } }
+    private fun decir(i: Int) { que.text = if (i < 0) "Acorde: $nombre. Toca 🐢 Lento para practicar" else Ritmo.cuerpo(pasos)[i].let { if (it == '-') "· Pasa sin tocar" else Ritmo.decir(it) } }
     private fun elegir(p: String, suena: Boolean) { pasos = p; casillas.poner(p); pintar(); if (suena || vel > 0) tocar(if (vel > 0) vel else .6) }
     private fun tocar(v: Double) {
         vel = v; a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); val p = pasos
-        val gs = Ritmo.practica(acorde ?: mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0), p, 24); val primero = p.indexOfFirst { it != '-' }
+        val gs = Ritmo.practica(acorde ?: mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0), p, 24); val u = Ritmo.pasoDe(p); val n = Ritmo.cuerpo(p).length; val primero = Ritmo.cuerpo(p).indexOfFirst { it != '-' }
         sonido.tocarTablatura(gs, v, 0, .6) { main.post { if (abierta && vel == v && pasos == p) callar() } }
         main.removeCallbacksAndMessages(null)
         main.post(object : Runnable { override fun run() { if (!abierta || vel == 0.0) return
-            sonido.segundoActual()?.let { t -> val i = Math.floorMod(Math.floor(t / .3 + .05).toInt(), pasos.length); if (t < 0 || primero < 0) return@let; casillas.ahora = i; decir(i) }
+            sonido.segundoActual()?.let { t -> val i = Math.floorMod(Math.floor(t / u + .05).toInt(), n); if (t < 0 || primero < 0) return@let; casillas.ahora = i; decir(i) }
             main.postDelayed(this, 30) } })
     }
     fun callar() { vel = 0.0; main.removeCallbacksAndMessages(null); sonido.detener(); casillas.ahora = -1; decir(-1) }
