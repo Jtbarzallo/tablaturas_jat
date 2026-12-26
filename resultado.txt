@@ -1,0 +1,64 @@
+OK  desde el Separador: hace la tablatura y abre la explicación
+OK  llega a la práctica
+OK  si se equivoca de cuerda, le explica
+OK  si se equivoca de traste, le explica
+OK  acierta
+OK  al aire
+OK  tercera
+OK  termina la práctica
+OK  abre el primer pedazo
+OK  dice cuerda, traste y dedo
+OK  pasa a la nota 2
+OK  vuelve a la nota 1
+OK  dicta y avanza solo
+OK  junta el pedazo
+OK  pasa al pedazo 2
+OK  el avance queda con respaldo en Descargas
+OK  junta con el anterior
+OK  atrás vuelve a la tablatura
+OK  sigue donde quedó
+OK  vuelve a la lista
+OK  se abre desde la lista
+OK  notas bien: 68 de 71, sobran 15
+OK  abre la canción con el título limpio
+OK  abre el ritmo del rasgueo
+OK  dice cuándo baja y cuándo sube
+OK  vuelve a la canción con el ritmo
+OK  recuerda el ritmo elegido
+OK  el ritmo queda con respaldo en Descargas
+OK  vuelve a como la grabación
+OK  abre la canción de cuatro acordes
+OK  acordes: explica qué es
+OK  encuentra los 4 acordes y el capo
+OK  recuerda el capo
+OK  los tres pasos
+OK  primer acorde
+OK  de los acordes pasa a los cambios
+OK  cuenta cuánto falta para cambiar
+OK  acompaña hasta el final
+OK  avisó 8 acordes a su tiempo
+OK  el avance de acordes queda con respaldo: Acordes aprendidos: Eb F Bb Gm; cambios Bb-F Bb-Gm Eb-F Gm-Eb; capo 3
+OK  atrás vuelve a la canción
+OK  ofrece la guitarra grabada; sin pistas no ofrece la banda
+OK  se para
+OK  con la grabación avisó 5 acordes
+OK  va a la velocidad elegida: [0.67, 0.75, 0.46]
+OK  con rasgueo
+OK  si es una melodía lo dice y no inventa
+OK  y ofrece nota por nota
+OK  hace la tablatura de la que puntea
+OK  escucha las otras pistas
+OK  sola, la guitarra no alcanza
+OK  encuentra los acordes
+OK  acordes bien 99 % del tiempo, y con respaldo
+OK  los cuatro acordes y ninguno de más
+OK  la segunda vez abre al instante
+OK  avisa los acordes con la guitarra que puntea
+OK  explica qué es la banda
+OK  la banda suena sin la guitarra (con ella el nivel sería .1274)
+OK  los acordes van con la banda, a la velocidad elegida: [0.75, 0.72, 0.74, 0.69]
+OK  cambiar de música sin parar; la banda no se prepara dos veces
+OK  llega al final con la banda
+OK  recuerda que elegiste la banda
+OK  vuelve a sonar sin preparar
+OK  1000 toques al azar: no se cierra

@@ -1,0 +1,121 @@
+23  7623 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:09.852  7646  7646 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:19.430  5402  5402 I TABJAT  : PEDAZO 2 de 18, sabe 1
+12-26 03:48:20.125  7764  7764 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:20.230  7783  7783 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:26.305  5402  5402 I TABJAT  : PEDAZO 3 de 18, sabe 4
+12-26 03:48:39.853  7982  7982 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:40.084  8001  8001 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:40.344  8025  8025 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:43.472  5402  5402 I TABJAT  : PEDAZO 4 de 18, sabe 5
+12-26 03:48:44.688  8092  8092 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:44.784  8113  8113 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:49.336  8214  8214 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:49.410  8242  8242 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:48:49.980  5402  5402 I TABJAT  : PEDAZO 5 de 18, sabe 6
+12-26 03:48:56.445  5402  5402 I TABJAT  : PEDAZO 6 de 18, sabe 7
+12-26 03:49:02.830  5402  5402 I TABJAT  : PEDAZO 7 de 18, sabe 8
+12-26 03:49:09.289  5402  5402 I TABJAT  : PEDAZO 8 de 18, sabe 9
+12-26 03:49:15.612  5402  5402 I TABJAT  : PEDAZO 9 de 18, sabe 10
+12-26 03:49:20.668  5402  5402 I TABJAT  : PEDAZO 10 de 18, sabe 12
+12-26 03:49:22.741  5402  5402 I TABJAT  : PEDAZO 11 de 18, sabe 12
+12-26 03:49:29.070  5402  5402 I TABJAT  : PEDAZO 12 de 18, sabe 13
+12-26 03:49:35.394  5402  5402 I TABJAT  : PEDAZO 13 de 18, sabe 14
+12-26 03:49:41.626  5402  5402 I TABJAT  : PEDAZO 14 de 18, sabe 15
+12-26 03:49:47.972  5402  5402 I TABJAT  : PEDAZO 15 de 18, sabe 16
+12-26 03:49:54.199  5402  5402 I TABJAT  : PEDAZO 16 de 18, sabe 17
+12-26 03:50:39.508  5402  5402 I TABJAT  : ACORDES [Bb, Gm, Eb, F] capo 3 claro true tramos 8
+12-26 03:50:52.463  5402  5402 I TABJAT  : ACORDE listo G
+12-26 03:50:53.613  5402  5402 I TABJAT  : ACORDE listo Em
+12-26 03:50:54.759  5402  5402 I TABJAT  : ACORDE listo C
+12-26 03:50:55.908  5402  5402 I TABJAT  : ACORDE listo D
+12-26 03:51:01.176  5402  5402 I TABJAT  : CAMBIO listo Bb-Gm
+12-26 03:51:02.337  5402  5402 I TABJAT  : CAMBIO listo Gm-Eb
+12-26 03:51:03.484  5402  5402 I TABJAT  : CAMBIO listo Eb-F
+12-26 03:51:04.631  5402  5402 I TABJAT  : CAMBIO listo Bb-F
+12-26 03:51:09.577  5402  5402 I TABJAT  : AHORA G -0.1
+12-26 03:51:12.458  5402  5402 I TABJAT  : AHORA Em 2.7
+12-26 03:51:15.273  5402  5402 I TABJAT  : AHORA C 5.6
+12-26 03:51:18.058  5402  5402 I TABJAT  : AHORA D 8.4
+12-26 03:51:20.872  5402  5402 I TABJAT  : AHORA G 11.2
+12-26 03:51:23.643  5402  5402 I TABJAT  : AHORA Em 13.9
+12-26 03:51:26.494  5402  5402 I TABJAT  : AHORA C 16.8
+12-26 03:51:29.257  5402  5402 I TABJAT  : AHORA D 19.6
+12-26 03:51:32.881  5402  5402 I TABJAT  : CANCION acompañada
+12-26 03:51:37.905  5402  5402 I TABJAT  : ACORDES [Am, F, C, G] capo 0 claro true tramos 9
+12-26 03:51:45.543  5402  5402 I TABJAT  : AHORA Am 0.2
+12-26 03:51:49.699  5402  5402 I TABJAT  : AHORA F 3.0
+12-26 03:51:53.687  5402  5402 I TABJAT  : AHORA C 6.0
+12-26 03:52:00.874  5402  5402 I TABJAT  : AHORA Am 0.2
+12-26 03:52:06.958  5402  5402 I TABJAT  : AHORA F 3.0
+12-26 03:52:14.109  5402  5402 I TABJAT  : AHORA Am 0.2
+12-26 03:52:23.859  5402  5402 I TABJAT  : ACORDES [G, Am, C] capo 0 claro false tramos 5
+12-26 03:52:25.413  9636  9667 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:52:26.620  9681  9681 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 03:52:26.625  9681  9681 I AndroidRuntime: Using default boot image
+12-26 03:52:26.625  9681  9681 I AndroidRuntime: Leaving lock profiling enabled
+12-26 03:52:26.720  9681  9681 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-26 03:52:26.966  9681  9681 D AndroidRuntime: Shutting down VM
+12-26 03:52:31.866  9696  9696 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 03:52:31.869  9696  9696 I AndroidRuntime: Using default boot image
+12-26 03:52:31.869  9696  9696 I AndroidRuntime: Leaving lock profiling enabled
+12-26 03:52:31.970  9696  9696 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-26 03:52:31.976  9696  9696 D AndroidRuntime: Shutting down VM
+12-26 03:52:42.818  9724  9724 I TABJAT  : ACORDES [Am, Dm, C, F, Em] capo 0 claro false tramos 11
+12-26 03:52:42.828  9724  9805 W TABJAT  : OIDO
+12-26 03:52:42.828  9724  9805 W TABJAT  : java.lang.InterruptedException: cancelado
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.Analizador.leerMono22050(Analizador.kt:371)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.Analizador.acordes$leer(Analizador.kt:58)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.Analizador.acordes(Analizador.kt:60)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.MainActivity.acompanar$lambda$39(MainActivity.kt:158)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.MainActivity.$r8$lambda$zvdF2fqG2Dn5DCZW7O-18FfmjWA(Unknown Source:0)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.MainActivity$$ExternalSyntheticLambda83.invoke(D8$$SyntheticClass:0)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso.abrir$lambda$7(AcordesPaso.kt:172)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso.$r8$lambda$aInZJSszTicSXXYaxJk8dn-NEEM(Unknown Source:0)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-26 03:52:42.828  9724  9805 W TABJAT  : 	at java.lang.Thread.run(Thread.java:1012)
+12-26 03:52:54.003  9724  9724 I TABJAT  : OIDO 100.0 por minuto, claro 1.59, 20 tramos
+12-26 03:52:54.009  9724  9724 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+12-26 03:52:58.273  9724  9724 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+12-26 03:53:04.866  9724  9724 I TABJAT  : AHORA C 0.2
+12-26 03:53:08.172  9724  9724 I TABJAT  : AHORA Am 2.6
+12-26 03:53:11.384  9724  9724 I TABJAT  : AHORA Dm 5.1
+12-26 03:53:18.888  9952  9952 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:53:18.978  9724  9924 I TABJAT  : BANDA 50.0 s, nivel 0.1135
+12-26 03:53:19.015  9982  9982 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:53:19.244 10010 10010 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 03:53:22.254  9724  9724 I TABJAT  : AHORA C 0.2
+12-26 03:53:25.604  9724  9724 I TABJAT  : AHORA Am 2.7
+12-26 03:53:28.959  9724  9724 I TABJAT  : AHORA Dm 5.1
+12-26 03:53:32.218  9724  9724 I TABJAT  : AHORA G 7.5
+12-26 03:53:35.535  9724  9724 I TABJAT  : AHORA C 9.8
+12-26 03:53:39.105  9724  9724 I TABJAT  : AHORA C 0.2
+12-26 03:53:46.603  9724  9724 I TABJAT  : AHORA C 0.2
+12-26 03:53:49.292  9724  9724 I TABJAT  : AHORA Am 2.6
+12-26 03:53:51.789  9724  9724 I TABJAT  : AHORA Dm 5.0
+12-26 03:53:54.201  9724  9724 I TABJAT  : AHORA G 7.4
+12-26 03:53:56.638  9724  9724 I TABJAT  : AHORA C 9.9
+12-26 03:53:59.017  9724  9724 I TABJAT  : AHORA Am 12.2
+12-26 03:54:01.426  9724  9724 I TABJAT  : AHORA Dm 14.7
+12-26 03:54:03.822  9724  9724 I TABJAT  : AHORA G 17.1
+12-26 03:54:06.200  9724  9724 I TABJAT  : AHORA C 19.4
+12-26 03:54:08.621  9724  9724 I TABJAT  : AHORA Am 21.9
+12-26 03:54:11.030  9724  9724 I TABJAT  : AHORA Dm 24.3
+12-26 03:54:13.429  9724  9724 I TABJAT  : AHORA G 26.7
+12-26 03:54:15.845  9724  9724 I TABJAT  : AHORA C 29.1
+12-26 03:54:18.199  9724  9724 I TABJAT  : AHORA Am 31.4
+12-26 03:54:20.617  9724  9724 I TABJAT  : AHORA Dm 33.8
+12-26 03:54:23.017  9724  9724 I TABJAT  : AHORA G 36.2
+12-26 03:54:25.401  9724  9724 I TABJAT  : AHORA C 38.6
+12-26 03:54:27.816  9724  9724 I TABJAT  : AHORA Am 41.0
+12-26 03:54:30.201  9724  9724 I TABJAT  : AHORA Dm 43.4
+12-26 03:54:32.639  9724  9724 I TABJAT  : AHORA G 45.9
+12-26 03:54:35.132  9724  9724 I TABJAT  : CANCION acompañada
+12-26 03:54:44.692 10223 10223 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+12-26 03:54:50.170 10223 10223 I TABJAT  : AHORA C 0.2
+12-26 03:54:53.515 10223 10223 I TABJAT  : AHORA Am 2.6
+12-26 03:54:55.334 10308 10308 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 03:54:55.343 10308 10308 I AndroidRuntime: Using default boot image
+12-26 03:54:55.343 10308 10308 I AndroidRuntime: Leaving lock profiling enabled
+12-26 03:54:55.455 10308 10308 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-26 03:55:15.110 10308 10308 I AndroidRuntime: VM exiting with result code 0.
