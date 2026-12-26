@@ -1,0 +1,16 @@
+OK  📥 Importar abre el .mxl
+OK  lo arregla para guitarra
+OK  se ve la tablatura
+OK  📂 Abrir guardada también abre el .mxl
+OK  aparece en «Abrir con» con el tipo application/octet-stream
+OK  aparece en «Compartir» con el tipo application/octet-stream
+OK  aparece en «Abrir con» con el tipo application/zip
+OK  aparece en «Compartir» con el tipo application/zip
+OK  aparece en «Abrir con» con el tipo application/x-zip-compressed
+OK  aparece en «Compartir» con el tipo application/x-zip-compressed
+OK  aparece en «Abrir con» con el tipo application/vnd.recordare.musicxml
+OK  aparece en «Compartir» con el tipo application/vnd.recordare.musicxml
+OK  aparece en «Abrir con» con el tipo */*
+OK  aparece en «Compartir» con el tipo */*
+OK  «Abrir con» lo abre
+MAL «Compartir» lo abre
