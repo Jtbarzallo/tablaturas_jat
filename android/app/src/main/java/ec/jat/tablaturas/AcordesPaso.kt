@@ -51,7 +51,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
 
     private fun noHay() {
         vista = "no"; pantalla("🎤 Solo los acordes", titulo, -1, 1); cuerpo.addView(texto("Esta guitarra puntea", 24f, negrita = true), abajo(16))
-        grande("En esta grabación la guitarra toca una melodía, nota por nota. Con notas sueltas no puedo saber qué acordes van debajo, y prefiero no inventarlos."); grande("Si separas esta canción en el Separador de Pistas, busco los acordes en el piano y el bajo."); grande("Mientras tanto, puedes aprenderla nota por nota.")
+        grande("En esta grabación la guitarra toca una melodía, nota por nota. Con notas sueltas no puedo saber qué acordes van debajo, y prefiero no inventarlos."); grande("Si separas esta canción en el Separador de Pistas, busco los acordes en el piano y el bajo."); grande("Mientras tanto, apréndela tocando cada nota.")
         pie.addView(boton("🎓 Aprenderla nota por nota", VERDE) { cerrar(); notaANota() }, abajo(8)); pie.addView(boton("Volver", PLOMO, TEXTO) { atras() }, abajo(8))
     }
 

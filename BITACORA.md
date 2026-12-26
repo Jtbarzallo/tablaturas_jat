@@ -17,7 +17,7 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 **Prueba dura:** 16 canciones inventadas y separadas de verdad. Las 11 primeras con solo guitarra: 51 %; con todo: 97 %. Las 5 de examen (vals, sin batería, velocidad que varía, séptimas, cambios rápidos), que no se usaron para afinar: 95 %. En la app, las 16: 96 %.
 **Límites:** son canciones inventadas; con música real será menos. Solo acordes mayores y menores. Una canción sin separar sigue usando solo la guitarra.
 **Respaldo:** línea «Acordes de la canción:» del .txt en Descargas. Al rehacer una tablatura se conservan los acordes y lo aprendido.
-**Checklist:** 1) medir ✔ 2) oído ✔ 3) pantalla con avance y salida ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+**Checklist:** 1) medir ✔ 2) oído ✔ 3) pantalla con avance y salida ✔ 4) respaldo ✔ 5) GitHub ✔ 6) Android simulado ✔ (canción donde la guitarra puntea: 99 % del tiempo bien) 7) que Jorge lo pruebe
 
 ---
 
