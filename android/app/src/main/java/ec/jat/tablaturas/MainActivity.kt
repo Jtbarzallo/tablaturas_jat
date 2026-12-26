@@ -147,7 +147,7 @@ class MainActivity : Activity() {
         val g = golpesBase.getOrNull(i); val nom = g?.let { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) }) }
         pantRitmo = RitmoPantalla(this, g?.cuerdas, if (g == null) "La menor" else nom?.nombre ?: "el de tu canción", sonido, patron, propio?.pasos, propio?.let { Ritmo.parecido(it)?.nombre }, llena, { si ->
                 if (f != null) { val x = Ritmo.ponerSilencios(f.readText(), si); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start() }; llena = si },
-            ritmosDeCanciones().filter { it.first != tituloLimpio(t) }, firma(),
+            ritmosDeCanciones().filter { it.first != tituloLimpio(t) }, golpesTodos.filter { it.cuerdas.size >= 4 && it.mano != 's' }.distinctBy { it.cuerdas }.mapNotNull { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) })?.let { it.nombre to x.cuerdas } }.distinctBy { it.first }.take(10), firma(),
             { p -> if (f != null) { val txt = Ritmo.poner(f.readText(), p); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } else patronSinArchivo[t] = p },
             { pantRitmo = null; reabrir() }).also { it.abrir() }
     }
@@ -175,7 +175,7 @@ class MainActivity : Activity() {
         fun guarda(txt: String) { f!!.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() }
         val o = f?.let { Oido.leer(it.readText()) }; val p = if (f != null) audioActual?.let { u -> guitarras().firstOrNull { it.uri == u } }?.let { pistasDe(it) } else null
         fun abre(o: Oido.Oidos?) { paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual, o, p?.let { u -> { av, no -> Analizador(this).banda(u, f!!.nameWithoutExtension, av, no) } },
-            { v -> if (f != null) guarda(Acompanar.poner(f.readText(), v)) }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.abrir() } }
+            { v -> if (f != null) guarda(Acompanar.poner(f.readText(), v)) }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.canto = { t -> Letra.guia(t, cantos, letra) }; it.abrir() } }
         if (p == null || o != null) abre(o) else paso = EscuchaPaso(this, tituloLimpio(t), sonido, { av, no -> Analizador(this).acordes(p, av, no) },
             { r -> if (r != null) { android.util.Log.i("TABJAT", "OIDO ${"%.1f".format(r.bpm)} por minuto, claro ${"%.2f".format(r.claro)}, ${r.tramos.size} tramos"); guarda(Oido.poner(f!!.readText(), r)) }; abre(r) }, { paso = null; reabrir() }).also { it.abrir() }
     }
@@ -441,6 +441,7 @@ class MainActivity : Activity() {
     private var velocidad = 1.0
     private var bloqueActivo = -1
     private lateinit var txtAhora: TextView
+    private lateinit var txtCanto: TextView
     private var btnGuitarra: Button? = null
     private lateinit var btnNotas: Button
     private lateinit var txtVel: TextView
@@ -491,6 +492,7 @@ class MainActivity : Activity() {
         patron = archivoActual()?.let { Ritmo.leer(it.readText()) } ?: patronSinArchivo[titulo]
         val nv = (golpesBase.maxOfOrNull { it.voz } ?: 0) + 1
         voces = List(nv) { nombres.getOrNull(it) ?: "Guitarra ${it + 1}" }; silencio.clear()
+        val conCanto = archivoActual()?.let { try { it.readText() } catch (e: Exception) { null } } ?: ""; cantos = Letra.leerCantos(conCanto); letra = Letra.leer(conCanto)
         ponerRitmo()
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
@@ -596,6 +598,8 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply { setColor(Color.parseColor("#FFF4CC")); cornerRadius = dp(8).toFloat() }
         }
+        txtCanto = texto("", 19f, Color.parseColor("#8E0F18"), true).apply { setPadding(dp(10), dp(8), dp(10), dp(8)); minLines = 2; maxLines = 4; background = GradientDrawable().apply { setColor(Color.parseColor("#FDE8E4")); cornerRadius = dp(8).toFloat() }; contentDescription = null; setOnClickListener { pedirLetra() } }
+        raiz.addView(txtCanto, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }); mostrarCanto(null); buscarCanto()
         raiz.addView(txtAhora, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(4) })
         // ---- la tablatura, con desplazamiento ----
         lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -637,6 +641,9 @@ class MainActivity : Activity() {
             val v = b.golpes[0].voz
             if (voces.size > 1) cab.addView(texto("🎸 " + voces[v], 15f, if (v == 0) VERDE else AZUL, true).apply { setPadding(dp(10), 0, 0, 0) })
             lista.addView(cab)
+            val hasta = bloques.drop(k + 1).firstOrNull { it.golpes[0].voz == v }?.golpes?.first()?.t ?: 1e9; val desde = if (k == 0) -1.0 else b.golpes.first().t
+            if (cantos.isNotEmpty() && v == 0) { val l = letra.filter { it.t >= desde && it.t < hasta }.map { "🎤 " + it.texto }; val aqui = cantos[0].de.let { it >= desde && it < hasta }
+                if (aqui || l.isNotEmpty()) lista.addView(texto((if (aqui) "▼ Aquí empieza el canto (${Tablatura.tiempo(cantos[0].de)})" + (if (l.isEmpty()) "" else "\n") else "") + l.joinToString("\n"), 17f, Color.parseColor("#8E0F18"), true).apply { setPadding(dp(4), 0, 0, dp(2)) }) }
             val ac = HashMap<Int, Acordes.Acorde>()
             for ((i, g) in b.golpes.withIndex()) acordesPorT[g.t]?.let { ac[i] = it }
             val tv = TabView(this, b, tam, colores, ac, { g, cuerda -> tocarNota(g, cuerda) }, { a -> tocarAcorde(a) })
@@ -828,7 +835,33 @@ class MainActivity : Activity() {
         main.post(paso)
     }
 
+    // ---------------- 🎤 Cuándo se canta y la letra ----------------
+    private var cantos = listOf<Letra.Canto>(); private var letra = listOf<Letra.Linea>()
+    private fun mostrarCanto(t: Double?) { val x = Letra.guia(t, cantos, letra); if (txtCanto.text.toString() != x) txtCanto.text = x; val v = if (x.isEmpty()) View.GONE else View.VISIBLE; if (txtCanto.visibility != v) txtCanto.visibility = v }
+    /** La primera vez que se abre una canción separada: mide la pista de la voz (unos segundos) y lo deja guardado. */
+    private fun buscarCanto() {
+        val u = audioActual ?: return; val f = archivoActual() ?: return; if (Letra.tieneCantos(f.readText())) return
+        val g = guitarras().firstOrNull { it.uri == u } ?: return; val t = tituloActual
+        Thread { try { val p = pistasDe(g) ?: return@Thread; val c = Analizador(this).cantos(p) { isDestroyed }
+            main.post { if (f.exists()) { val x = Letra.ponerCantos(f.readText(), c); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); android.util.Log.i("TABJAT", "CANTO ${c.size} frases, empieza en ${c.firstOrNull()?.de}")
+                if (tituloActual == t && !enLista) { cantos = c; mostrarCanto(null); armarLista() } } } } catch (e: Throwable) { android.util.Log.w("TABJAT", "CANTO", e) } }.start()
+    }
+    private fun pedirLetra() {
+        val f = archivoActual() ?: return; if (cantos.isEmpty()) return; pararMusica(); val t = tituloActual
+        val e = android.widget.EditText(this).apply { hint = "Pega aquí la letra, una frase en cada línea"; textSize = 18f; minLines = 5; maxLines = 9; gravity = Gravity.TOP; setText(letra.joinToString("\n") { it.texto }) }
+        val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(6), dp(20), 0) }
+        c.addView(texto("1. Toca «Buscar» y copia la letra.\n2. Vuelve aquí y toca «Pegar».\n3. Toca «Listo»: la app pone cada línea donde se canta.", 17f))
+        val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
+        fila.addView(boton("🔎 Buscar", AZUL).apply { setOnClickListener { abrirChrome("https://www.google.com/search?q=" + Uri.encode("letra " + tituloLimpio(t).substringBefore(" · "))); prefs.edit().remove("enChrome").apply() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+        fila.addView(boton("📋 Pegar", VERDE).apply { setOnClickListener { val x = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity); if (x.isNullOrBlank()) toast("Primero copia la letra") else e.setText(x) } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        c.addView(fila); c.addView(e)
+        AlertDialog.Builder(this).setTitle("🎤 La letra").setView(ScrollView(this).apply { addView(c) }).setNegativeButton("Cancelar", null).setPositiveButton("Listo") { _, _ ->
+            letra = Letra.repartir(e.text.toString(), cantos); val x = Letra.poner(f.readText(), letra); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); mostrarCanto(null); armarLista()
+        }.show()
+    }
+
     private fun marcar(t: Double) {
+        mostrarCanto(t)
         // el renglón que suena de cada guitarra (con varias juntas, uno por guitarra)
         val act = IntArray(voces.size.coerceAtLeast(1)) { -1 }
         for ((i, v) in tabs.withIndex()) if (v.bloque.golpes.isNotEmpty() && v.bloque.golpes.first().t <= t + 0.05) act[v.bloque.golpes[0].voz.coerceIn(act.indices)] = i
@@ -1244,7 +1277,7 @@ class MainActivity : Activity() {
                 val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + (if (unida) " · ${ps.joinToString(" + ") { it.nombre }.takeIf { it.length <= 40 } ?: "Mi pista final"} (${nivel.nombre})" else " · Guitarra (${nivel.nombre})")
                 val resumen = (if (unida) listOf("Pistas: " + ps.joinToString(" + ") { it.nombre }, "Melodía: ${ps[melodia].nombre}") else emptyList()) + a.resumen()
                 val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · Arreglo automático ${nivel.nombre}: " + resumen.joinToString(" · ")
-                val txt = Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe)
+                val txt = conVoz(r, Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe))
                 main.post {
                     val clave = (nombre + "|arreglo" + nivel.name + (if (unida) ps.joinToString("+") { it.nombre + it.golpes.size } + melodia else if (r.pistas.size > 1) ps[0].nombre else "")).hashCode().toUInt().toString(16).padStart(8, '0')
                     File(carpetaImportadas(), "$clave.txt").writeText(txt)
@@ -1257,6 +1290,9 @@ class MainActivity : Activity() {
             } catch (e: Throwable) { main.post { toast("⚠ No pude arreglar «$nombre»") } }
         }.start()
     }
+
+    /** Si el archivo trae la voz (aunque no se haya elegido), se anota cuándo se canta. */
+    private fun conVoz(r: Importar.Resultado, txt: String) = r.pistas.firstOrNull { Regex("\\bvo[zc]|vocal|cant[oa]").containsMatchIn(it.nombre.lowercase()) && it.notas.size >= 8 }?.let { Letra.ponerCantos(txt, Letra.deNotas(it.notas)) } ?: txt
 
     /** Varias pistas juntas: una debajo de otra, con 🔊/🔇 para cada una. */
     private fun guardarJuntas(r: Importar.Resultado, ps: List<Importar.Pista>, nombre: String) {
@@ -1281,7 +1317,7 @@ class MainActivity : Activity() {
         val titulo = if (r.pistas.size > 1) "$base · ${p.nombre}" else base
         val bloques = Tablatura.bloquesDe(p.golpes, anchoEnLetras())
         val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT" + (p.aviso?.let { " · $it" } ?: "")
-        val txt = Tablatura.texto(titulo, bloques, origen, r.ritmo)
+        val txt = conVoz(r, Tablatura.texto(titulo, bloques, origen, r.ritmo))
         val clave = (nombre + "|" + p.nombre).hashCode().toUInt().toString(16).padStart(8, '0')
         File(carpetaImportadas(), "$clave.txt").writeText(txt)
         val respaldo = guardarEnDescargas(clave, titulo, txt)

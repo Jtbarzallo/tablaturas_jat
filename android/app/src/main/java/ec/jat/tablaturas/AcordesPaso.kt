@@ -116,10 +116,12 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
     }
 
     // ---------------- 3. Con la canción ----------------
+    /** 🎤 Qué se canta en ese segundo (null: antes de empezar). */
+    var canto: (Double?) -> String = { "" }
     private fun cancion() {
         callar(); vista = "cancion"; pantalla("🎧 Con la canción", titulo, hechos(), total)
         val ahora = texto(letra(ts[0].ac), 64f, VERDE, true); val sigue = texto("", 24f, TEXTO, true); val b = brazo(ts[0].ac); val barra = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
-        cuerpo.addView(LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL; addView(ahora); addView(sigue.apply { setPadding(dp(14), 0, 0, 0) }) }, abajo(0)); cuerpo.addView(barra, abajo(0)); cuerpo.addView(b, abajo(6))
+        cuerpo.addView(LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL; addView(ahora); addView(sigue.apply { setPadding(dp(14), 0, 0, 0) }) }, abajo(0)); cuerpo.addView(barra, abajo(0)); val tc = texto(canto(null).substringBefore(". Toca aquí"), 19f, Color.parseColor("#B3121D"), true).apply { minLines = 2 }; if (tc.text.isNotEmpty()) cuerpo.addView(tc, abajo(4)); cuerpo.addView(b, abajo(6))
         if (capo > 0) cuerpo.addView(texto("🗜 Capo en el traste $capo", 17f, GRIS, true), abajo(4))
         cuerpo.addView(texto("Fácil: una sola bajada cuando cambia el acorde. Cuando te salga, baja en cada tiempo o usa tu ritmo.", 17f, GRIS), abajo(8))
         fun pinta(k: Int, falta: Double?) { val s = ts.getOrNull(k + 1); ahora.text = letra(ts[k].ac); sigue.text = if (s == null) "último" else "sigue ${letra(s.ac)}" + (falta?.let { "\nen ${maxOf(1, Math.ceil(it).toInt())}" } ?: ""); ver(b, ts[k].ac) }
@@ -140,7 +142,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
                     mio = if (mio < 0 || Math.abs(real - sigueMio) > .6) real else sigueMio + (real - sigueMio) * .03; mio } else null } catch (e: Exception) { null } } } catch (e: Exception) { quieto(); Toast.makeText(a, "No se pudo abrir la música", Toast.LENGTH_SHORT).show(); return } }
             else { val g = ts.flatMap { t -> val d = t.fin - t.t; Ritmo.practica(suena(t.ac), pasos, (d / corchea / pasos.length).toInt() + 1, corchea).filter { it.t < d - .06 }.map { it.copy(t = it.t + t.t) } }; sonido.tocarTablatura(g, vel, 4, corchea * 2) { main.post { acabo() } }; donde = { sonido.segundoActual() } }
             var k = -1; main.post(object : Runnable { override fun run() { if (!tocando) return
-                val t = donde(); if (t == null || t < t0 - .15) { if (k < 0) sigue.text = "prepárate…" } else { var q = ts.indexOfLast { it.t <= t + .06 }.coerceAtLeast(0); if (q < k && t > ts[k].t - .5) q = k      /* el reloj del reproductor a veces retrocede una pizca: sin parpadear */
+                val t = donde(); if (t != null) canto(t).let { if (tc.text.toString() != it) tc.text = it }; if (t == null || t < t0 - .15) { if (k < 0) sigue.text = "prepárate…" } else { var q = ts.indexOfLast { it.t <= t + .06 }.coerceAtLeast(0); if (q < k && t > ts[k].t - .5) q = k      /* el reloj del reproductor a veces retrocede una pizca: sin parpadear */
                     if (q != k) { k = q; Log.i("TABJAT", "AHORA ${letra(ts[q].ac)} %.1f".format(t)); pinta(q, null) }
                     ts.getOrNull(q + 1)?.let { sigue.text = "sigue ${letra(it.ac)}\nen ${maxOf(1, Math.ceil((it.t - t) / corchea / 2 - .1).toInt())}" }; barra.progress = ((t - t0) / (fin - t0) * 1000).toInt(); if (t >= fin) { acabo(); return } }
                 main.postDelayed(this, 40) } })

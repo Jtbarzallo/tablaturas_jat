@@ -65,6 +65,9 @@ class Analizador(private val ctx: Context) {
         return Oido.acordes(suena, b) ?: throw Exception("No encontré acordes claros en esta canción.")
     }
 
+    /** 🎤 Dónde se canta, según la pista de la voz. Rápido: solo mide qué tan fuerte suena. */
+    fun cantos(uri: Uri, cancelado: () -> Boolean): List<Letra.Canto> { var sr = 0; val (x, n) = crudo(uri, cancelado, 0, 0) { sr = it }; return Letra.cantos(x, n, sr) }
+
     /** Pasa el sonido por el modelo: qué suena y qué empieza, 88 teclas por cuadro. */
     private fun modelo(audio: FloatArray, avance: (Double, String) -> Unit, cancelado: () -> Boolean): Pair<FloatArray, FloatArray> {
         val n0 = audio.size; val nT = n0 / 256

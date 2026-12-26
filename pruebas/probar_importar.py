@@ -34,6 +34,12 @@ for _ in range(10):
     if f_: break
 sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d content://media/external/file/{f_.group(1)} -t application/vnd.recordare.musicxml --ez unir true --grant-read-uri-permission')
 ok(espera(lambda: T('Melodía: «Voz»'), 25), 'varios instrumentos: pregunta qué tan completa, con la voz de melodía'); foto('48_unir'); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'los une en una sola tablatura'); foto('49_unida'); toca('Ver'); time.sleep(2); ok(T('Guitarra + Voz + Teclado (Fácil)') and T('Velocidad'), 'el título dice qué instrumentos lleva'); foto('50_unida_tab')
+ok(T('El canto empieza en') and T('Aquí empieza el canto'), 'dice cuándo empieza el canto'); toca('El canto empieza en'); ok(T('Buscar') and T('Pegar'), 'pide la letra y explica cómo'); foto('50b_letra')
+e_ = [n for n in nodos() if n.get('class', '').endswith('EditText')][0]; b = list(map(int, re.findall(r'\d+', e_.get('bounds')))); sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1)
+for l_ in ('primera%slinea%sinventada', 'segunda%slinea%sinventada', 'tercera%slinea%sinventada'): sh(f'input text {l_}'); sh('input keyevent 66')
+sh('input keyevent 4'); time.sleep(1); toca('Listo'); time.sleep(1); ok(T('«primera linea inventada»'), 'pone la letra en su lugar'); foto('50c_con_letra'); toca('Solo las notas'); vistos = set(); t0 = time.time()
+while time.time() - t0 < 40 and len(vistos) < 2: vistos |= {q for q in ('entra en', 'Sigue: segunda') if T(q)}
+ok(len(vistos) == 2, f'avisa la entrada y va mostrando la letra: {vistos}'); foto('50d_cantando'); toca('Parar notas'); ok('Letra ' in sh('grep -h "^Letra" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'), 'la letra queda con respaldo')
 sh('input keyevent 4'); time.sleep(2); ok(T('Hacer mi pista final'), 'atrás vuelve a la mesa de pistas'); foto('51_mesa')
 # las pistas que el Separador deja dentro de la guitarra
 import struct; x_ = open('pruebas/importar/juntas.mxl', 'rb').read(); open('/tmp/gh.m4a', 'wb').write(open('pruebas/guitarra.m4a', 'rb').read() + struct.pack('>I', len(x_) + 28) + b'freeJATHOJA1' + x_ + struct.pack('>I', len(x_)) + b'JATFINH1')

@@ -7,6 +7,16 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 26 dic 2026 (tarde 4) — 🎤 Cuándo entra la voz, la letra, y qué cuerda toca el pulgar
+**Pedidos de Jorge:** que diga qué bajo se toca (sexta, quinta o cuarta) en cada acorde; y ver la letra para saber cuándo empieza el canto.
+**El pulgar:** en el ritmo y en la tablatura, en vez de un círculo sale 6ª, 5ª o 4ª. En Ritmo hay una lista con los acordes de la canción. Corregido: en acordes como Si menor el bajo no era la nota del acorde, y en Do el segundo bajo caía en la 3ª cuerda.
+**El canto** (`Letra.kt`): se mide la pista de la voz del Separador para saber dónde empieza y termina cada frase. Un recuadro cuenta «La voz entra en 3, 2, 1», y en la tablatura sale «Aquí empieza el canto». También en «Con la canción».
+**La letra:** la pega Jorge una vez (tiene derechos de autor: la app no la trae). Cada línea va a la frase que le toca según lo larga que es; si trae sus tiempos (.lrc), se usan.
+**Prueba dura:** 30 voces inventadas con ruido de la banda: 30 de 30 comienzos, 603 de 603 frases y 911 de 911 líneas en su lugar. Los 24 acordes: el primer bajo es la nota del acorde y los dos están en 6ª, 5ª o 4ª.
+**Límites:** con voces reales (coros, notas muy largas) alguna línea puede quedar corrida. Una canción sin pista de voz no tiene aviso.
+**Respaldo:** líneas «Canto» y «Letra» del .txt en Descargas.
+**Checklist:** 1) MEJORAS ✔ 2) código ✔ 3) prueba ✔ 4) demo ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+
 ## 26 dic 2026 (tarde 3) — 👍 Bajos con el pulgar
 **Pedido de Jorge:** al tocar acordes, los que saben también tocan bajos con el pulgar y suena más profesional.
 **Cómo funciona:** botón «Bajos con el pulgar» en Ritmo, sirve con todos los ritmos. El pulgar toca el bajo del acorde al empezar el compás y la otra cuerda gruesa en la mitad; los dedos rasguean solo las cuatro delgadas, para que el bajo siga sonando. Antes de cambiar de acorde, el bajo pasa por la nota vecina.

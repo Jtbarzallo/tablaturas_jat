@@ -142,7 +142,8 @@ class TabView(
             g.mano?.let { m ->
                 val x = xCol(g.col) + ancho / 2; val y = margen + altoAcordes
                 if (i == actual || i == elegido) c.drawRoundRect(RectF(x - ancho, y - dp(1f), x + ancho, y + alto), dp(6f), dp(6f), amarillo)
-                dibujarMano(c, pMano, m, x, y + alto * .14f, y + alto * .86f, dp(2.6f))
+                if (m == 'b') { pMano.style = Paint.Style.FILL; pMano.color = Color.parseColor("#B3121D"); pMano.textAlign = Paint.Align.CENTER; pMano.typeface = Typeface.DEFAULT_BOLD; pMano.textSize = alto * .8f; c.drawText("${6 - g.cuerdas.keys.first()}ª", x, y + alto * .8f, pMano) }      // el pulgar: qué cuerda gruesa toca
+                else dibujarMano(c, pMano, m, x, y + alto * .14f, y + alto * .86f, dp(2.6f))
             }
             for ((cu, tr) in g.cuerdas) {
                 val r = 5 - cu

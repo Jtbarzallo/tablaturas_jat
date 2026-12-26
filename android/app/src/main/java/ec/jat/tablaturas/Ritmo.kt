@@ -83,12 +83,22 @@ object Ritmo {
     /** Al subir, la mano solo roza las cuerdas delgadas; «b» toca solo la más gruesa del acorde. */
     private fun cuerdas(c: Map<Int, Int>, m: Char) = if (m == 's' && c.size > 4) c.toSortedMap(reverseOrder()).entries.take(4).associate { it.key to it.value } else if (m == 'b' || m == 'c') bajo(c, m == 'c') else c
     fun conPulgar(p: String) = p.any { it in "bBcC" }
-    /** El bajo del acorde o, si es [otro], la quinta (o la cuerda gruesa que sigue). */
-    private fun bajo(c: Map<Int, Int>, otro: Boolean): Map<Int, Int> { val k = c.keys.sorted(); val r = k[0]; if (!otro || k.size < 2) return mapOf(r to c.getValue(r))
-        fun n(x: Int) = Tablatura.alAire(x) + c.getValue(x)
-        val q = k.drop(1).take(3).firstOrNull { (n(it) - n(r)) % 12 == 7 } ?: k[1]
-        if (n(q) > 55 && r > 0) (n(r) - 5 - Tablatura.alAire(r - 1)).let { t -> if (t in 0..12 && abs(t - c.getValue(r)) <= 2) return mapOf(r - 1 to t) }      // acordes en las cuerdas delgadas: la quinta de abajo
-        return mapOf(q to c.getValue(q)) }
+    /** El bajo del acorde (la nota que le da el nombre) o, si es [otro], el segundo bajo; siempre en la 6ª, la 5ª o la 4ª, y si se puede sin mover los dedos. */
+    fun bajo(c: Map<Int, Int>, otro: Boolean): Map<Int, Int> {
+        val k = c.keys.sorted(); fun n(x: Int) = Tablatura.alAire(x) + c.getValue(x)
+        var r = k[0]; var tr = c.getValue(r)
+        if (r == 2 && k.size >= 4) {                       // acorde en las cuerdas delgadas: si le falta la nota que le da el nombre, está en la 5ª o en la 6ª, ahí mismo
+            val pc = k.map { n(it) % 12 }.toSet(); val raiz = pc.firstOrNull { (it + 7) % 12 in pc && ((it + 4) % 12 in pc || (it + 3) % 12 in pc) }
+            if (raiz != null && raiz != n(r) % 12) { val lo = c.values.filter { it > 0 }.minOrNull() ?: 0; val hi = c.values.max()
+                for (q in 1 downTo 0) { val t = ((raiz - Tablatura.alAire(q)) % 12 + 12) % 12; if (t == 0 || t in lo - 1..hi + 1) { r = q; tr = t; break } } }
+        }
+        if (!otro) return mapOf(r to tr)
+        val m = Tablatura.alAire(r) + tr; val gruesas = k.filter { it <= 2 && it != r }
+        (gruesas.firstOrNull { (n(it) - m) % 12 == 7 || (m - n(it)) % 12 == 5 } ?: gruesas.firstOrNull())?.let { return mapOf(it to c.getValue(it)) }
+        if (r > 0) { val t = m - 5 - Tablatura.alAire(r - 1); if (t in 0..12 && abs(t - tr) <= 2) return mapOf(r - 1 to t) }
+        return mapOf(r to tr)
+    }
+    fun decirBajo(b: Map<Int, Int>) = b.entries.first().let { (c, t) -> "${6 - c}ª " + if (t == 0) "al aire" else "traste $t" }
     /** Cualquier ritmo, con bajos de pulgar al empezar el compás y en la mitad. */
     fun ponerPulgar(p: String): String { val q = StringBuilder(cuerpo(p)); if (conPulgar(p)) return p; q.setCharAt(0, 'B'); if (q.length % 4 == 0) q.setCharAt(q.length / 2, 'C'); return (if (rapido(p)) "2" else "") + q }
     /** El bajo camina: justo antes de cambiar de acorde, el pulgar toca la nota vecina que lleva al bajo nuevo. */
