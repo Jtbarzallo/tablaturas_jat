@@ -102,7 +102,7 @@ R = lambda s, a, b: s + '|' + ''.join((a if i % 2 else b) + '----' for i in rang
 filas = '\n'.join([R('e', '2', '2'), R('B', '2', '2'), R('G', '2', '2'), R('D', '4', '2'), R('A', '4', '-'), R('E', '2', '-')])
 tab = 'Sting__Prueba_1796699293318\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'{k*42//600}:{k*42//10%60:02d}\n{filas}\n@ ' + ' '.join(f'{k*4.2+i*.7:.2f}' for i in range(6)) for k in range(4)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3)
-ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flechas_grabacion'); toca('Ritmo del rasgueo'); ok(T('El de esta canción') and T('Llenar los silencios'), 'abre el ritmo del rasgueo, con el de la canción'); foto('14_ritmo')
+ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flechas_grabacion'); toca('Ritmo del rasgueo'); ok(T('El de esta canción') and T('Llenar los silencios'), 'abre el ritmo del rasgueo, con el de la canción'); foto('14_ritmo'); toca('El más usado en baladas', 6)
 toca('🐢 Lento'); vistos = set(); t0 = time.time()
 while time.time() - t0 < 25 and len(vistos) < 2: vistos |= {q for q in ('La mano baja', 'La mano sube') if T(q)}
 ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute', 4); time.sleep(2); foto('16_mute'); toca('⏹ Parar')

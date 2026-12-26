@@ -116,7 +116,7 @@ object Ritmo {
             for (t in ts) { val f = if (hay.sum() == 0.0) 0 else (0 until n).maxByOrNull { f -> t.p.sumOf { val i = (it + f) % n; if (hay[i] > 0) si[i] / hay[i] else 0.0 } }!!
                 for (i in 0..t.p.last()) hay[(i + f) % n] += 1.0; for (i in t.p) si[(i + f) % n] += 1.0; for (i in t.cambio) cam[(i + f) % n] += 1.0 }
             if (hay.any { it < 3 }) continue
-            val fr = DoubleArray(n) { si[it] / hay[it] }; val claro = fr.sumOf { max(it, 1 - it) } / n; val pp = claro - n * .004
+            val fr = DoubleArray(n) { si[it] / hay[it] }; val claro = fr.sumOf { max(it, 1 - it) } / n; val pp = claro - when (n) { 8 -> 0.0; 6 -> .02; 12 -> .035; else -> .04 }      // ante la duda, compás de 4
             if (pp > pts && fr.any { it >= .5 }) { pts = pp
                 val ini = (0 until n).maxByOrNull { cam[it] + fr[it] }!!                    // el compás empieza donde suele cambiar el acorde
                 r = Propio((if (paso < .22) "2" else "") + String(CharArray(n) { i -> if (fr[(i + ini) % n] < .5) '-' else if (i % 2 == 0) 'a' else 's' }), paso, claro) }

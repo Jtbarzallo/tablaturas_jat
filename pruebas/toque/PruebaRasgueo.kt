@@ -19,6 +19,7 @@ fun main(a: Array<String>) {
         if (ok) bien++ else if (a.size > 2) println("  $p $paso → ${r?.pasos} ${r?.paso} ${r?.claro}") }
     si(bien >= n * .9, "saca el ritmo de la grabación: $bien de $n")
     val azar = (0 until 40).count { Ritmo.deLaCancion(List(120) { k -> Tablatura.GolpeVista(k * .35 + z.nextDouble() * .3, 0, ac[z.nextInt(4)]) }.sortedBy { it.t }) != null }; si(azar <= 6, "si no hay un ritmo claro, no lo inventa ($azar de 40)")
+    si(Ritmo.deLaCancion(graba("a-a-a-a-", .35))!!.let { Ritmo.cuerpo(it.pasos).length == 8 && Ritmo.parecido(it)?.nombre == "Solo abajo" }, "todo abajo no es ranchera"); si(Ritmo.parecido(Ritmo.deLaCancion(graba("a-asas", .3))!!)?.nombre == "Vals", "reconoce el vals")
     // punteo con silencios: suena 2 compases, calla 2
     val mel = listOf(5 to 0, 5 to 1, 5 to 3, 5 to 0, 4 to 3, 4 to 1, 4 to 0, 3 to 2); val paso = .3
     val tr = (0 until 8).map { Acompanar.Tramo(it * 2.4, (it + 1) * 2.4, listOf(21, 7, 5, 4)[it % 4]) }
