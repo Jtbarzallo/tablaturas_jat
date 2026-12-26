@@ -152,10 +152,10 @@ class MainActivity : Activity() {
         pararMusica(); if (golpesBase.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
         fun guarda(txt: String) { f!!.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() }
-        fun abre(o: Oido.Oidos?) { paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual, o,
+        val o = f?.let { Oido.leer(it.readText()) }; val p = if (f != null) audioActual?.let { u -> guitarras().firstOrNull { it.uri == u } }?.let { pistasDe(it) } else null
+        fun abre(o: Oido.Oidos?) { paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual, o, p?.let { u -> { av, no -> Analizador(this).banda(u, f!!.nameWithoutExtension, av, no) } },
             { v -> if (f != null) guarda(Acompanar.poner(f.readText(), v)) }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.abrir() } }
-        val o = f?.let { Oido.leer(it.readText()) }; val p = if (o == null && f != null) audioActual?.let { u -> guitarras().firstOrNull { it.uri == u } }?.let { pistasDe(it) } else null
-        if (p == null) abre(o) else paso = EscuchaPaso(this, tituloLimpio(t), sonido, { av, no -> Analizador(this).acordes(p, av, no) },
+        if (p == null || o != null) abre(o) else paso = EscuchaPaso(this, tituloLimpio(t), sonido, { av, no -> Analizador(this).acordes(p, av, no) },
             { r -> if (r != null) { android.util.Log.i("TABJAT", "OIDO ${"%.1f".format(r.bpm)} por minuto, claro ${"%.2f".format(r.claro)}, ${r.tramos.size} tramos"); guarda(Oido.poner(f!!.readText(), r)) }; abre(r) }, { paso = null; reabrir() }).also { it.abrir() }
     }
     /** El archivo con las 6 pistas de la misma canción: mismo título y misma duración. */

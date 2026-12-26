@@ -135,10 +135,10 @@ r_ = sh('grep -h "Acordes aprendidos" /sdcard/Download/ReproductorJAT/Tablaturas
 # con la guitarra grabada de verdad, y cambiando la velocidad mientras suena
 sh('input keyevent 4'); time.sleep(1); toca('Solo acordes', 4); time.sleep(2); print(A_()[:200])
 if T('Tienes un capo'): toca('No tengo')
-toca('Tocar con la canción'); ok(T('la guitarra de la canción'), 'ofrece la guitarra grabada'); toca('▶ Empezar'); time.sleep(12); foto('31_grabada'); toca('🐢 Lento'); time.sleep(10); toca('⏹ Parar'); ok(T('▶ Empezar'), 'se para')
+toca('Tocar con la canción'); ok(T('Suena la guitarra grabada') and not T('La banda'), 'ofrece la guitarra grabada; sin pistas no ofrece la banda'); toca('▶ Empezar'); time.sleep(12); foto('31_grabada'); toca('🐢 Lento'); time.sleep(10); toca('⏹ Parar'); ok(T('▶ Empezar'), 'se para')
 V_ = [(float(l.split()[1].split(':')[2]) + 60 * float(l.split()[1].split(':')[1]), float(l.split()[-1])) for l in A_().splitlines() if 'AHORA' in l]; print(V_); ok(len(V_) >= 4, f'con la grabación avisó {len(V_)} acordes')
 R_ = [round((b[1] - a[1]) / (b[0] - a[0]), 2) for a, b in zip(V_, V_[1:]) if b[1] > a[1]]; print(R_); ok(len(R_) >= 2 and abs(R_[0] - .75) < .12 and abs(R_[-1] - .5) < .12, f'va a la velocidad elegida: {R_}')
-toca('la guitarra de la canción  (cambiar)'); toca('▶ Empezar'); time.sleep(8); foto('32_rasgueo'); ok('AHORA' in A_(), 'con rasgueo'); sh('input keyevent 4'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
+toca('🎸 Rasgueo'); toca('▶ Empezar'); time.sleep(8); foto('32_rasgueo'); ok('AHORA' in A_(), 'con rasgueo'); sh('input keyevent 4'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1)
 import random; Z = random.Random(3); mel = [[(5, 0), (5, 1), (5, 3), (4, 0), (4, 1), (4, 3), (3, 0), (3, 2)][Z.randrange(8)] for _ in range(48)]
 tab = 'Solo melodia\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{k*3:02d}\n' + '\n'.join(n + '|' + ''.join((str(t) if 5 - r == c else '-') + '--' for c, t in mel[k*8:k*8+8]) for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*3+i*.37:.2f}' for i in range(8)) for k in range(6)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); toca('Solo acordes'); ok(T('Esta guitarra puntea'), 'si es una melodía lo dice y no inventa'); foto('33_puntea'); toca('Aprenderla nota por nota'); ok(T('Pedazo 1'), 'y ofrece nota por nota')
@@ -155,5 +155,13 @@ W_ = [q.split() for q in x_.group(1).split('; ')[2:]] if x_ else []; V2 = json.l
 while W_ and t < V2[-1][0] + .6: b_ += [c for u, c in V2 if u <= t][-1] == ([c for u, c in W_ if float(u) <= t] or ['?'])[-1]; n_ += 1; t += .05
 ok(n_ and b_ / n_ > .9, f'acordes bien {100*b_/max(1, n_):.0f} % del tiempo, y con respaldo')
 ok({w[1] for w in W_[:-1]} == {'C', 'Am', 'Dm', 'G'}, 'los cuatro acordes y ninguno de más')
-sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); time.sleep(1); ok(T('Aprende cada acorde'), 'la segunda vez abre al instante'); toca('Tocar con la canción'); toca('▶ Empezar'); time.sleep(9); foto('36_con_punteo'); ok('AHORA' in A_(), 'avisa los acordes con la guitarra que puntea'); sh('input keyevent 4'); sh('input keyevent 4')
+sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); time.sleep(1); ok(T('Aprende cada acorde'), 'la segunda vez abre al instante'); toca('Tocar con la canción'); toca('▶ Empezar'); time.sleep(9); foto('36_con_punteo'); ok('AHORA' in A_(), 'avisa los acordes con la guitarra que puntea')
+toca('🎤 La banda'); ok(T('el guitarrista eres tú'), 'explica qué es la banda'); espera(lambda: logs('BANDA'), 60); time.sleep(14); foto('37_banda'); l_ = logs('BANDA'); print(l_)
+ok(len(l_) == 1 and abs(float(l_[0].split()[-1]) - .1135) < .004, 'la banda suena sin la guitarra (con ella el nivel sería .1274)')
+def ritmo(x): return [(float(l.split()[1].split(':')[2]) + 60 * float(l.split()[1].split(':')[1]), float(l.split()[-1])) for l in x.splitlines() if 'AHORA' in l]
+B_ = ritmo(A_().split('BANDA')[-1]); print(B_); C_ = [round((b[1] - a[1]) / (b[0] - a[0]), 2) for a, b in zip(B_, B_[1:]) if b[0] > a[0]]; ok(len(C_) >= 2 and all(abs(c - .75) < .12 for c in C_), f'los acordes van con la banda, a la velocidad elegida: {C_}')
+toca('🏃 Normal'); time.sleep(3)
+for q in ('🎧 Guitarra', '🎤 La banda', '🎸 Rasgueo', '🎤 La banda'): toca(q)
+time.sleep(6); ok(T('⏹ Parar') and len(logs('BANDA')) == 1, 'cambiar de música sin parar; la banda no se prepara dos veces')
+ok(espera(lambda: T('La acompañaste'), 70), 'llega al final con la banda'); toca('Volver a la lista'); sh(f'am force-stop {P}'); abre('--es clave beef0001'); time.sleep(3); sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); toca('Tocar con la canción'); ok(T('el guitarrista eres tú'), 'recuerda que elegiste la banda'); toca('▶ Empezar'); time.sleep(7); ok('AHORA' in A_() , 'vuelve a sonar sin preparar'); sh('input keyevent 4'); sh('input keyevent 4')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

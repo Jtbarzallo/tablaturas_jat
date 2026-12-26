@@ -10,6 +10,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Process
+import java.io.File
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import kotlin.math.abs
@@ -106,8 +108,26 @@ class Analizador(private val ctx: Context) {
         return suena to ataque
     }
 
-    /** Decodifica el audio (la pista de sonido número [par]; un solo [canal] o los dos) a mono y lo pasa a 22 050 muestras por segundo (lo que usa el modelo). */
-    private fun leerMono22050(uri: Uri, cancelado: () -> Boolean, par: Int = 0, canal: Int = -1): FloatArray {
+    /**
+     * 🎤 La canción sin la guitarra: voz, bajo, batería, teclado y otros en un .wav temporal (no es de guardar: sale otra vez de las pistas).
+     * Se dejan las tres últimas canciones.
+     */
+    fun banda(uri: Uri, clave: String, avance: (Double) -> Unit, cancelado: () -> Boolean): File {
+        val d = File(ctx.cacheDir, "banda").apply { mkdirs() }; val f = File(d, "$clave.wav"); if (f.length() > 1000) { f.setLastModified(System.currentTimeMillis()); return f }
+        avance(.02); var sr = 0; val (x, n) = crudo(uri, cancelado, 0, -1) { sr = it }; for (i in 0 until n) x[i] *= 2f                      // voz y bajo
+        for ((k, canal) in listOf(1 to -1, 2 to 1)) { avance(.32 * k); val (y, m) = crudo(uri, cancelado, k, canal) {}; val por = if (canal < 0) 2f else 1f; for (i in 0 until minOf(n, m)) x[i] += y[i] * por }
+        avance(.93); var pico = 1f; var e = 0.0; for (i in 0 until n) { pico = maxOf(pico, abs(x[i])); e += x[i] * x[i] }
+        val tmp = File(d, "$clave.tmp"); val b = ByteBuffer.allocate(1 shl 16).order(ByteOrder.LITTLE_ENDIAN)
+        try { tmp.outputStream().use { o ->
+            b.put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(sr).putInt(sr * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(n * 2)
+            for (i in 0 until n) { if (b.remaining() < 2) { o.write(b.array(), 0, b.position()); b.clear(); if (cancelado()) throw InterruptedException("cancelado") }; b.putShort((x[i] / pico * 32767).toInt().toShort()) }
+            o.write(b.array(), 0, b.position()) }; tmp.renameTo(f) } finally { tmp.delete() }
+        d.listFiles()?.sortedByDescending { it.lastModified() }?.drop(3)?.forEach { it.delete() }
+        android.util.Log.i("TABJAT", "BANDA ${"%.1f".format(n / sr.toDouble())} s, nivel ${"%.4f".format(Math.sqrt(e / n))}"); return f
+    }
+
+    /** Decodifica el audio (la pista de sonido número [par]; un solo [canal] o los dos) a mono, sin cambiarle la velocidad: las muestras y cuántas son. */
+    private inline fun crudo(uri: Uri, cancelado: () -> Boolean, par: Int, canal: Int, velocidad: (Int) -> Unit): Pair<FloatArray, Int> {
         val ex = MediaExtractor()
         ex.setDataSource(ctx, uri, null)
         val pista = (0 until ex.trackCount).filter { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }.getOrElse(par) { -1 }
@@ -158,6 +178,12 @@ class Analizador(private val ctx: Context) {
             try { dec.stop() } catch (e: Exception) {}
             dec.release(); ex.release()
         }
+        velocidad(sr); return mono to n
+    }
+
+    /** Lo mismo a 22 050 muestras por segundo (lo que usa el modelo). */
+    private fun leerMono22050(uri: Uri, cancelado: () -> Boolean, par: Int = 0, canal: Int = -1): FloatArray {
+        var sr = 0; val (mono, n) = crudo(uri, cancelado, par, canal) { sr = it }
         // a 22 050: promedio cerca de cada punto (igual que el Reproductor JAT)
         val n2 = (n.toLong() * SR / sr).toInt()
         val out = FloatArray(n2)

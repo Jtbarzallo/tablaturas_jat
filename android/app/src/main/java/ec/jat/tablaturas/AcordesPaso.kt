@@ -18,13 +18,16 @@ import android.widget.Toast
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
  */
 class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.GolpeVista>, private val audio: Uri?, sonido: Sonido, private val av: Acompanar.Avance,
-                  ritmo: String?, bpmTab: Double?, private val oidos: Oido.Oidos?, private val guardar: (Acompanar.Avance) -> Unit, private val notaANota: () -> Unit, private val salir: () -> Unit) : Hoja(a, sonido) {
+                  ritmo: String?, bpmTab: Double?, private val oidos: Oido.Oidos?, private val banda: (((Double) -> Unit, () -> Boolean) -> java.io.File)?, private val guardar: (Acompanar.Avance) -> Unit, private val notaANota: () -> Unit, private val salir: () -> Unit) : Hoja(a, sonido) {
     private val todos = gs.filter { it.voz == 0 && it.cuerdas.isNotEmpty() }; private val ts = oidos?.tramos ?: Acompanar.tramos(todos, Tablatura::alAire); private val bpm = oidos?.bpm ?: bpmTab
     private val claro = oidos != null || ts.isNotEmpty() && Acompanar.seguro(todos, ts, Tablatura::alAire) >= Acompanar.MINIMO
     private val lista = Acompanar.lista(ts); private val cambios = Acompanar.cambios(ts, lista); private val sugerido = Acompanar.capo(ts)
     private val pasos = ritmo ?: "a-a-a-a-"; private val corchea = 30.0 / (bpm?.takeIf { it in 50.0..220.0 } ?: 100.0)
     private val capo get() = maxOf(0, av.capo); private val total get() = lista.size + cambios.size
-    private var mp: MediaPlayer? = null; private var vel = .75; private var conGuitarra = audio != null; private var tocando = false
+    private var mp: MediaPlayer? = null; private var vel = .75; private var tocando = false
+    /** Lo que suena en «Con la canción»: la banda sin la guitarra, la guitarra grabada o los acordes rasgueados. */
+    private val fuentes = listOfNotNull(if (banda != null) "banda" else null, if (audio != null) "guitarra" else null, "rasgueo")
+    private var suenaQue = prefs.getString("suenaQue", "guitarra").let { if (it in fuentes) it!! else fuentes.last { f -> f != "rasgueo" || fuentes.size == 1 } }; private var pista: Uri? = null; private var vuelta = 0
     private val PLOMO = Color.parseColor("#EEEFF1")
 
     /** El acorde como se pisa (con el capo puesto) y cómo suena. */
@@ -39,7 +42,7 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
     private fun grande(t: String) = cuerpo.addView(texto(t, 20f), abajo(12))
     private fun hechos() = lista.count { it in av.acordes } + cambios.count { clave(it) in av.cambios }
 
-    override fun callar() { super.callar(); tocando = false; try { mp?.release() } catch (e: Exception) {}; mp = null }
+    override fun callar() { super.callar(); tocando = false; vuelta++; try { mp?.release() } catch (e: Exception) {}; mp = null }
     override fun atras() { if (vista == "plan" || vista == "no" || vista == "intro") { cerrar(); salir() } else plan() }
     private var vista = ""
 
@@ -125,8 +128,13 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
         fun acabo() { if (!tocando) return; quieto(); Log.i("TABJAT", "CANCION acompañada"); vista = "fin"; pantalla("🎉 ¡La acompañaste!", titulo, hechos(), total); cuerpo.addView(texto("Llegaste hasta el final.", 24f, VERDE, true), abajo(20)); grande("Si te perdiste en un cambio, no pares: espera el siguiente acorde y entra ahí. Así se practica."); pie.addView(boton(if (vel < 1) "Otra vez, más rápido" else "Otra vez", CLARO, OSCURO) { vel = if (vel < .7) .75 else 1.0; cancion() }, abajo(8)); pie.addView(boton("Volver a la lista", VERDE) { plan() }, abajo(8)) }
         fun empieza() {
             callar(); tocando = true; bp.text = "⏹ Parar"; val t0 = ts[0].t; val fin = ts.last().fin; var donde: () -> Double? = { null }
-            if (conGuitarra && audio != null) { try { val m = MediaPlayer().apply { setDataSource(a, audio); prepare(); seekTo(maxOf(0, ((t0 - .1) * 1000).toInt())); setOnCompletionListener { main.post { acabo() } } }; mp = m
-                sonido.tocarClics(4, corchea * 2 / vel); main.postDelayed({ if (mp === m) try { m.playbackParams = m.playbackParams.setSpeed(vel.toFloat()); if (!m.isPlaying) m.start() } catch (e: Exception) { quieto() } }, (corchea * 8000 / vel).toLong()); donde = { try { if (mp === m && m.isPlaying) m.currentPosition / 1000.0 else null } catch (e: Exception) { null } } } catch (e: Exception) { quieto(); Toast.makeText(a, "No se pudo abrir la guitarra de la canción", Toast.LENGTH_SHORT).show(); return } }
+            if (suenaQue == "banda" && pista == null) {                              // la primera vez se prepara: unos segundos
+                val mia = vuelta; sigue.text = "Preparando\nla banda…"
+                Thread { val f = try { banda!!({ p -> main.post { if (vuelta == mia) { barra.progress = (p * 1000).toInt(); sigue.text = "Preparando la\nbanda: ${(p * 100).toInt()} %" } } }, { vuelta != mia }) } catch (e: Throwable) { if (vuelta == mia) Log.w("TABJAT", "BANDA", e); null }
+                    main.post { if (f != null) pista = Uri.fromFile(f); if (vuelta == mia) { if (f != null) empieza() else { quieto(); pinta(0, null); Toast.makeText(a, "No se pudo preparar la banda. Prueba con la guitarra.", Toast.LENGTH_LONG).show() } } } }.start(); return }
+            val cual = if (suenaQue == "banda") pista else if (suenaQue == "guitarra") audio else null
+            if (cual != null) { try { val m = MediaPlayer().apply { setDataSource(a, cual); prepare(); seekTo(maxOf(0, ((t0 - .1) * 1000).toInt())); setOnCompletionListener { main.post { acabo() } } }; mp = m
+                sonido.tocarClics(4, corchea * 2 / vel); main.postDelayed({ if (mp === m) try { m.playbackParams = m.playbackParams.setSpeed(vel.toFloat()); if (!m.isPlaying) m.start() } catch (e: Exception) { quieto() } }, (corchea * 8000 / vel).toLong()); donde = { try { if (mp === m && m.isPlaying) m.currentPosition / 1000.0 else null } catch (e: Exception) { null } } } catch (e: Exception) { quieto(); Toast.makeText(a, "No se pudo abrir la música", Toast.LENGTH_SHORT).show(); return } }
             else { val g = ts.flatMap { t -> val d = t.fin - t.t; Ritmo.practica(suena(t.ac), pasos, (d / corchea / pasos.length).toInt() + 1, corchea).filter { it.t < d - .06 }.map { it.copy(t = it.t + t.t) } }; sonido.tocarTablatura(g, vel, 4, corchea * 2) { main.post { acabo() } }; donde = { sonido.segundoActual() } }
             var k = -1; main.post(object : Runnable { override fun run() { if (!tocando) return
                 val t = donde(); if (t == null || t < t0 - .15) { if (k < 0) sigue.text = "prepárate…" } else { val q = ts.indexOfLast { it.t <= t + .06 }.coerceAtLeast(0); if (q != k) { k = q; Log.i("TABJAT", "AHORA ${letra(ts[q].ac)} %.1f".format(t)); pinta(q, null) }
@@ -135,7 +143,13 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
         }
         fun marca() { for ((q, v) in bs.withIndex()) { val si = vel == listOf(.5, .75, 1.0)[q]; (v as TextView).setTextColor(if (si) Color.WHITE else OSCURO); (v.background as android.graphics.drawable.GradientDrawable).setColor(if (si) AZUL else CLARO) } }
         bs = listOf("🐢 Lento" to .5, "🚶 Medio" to .75, "🏃 Normal" to 1.0).map { (t, v) -> boton(t, CLARO, OSCURO) { val iba = tocando; vel = v; marca(); if (iba) empieza() } }; marca()
-        if (audio != null) { val f = { if (conGuitarra) "Suena: 🎧 la guitarra de la canción  (cambiar)" else "Suena: 🎸 los acordes con rasgueo  (cambiar)" }; lateinit var bf: TextView; bf = boton(f(), PLOMO, TEXTO) { val iba = tocando; conGuitarra = !conGuitarra; bf.text = f(); if (iba) empieza() }.apply { textSize = 16f }; pie.addView(bf, abajo(6)) }
+        if (fuentes.size > 1) {
+            val para = mapOf("banda" to "Suena todo menos la guitarra: el guitarrista eres tú.", "guitarra" to "Suena la guitarra grabada: para aprender cómo va.", "rasgueo" to "Suenan los acordes rasgueados: para copiar el golpe."); val que = texto("", 16f, GRIS)
+            val bf = fuentes.map { q -> boton(mapOf("banda" to "🎤 La banda", "guitarra" to "🎧 Guitarra", "rasgueo" to "🎸 Rasgueo")[q]!!, CLARO, OSCURO) {}.apply { textSize = 16f } }
+            fun marcaF() { que.text = para[suenaQue]; for ((q, v) in bf.withIndex()) { val si = fuentes[q] == suenaQue; v.setTextColor(if (si) Color.WHITE else OSCURO); (v.background as android.graphics.drawable.GradientDrawable).setColor(if (si) AZUL else CLARO) } }
+            for ((q, v) in bf.withIndex()) v.setOnClickListener { val iba = tocando; suenaQue = fuentes[q]; prefs.edit().putString("suenaQue", suenaQue).apply(); marcaF(); if (iba) empieza() }
+            marcaF(); pie.addView(que, abajo(4)); pie.addView(fila(*bf.toTypedArray()), abajo(4))
+        }
         pie.addView(fila(*bs.toTypedArray()), abajo(6)); bp = boton("▶ Empezar", VERDE) { if (tocando) { quieto(); pinta(0, null) } else empieza() }
         pie.addView(fila(boton("◀ Lista", PLOMO, TEXTO) { plan() }, bp), abajo(8))
     }

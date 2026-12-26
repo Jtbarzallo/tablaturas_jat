@@ -7,6 +7,17 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 25 dic 2026 (noche 3) — 🎤 La banda sin la guitarra
+**Pedido de Jorge:** pidió que se le explicara mejor la idea y la aprobó («Hazlo»): que suene toda la canción menos la guitarra, como un karaoke para guitarrista.
+**Lluvia de ideas → elegido:** mezclar voz, bajo, batería, teclado y otros en un .wav temporal y tocarlo con el mismo reproductor de la guitarra (así sirven lento, medio y normal sin cambiar el tono). **Descartado:** tocar las pistas por separado (se pueden desfasar).
+- En «Con la canción», tres botones: 🎤 La banda, 🎧 Guitarra, 🎸 Rasgueo, y debajo para qué sirve cada uno. Recuerda el último elegido. Se puede cambiar mientras suena.
+- «La banda» solo aparece si la canción está separada en el Separador de Pistas.
+**Límites:** si la separación no es perfecta, queda un poco de la guitarra original. La primera vez tarda unos segundos en preparar.
+**Respaldo:** el .wav no se respalda: es temporal (últimas 3 canciones) y vuelve a salir de las pistas, que sí están en Descargas.
+**Checklist:** 1) mezcla ✔ 2) botones con explicación ✔ 3) GitHub ✔ 4) Android simulado 5) que Jorge lo pruebe
+
+---
+
 ## 25 dic 2026 (noche 2) — 👂 Acordes desde el piano y el bajo
 **Pedido de Jorge:** aprobó («Hazlo») sacar los acordes también del piano y el bajo, para que «Solo acordes» sirva aunque la guitarra solo puntee.
 **Lluvia de ideas → elegido:**
