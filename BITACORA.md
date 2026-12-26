@@ -7,6 +7,14 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 26 dic 2026 — 📂 El .mxl de MuseScore no se podía abrir
+**Problema de Jorge:** «Passacaglia» (Halvorsen, piano, .mxl) no abría.
+**Causa (reproducida en Android simulado):** «📂 Abrir guardada» solo aceptaba texto: el .mxl salía gris y no se podía tocar. Además, si el celular llama «zip» al .mxl (es un zip por dentro), la app no salía en «Abrir con» ni en «Compartir». El lector no fallaba: «📥 Importar» sí lo abría.
+**Arreglo:** «Abrir guardada» usa la misma entrada que «Importar» (se quitó el código repetido); tipos zip y por nombre (.mxl, .musicxml, .gp3-5, .mid) en el manifiesto; los errores salen en una ventana fija con el detalle, no en un mensaje que se va.
+**Prueba dura:** archivo real de Jorge con el lector de la app en la computadora: 1030 notas, arreglo Completo / Medio / Fácil sin fallas. En Android simulado, antes y después, con una partitura de piano de notas al azar (`pruebas/probar_importar.py`): se queda en la prueba de cada compilación.
+**Falta probar:** en el celular de Jorge.
+**Checklist:** 1) MEJORAS ✔ 2) reproducir ✔ 3) arreglo ✔ 4) prueba ✔ 5) bitácora ✔ 6) GitHub ✔ 7) compilar 8) que Jorge actualice y pruebe
+
 ## 25 dic 2026 (noche 3) — 🎤 La banda sin la guitarra
 **Pedido de Jorge:** pidió que se le explicara mejor la idea y la aprobó («Hazlo»): que suene toda la canción menos la guitarra, como un karaoke para guitarrista.
 **Lluvia de ideas → elegido:** mezclar voz, bajo, batería, teclado y otros en un .wav temporal y tocarlo con el mismo reproductor de la guitarra (así sirven lento, medio y normal sin cambiar el tono). **Descartado:** tocar las pistas por separado (se pueden desfasar).

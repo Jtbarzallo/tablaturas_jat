@@ -164,4 +164,5 @@ toca('🏃 Normal'); time.sleep(3)
 for q in ('🎧 Guitarra', '🎤 La banda', '🎸 Rasgueo', '🎤 La banda'): toca(q)
 time.sleep(6); ok(T('⏹ Parar') and len(logs('BANDA')) == 1, 'cambiar de música sin parar; la banda no se prepara dos veces')
 ok(espera(lambda: T('La acompañaste'), 70), 'llega al final con la banda'); toca('Volver a la lista'); sh(f'am force-stop {P}'); abre('--es clave beef0001'); time.sleep(3); sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); toca('Tocar con la canción'); ok(T('el guitarrista eres tú'), 'recuerda que elegiste la banda'); toca('▶ Empezar'); time.sleep(7); ok('AHORA' in A_() , 'vuelve a sonar sin preparar'); sh('input keyevent 4'); sh('input keyevent 4')
+exec(open('pruebas/probar_importar.py').read())      # 📥 abrir .mxl por todas las puertas
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

@@ -1,0 +1,28 @@
+"""Abre una partitura de piano comprimida (.mxl, como las de MuseScore) por todas las puertas: 📥, 📂, «Abrir con» y «Compartir»."""
+if 'halla' not in globals():
+    exec(open('pruebas/probar_app.py').read().split("G = '/sdcard")[0]); time.sleep(8)
+    T = lambda q: any(q in n.get('text', '') for n in nodos())
+    print(adb('install', '-r', 'prueba.apk', t=200)); sh(f'pm grant {P} android.permission.READ_MEDIA_AUDIO')
+    sys.excepthook = sys.__excepthook__
+M_ = 'piano-prueba.mxl'; adb('push', 'pruebas/importar/piano.mxl', f'/sdcard/Download/{M_}')
+for _ in range(10):
+    sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+    q_ = sh("content query --uri content://media/external/file --projection _id:_display_name:mime_type"); f_ = re.search(r'_id=(\d+), _display_name=' + M_ + r', mime_type=(\S+)', q_)
+    if f_: break
+print('tipo que le pone Android al .mxl:', f_ and f_.group(2)); u_ = 'content://media/external/file/' + f_.group(1)
+def lista(): sh(f'am force-stop {P}'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(2)
+def llego(q, n):
+    b = espera(lambda: T('¿Cómo la arreglo'), 25); foto(n); ok(b, q)
+def elige(q, n):
+    lista(); toca(q); time.sleep(4); foto(n + '_elegir')
+    if not halla(M_): toca('Show roots'); time.sleep(2); toca('Downloads'); time.sleep(3)
+    foto(n + '_carpeta')
+    if halla(M_): toca(M_)
+elige('📥 Importar', '40_importar'); llego('📥 Importar abre el .mxl', '41_importar')
+if T('¿Cómo la arreglo'): toca('Completo'); ok(espera(lambda: T('Lista para guitarra'), 40), 'lo arregla para guitarra'); foto('42_lista'); toca('Ver'); time.sleep(2); ok(T('Velocidad'), 'se ve la tablatura'); foto('43_tablatura')
+elige('📂 Abrir guardada', '44_abrir'); llego('📂 Abrir guardada también abre el .mxl', '45_abrir')
+for t_ in dict.fromkeys([f_.group(2), 'application/zip', 'application/x-zip-compressed', 'application/octet-stream', 'application/vnd.recordare.musicxml', '*/*']):
+    for a_ in ('VIEW', 'SEND'):
+        r_ = sh(f"cmd package query-activities --brief -a android.intent.action.{a_} -c android.intent.category.DEFAULT -t '{t_}'" + (f' -d {u_}' if a_ == 'VIEW' else '')); ok(P in r_, f'aparece en {"«Abrir con»" if a_ == "VIEW" else "«Compartir»"} con el tipo {t_}')
+lista(); print(sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d {u_} -t application/zip --grant-read-uri-permission')); llego('«Abrir con» lo abre', '46_abrir_con')
+lista(); print(sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t application/zip --eu android.intent.extra.STREAM {u_} --grant-read-uri-permission')); ok(espera(lambda: T('No se pudo abrir'), 15), 'si Android no da permiso de lectura, el aviso lo explica y no se va solo'); foto('47_aviso'); toca('Entendido')

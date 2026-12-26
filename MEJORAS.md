@@ -29,8 +29,10 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-25 (tarde): el punteo suena a punteo y el rasgueo barre las cuerdas (abajo/arriba). Pedido de Jorge
 - [x] 2026-12-25 (tarde 2): ↓↑ Ritmo del rasgueo: flechas y mute en la tablatura, 5 ritmos, armar uno propio y practicarlo. Idea de Jorge
 - [x] 2026-12-25 (tarde 2): nombres de acordes sin cortar y título limpio
+- [x] 2026-12-26: ARREGLO — «📂 Abrir guardada» también abre partituras (.mxl, .musicxml, .mid, Guitar Pro); «Abrir con» y «Compartir» aparecen aunque el celular llame «zip» al .mxl; los errores al abrir salen en una ventana que no se va sola
 
 ## Pendientes
+- [ ] Un solo botón «Abrir» en vez de «Abrir guardada» e «Importar», que ahora hacen lo mismo (propuesta)
 - [ ] Leer ↓ ↑ y mute de los archivos Guitar Pro y MusicXML cuando los traen (propuesta)
 - [ ] Elegir un ritmo distinto por parte de la canción: estrofa, coro (propuesta)
 - [ ] Mover el «1» del ritmo si la canción no empieza en el primer tiempo (propuesta)
