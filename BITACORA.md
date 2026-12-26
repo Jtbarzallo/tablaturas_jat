@@ -7,6 +7,15 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 26 dic 2026 (tarde) — 🎸 Varios instrumentos en una sola tablatura
+**Pedido de Jorge:** no lee partituras. En cada canción manda un instrumento distinto (en «Ingrato Amor», voz y guitarra; en otras, el teclado): quiere escoger cuáles y tener una sola pista en tablatura.
+**Lluvia de ideas → elegido:** se elige en el Separador, con los mismos botones «Solo» con que se escucha. El Separador escribe una sola hoja con esos instrumentos y la manda aquí con «unir»: se abre la mesa y pregunta de una vez Completo / Medio / Fácil. **Descartado:** juntar las partituras sueltas que ya existen (si un instrumento entra antes que el bajo, su hoja empieza un compás antes y quedarían corridas 4 tiempos); otra pantalla de selección (repetía los botones).
+**También:** el título dice qué instrumentos lleva («Voz + Guitarra (Fácil)»), para no confundir dos combinaciones de la misma canción.
+**Prueba dura:** 30 canciones inventadas × 4 combinaciones × 3 niveles (`pruebas/mesa/PruebaJuntas.kt`): la voz queda completa y a tiempo, y la mano siempre alcanza.
+**Límites:** las notas las escucha la app: es un borrador. Con música real habrá más errores que en la prueba.
+**Respaldo:** la hoja queda en Descargas/SeparadorJAT/Partituras y la tablatura en Descargas/ReproductorJAT/Tablaturas.
+**Checklist:** 1) MEJORAS ✔ 2) lluvia de ideas ✔ 3) código ✔ 4) prueba en computadora ✔ 5) GitHub ✔ 6) Android simulado 7) que Jorge lo pruebe
+
 ## 26 dic 2026 — 📂 El .mxl de MuseScore no se podía abrir
 **Problema de Jorge:** «Passacaglia» (Halvorsen, piano, .mxl) no abría.
 **Causa (reproducida en Android simulado):** «📂 Abrir guardada» solo aceptaba texto: el .mxl salía gris y no se podía tocar. Además, si el celular llama «zip» al .mxl (es un zip por dentro), la app no salía en «Abrir con» ni en «Compartir». El lector no fallaba: «📥 Importar» sí lo abría.

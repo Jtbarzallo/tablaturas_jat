@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         i.getStringExtra("clave")?.let { c -> i.removeExtra("clave"); if (trabajando) return; val g = guitarras().firstOrNull { it.clave == c }
             if (g == null) toast("No encontré esa guitarra. Prepárala en el Separador de Pistas.") else { cerrarPaso(); if (archivoInterno(g.clave).exists()) verGuardada(g) else { alTerminar = true; crear(g) }; if (!alTerminar) aprender() }; return }
         when (i.action) {
-            Intent.ACTION_VIEW -> i.data?.let { importarUri(it) }
+            Intent.ACTION_VIEW -> i.data?.let { importarUri(it, i.getBooleanExtra("unir", false)) }      // «unir»: el Separador ya mandó solo los instrumentos elegidos
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 val u = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
@@ -927,16 +927,16 @@ class MainActivity : Activity() {
     /** Tablaturas importadas (copias internas; el respaldo está en Descargas/ReproductorJAT/Tablaturas). */
     private fun importadas(): List<File> = carpetaImportadas().listFiles { f -> f.name.endsWith(".txt") }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
-    private fun importarUri(u: Uri) {
+    private fun importarUri(u: Uri, unir: Boolean = false) {
         prefs.edit().remove("enChrome").apply()
-        val nombre = nombreDe(u)
+        val nombre = nombreDe(u).replace(Regex("^Partitura [0-9a-f]{12} - "), "")
         Thread {
             val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
-            main.post { if (bytes == null) aviso("Android no me dejó leer ese archivo.\n\nÁbrelo desde aquí: toca «📥 Importar tablatura» y elígelo en Descargas.") else importarBytes(bytes, nombre) }
+            main.post { if (bytes == null) aviso("Android no me dejó leer ese archivo.\n\nÁbrelo desde aquí: toca «📥 Importar tablatura» y elígelo en Descargas.") else importarBytes(bytes, nombre, unir) }
         }.start()
     }
 
-    private fun importarBytes(bytes: ByteArray, nombre: String) {
+    private fun importarBytes(bytes: ByteArray, nombre: String, unir: Boolean = false) {
         pararMusica(); mesa = null
         if (bytes.size > 20_000_000) { toast("Ese archivo es demasiado grande para una tablatura"); return }
         // ¿es una tablatura guardada por esta misma app? (trae sus tiempos exactos)
@@ -958,7 +958,7 @@ class MainActivity : Activity() {
                 val r = Importar.leer(bytes, nombre)
                 if (r.pistas.size > 1) {
                     val m = prepararMesa(r, nombre, guardarCancion(r, nombre, bytes))
-                    main.post { mostrarMesa(m) }
+                    main.post { mostrarMesa(m); if (unir) hacerFinal() }
                 } else main.post { unaPista(r, r.pistas[0], nombre) }
             } catch (e: Throwable) {
                 android.util.Log.e("TABJAT", "IMPORTAR $nombre", e)
@@ -1012,7 +1012,7 @@ class MainActivity : Activity() {
         val clave = bytes.contentHashCode().toUInt().toString(16).padStart(8, '0')
         val d = File(filesDir, "canciones/$clave").apply { mkdirs() }
         File(d, "original").writeBytes(bytes)
-        File(d, "datos.txt").writeText("$nombre\n${r.titulo?.replace('\n', ' ')?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')}\n${r.pistas.size}\n")
+        File(d, "datos.txt").writeText("$nombre\n${r.titulo?.replace('\n', ' ')?.takeIf { it.isNotBlank() && !nombre.startsWith(it.take(30)) } ?: nombre.substringBeforeLast('.')}\n${r.pistas.size}\n")
         d.setLastModified(System.currentTimeMillis())
         copiarADescargas("Pistas $clave", nombre, "application/octet-stream", bytes)
         return d
@@ -1039,6 +1039,7 @@ class MainActivity : Activity() {
         return m
     }
 
+    private var hacerFinal: () -> Unit = {}
     private fun mostrarMesa(m: MesaAbierta) {
         pararMusica()
         enLista = false; enMesa = true; mesa = m; m.sola = -1
@@ -1158,6 +1159,7 @@ class MainActivity : Activity() {
                 else -> { parar(); guardarJuntas(m.r, q.map { m.ps[it] }, m.nombre) }
             }
         }
+        hacerFinal = { final.performClick() }
         final.setOnClickListener {
             val q = m.quedan()
             when {
@@ -1206,7 +1208,7 @@ class MainActivity : Activity() {
         Thread {
             try {
                 val a = Arreglo.arreglar(if (unida) Mesa.juntar(ps, melodia) else Arreglo.juntar(ps.map { it.notas }), nivel, mismoTono = unida)
-                val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + (if (unida) " · Mi pista final (${nivel.nombre})" else " · Guitarra (${nivel.nombre})")
+                val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + (if (unida) " · ${ps.joinToString(" + ") { it.nombre }.takeIf { it.length <= 40 } ?: "Mi pista final"} (${nivel.nombre})" else " · Guitarra (${nivel.nombre})")
                 val resumen = (if (unida) listOf("Pistas: " + ps.joinToString(" + ") { it.nombre }, "Melodía: ${ps[melodia].nombre}") else emptyList()) + a.resumen()
                 val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · Arreglo automático ${nivel.nombre}: " + resumen.joinToString(" · ")
                 val txt = Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe)

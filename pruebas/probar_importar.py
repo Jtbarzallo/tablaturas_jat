@@ -26,3 +26,12 @@ for t_ in dict.fromkeys([f_.group(2), 'application/zip', 'application/x-zip-comp
         r_ = sh(f"cmd package query-activities --brief -a android.intent.action.{a_} -c android.intent.category.DEFAULT -t '{t_}'" + (f' -d {u_}' if a_ == 'VIEW' else '')); ok(P in r_, f'aparece en {"«Abrir con»" if a_ == "VIEW" else "«Compartir»"} con el tipo {t_}')
 lista(); print(sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d {u_} -t application/zip --grant-read-uri-permission')); llego('«Abrir con» lo abre', '46_abrir_con')
 lista(); print(sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t application/zip --eu android.intent.extra.STREAM {u_} --grant-read-uri-permission')); ok(espera(lambda: T('No se pudo abrir'), 15), 'si Android no da permiso de lectura, el aviso lo explica y no se va solo'); foto('47_aviso'); toca('Entendido')
+# desde el Separador: una hoja con los instrumentos elegidos → pregunta el nivel y hace una sola tablatura
+adb('push', 'pruebas/importar/juntas.mxl', '/sdcard/Download/Partitura 0123456789ab - Prueba (voz y teclado y guitarra).mxl')
+for _ in range(10):
+    sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+    f_ = re.search(r'_id=(\d+), _display_name=Partitura 0123', sh("content query --uri content://media/external/file --projection _id:_display_name"))
+    if f_: break
+sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d content://media/external/file/{f_.group(1)} -t application/vnd.recordare.musicxml --ez unir true --grant-read-uri-permission')
+ok(espera(lambda: T('Melodía: «Voz»'), 25), 'varios instrumentos: pregunta qué tan completa, con la voz de melodía'); foto('48_unir'); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'los une en una sola tablatura'); foto('49_unida'); toca('Ver'); time.sleep(2); ok(T('Voz + Teclado + Guitarra (Fácil)') and T('Velocidad'), 'el título dice qué instrumentos lleva'); foto('50_unida_tab')
+sh('input keyevent 4'); time.sleep(2); ok(T('Hacer mi pista final'), 'atrás vuelve a la mesa de pistas'); foto('51_mesa')
