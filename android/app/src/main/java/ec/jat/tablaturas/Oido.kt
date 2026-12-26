@@ -20,7 +20,8 @@ object Oido {
             for (f in a until z) for (k in 7..75) { val v = suena[f * 88 + k]; if (v <= .3f) continue; val c = (k + 21) % 12
                 if (k >= 12) h[i][c] += v.toDouble() / l; if (k < 28) g[i][c] += v * (if (f - a < l * .5) 2.0 else 1.0) / l }
             hay[i] = h[i].sum() + g[i].sum() }
-        val ini = hay.indexOfFirst { it > .3 }; val fin = hay.indexOfLast { it > .3 }; if (ini < 0 || fin - ini < 8) return null
+        val piso = max(.3, .35 * hay.sorted()[m / 2])                            // el eco del final no es un acorde
+        val ini = hay.indexOfFirst { it > piso }; val fin = hay.indexOfLast { it > piso }; if (ini < 0 || fin - ini < 8) return null
         val total = DoubleArray(12); for (i in 0 until m) for (c in 0..11) total[c] += h[i][c] + g[i][c]; val propio = Acompanar.propios(total)
         // cuánto se parece cada tiempo a cada acorde (v), y cuánto lo confirma el bajo (w)
         val v = Array(m) { DoubleArray(24) }; val w = Array(m) { DoubleArray(24) }
@@ -38,6 +39,7 @@ object Oido {
         }
         val out = ArrayList<Acompanar.Tramo>(); var i = ini
         while (i <= fin) { var j = i; while (j <= fin && ac[j] == ac[i]) j++; out.add(Acompanar.Tramo(max(0.0, b[i]), b[j], ac[i])); i = j }
+        if (out.size > 2 && out.last().let { u -> u.fin - u.t < 3.5 * (b[m] - b[m - 1]) && out.count { it.ac == u.ac } == 1 }) out.removeAt(out.size - 1)
         val pasos = DoubleArray(m) { b[it + 1] - b[it] }.sorted(); return Oidos(60 / pasos[m / 2], out, mejor / m)
     }
 

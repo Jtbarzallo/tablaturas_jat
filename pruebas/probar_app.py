@@ -154,5 +154,6 @@ x_ = re.search(r'Acordes de la canción: (.*)', sh('cat /sdcard/Download/Reprodu
 W_ = [q.split() for q in x_.group(1).split('; ')[2:]] if x_ else []; V2 = json.load(open('pruebas/pistas.json')); b_ = 0; n_ = 0; t = .5
 while W_ and t < V2[-1][0] + .6: b_ += [c for u, c in V2 if u <= t][-1] == ([c for u, c in W_ if float(u) <= t] or ['?'])[-1]; n_ += 1; t += .05
 ok(n_ and b_ / n_ > .9, f'acordes bien {100*b_/max(1, n_):.0f} % del tiempo, y con respaldo')
+ok({w[1] for w in W_[:-1]} == {'C', 'Am', 'Dm', 'G'}, 'los cuatro acordes y ninguno de más')
 sh('input keyevent 4'); time.sleep(1); toca('Solo acordes'); time.sleep(1); ok(T('Aprende cada acorde'), 'la segunda vez abre al instante'); toca('Tocar con la canción'); toca('▶ Empezar'); time.sleep(9); foto('36_con_punteo'); ok('AHORA' in A_(), 'avisa los acordes con la guitarra que puntea'); sh('input keyevent 4'); sh('input keyevent 4')
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)
