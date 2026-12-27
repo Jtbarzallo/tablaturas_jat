@@ -7,6 +7,13 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 27 dic 2026 — 🎸 Guitarra de verdad al abrir MIDI y partituras
+**Lo que dijo Jorge:** el sonido sigue siendo de sintetizador; no suena a guitarra.
+**Causas encontradas:** 1) una sola grabación por nota, que se repetía calcada; 2) el apagado de cuerdas se hacía con ruido por computadora; 3) al abrir MIDI o MusicXML se perdía la fuerza de cada nota y todo sonaba parejo; 4) una guitarra escrita en varios canales MIDI se partía en dos pistas y solo se oía una.
+**Arreglo:** grabaciones nuevas cuerda por cuerda con dos fuerzas (Meta Open Sound, CC0) y cuerdas apagadas de verdad (Shinyguitar, CC0); ninguna nota repite la misma toma; `Importar` trae la fuerza y las X, y junta los canales de guitarra.
+**Pruebas en la computadora:** «Hotel California», «Un Amor» y «No te vayas nunca» en MIDI y MusicXML: una sola pista, 0 grabaciones faltantes, 0 distorsión. PruebaRasgueo: todo bien.
+**Pendiente:** los .gp de Guitar Pro 7 y 8 todavía no se abren aquí. Que Jorge lo oiga en su celular.
+
 ## 26 dic 2026 (tarde 4) — 🎤 Cuándo entra la voz, la letra, y qué cuerda toca el pulgar
 **Pedidos de Jorge:** que diga qué bajo se toca (sexta, quinta o cuarta) en cada acorde; y ver la letra para saber cuándo empieza el canto.
 **El pulgar:** en el ritmo y en la tablatura, en vez de un círculo sale 6ª, 5ª o 4ª. En Ritmo hay una lista con los acordes de la canción. Corregido: en acordes como Si menor el bajo no era la nota del acorde, y en Do el segundo bajo caía en la 3ª cuerda.

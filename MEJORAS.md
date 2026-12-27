@@ -90,3 +90,5 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] Arreglo: adornos rápidos (notas de gracia) y elegir a mano el tono
 - [ ] Arreglo: escuchar la partitura original de piano para comparar
 - [ ] (24 dic) 🎼 Guardar la canción como partitura MXL para MuseScore, un renglón por instrumento, desde las 6 pistas de JAT 8D (primera prueba: bajo y voz; el pulso, de la batería)
+- [x] 2026-12-27: sonido de guitarra real al abrir MIDI y MusicXML (fuerza de cada nota, tomas distintas, apagado grabado, canales juntos). Pedido de Jorge
+- [ ] Abrir archivos .gp (Guitar Pro 7 y 8)

@@ -1,0 +1,4 @@
+Grabaciones reales de guitarra, todas de uso libre (CC0):
+- acero y nylon: Meta Steel Guitar y Meta Nylon Guitar (Meta Open Sound), cuerda por cuerda, con dos fuerzas de toque.
+- apagado: cuerdas apagadas con la mano, de Shinyguitar (Karoryfer Samples).
+Se arman con pruebas/hacer_sonidos.py

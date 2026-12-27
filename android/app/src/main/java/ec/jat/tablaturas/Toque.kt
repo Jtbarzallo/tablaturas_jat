@@ -72,7 +72,7 @@ object Toque {
                 val v = viva[c] ?: continue
                 if (c in g.cuerdas) continue
                 val seFue = v.traste > 0 && pisados.isNotEmpty() && max(pisados.max(), v.traste) - min(pisados.min(), v.traste) > 4
-                if (mute || (ras && g.cuerdas.size >= 4 && g.mano != 's' && !v.pulgar) || (if (g.mano == 'b') v.pulgar else seFue && !v.pulgar)) { v.fin = t; v.apaga = 0.05; viva[c] = null }
+                if ((mute && g.cuerdas.size > 3) || (ras && g.cuerdas.size >= 4 && g.mano != 's' && !v.pulgar) || (if (g.mano == 'b') v.pulgar else seFue && !v.pulgar)) { v.fin = t; v.apaga = 0.05; viva[c] = null }
             }
             // rasgueado flamenco: se abren los dedos y cada uno barre las cuerdas; el último pega más fuerte
             val dedos = if (g.mano == 'r') 4 else 1; val cada = if (dedos == 1) 0.0 else min(cabe * .8, .24) / 4
@@ -81,7 +81,8 @@ object Toque {
                 val tr = g.cuerdas.getValue(c)
                 val s = Son(max(0.0, t + q * cada + d + azar), alAire(c) + tr, f * g.fuerza * (if (dedos > 1) .55f + .15f * q else 1f) * (1f + ((k * 7 + c * 3) % 5 - 2) * 0.03f), c, tr)   // una mano nunca pega dos veces igual
                 viva[c]?.fin = s.ini
-                s.mute = mute; s.toma = if (ras) (k + q) % 3 else 0
+                s.mute = mute; s.toma = (k + q) % 3   // ninguna nota se repite calcada
+                if (!ras) s.brillo = (.8f + (g.fuerza - 1f) * .6f).coerceIn(.45f, 1f)
                 if (g.mano == 'b') s.pulgar = true else if (ras) { s.brillo = ((if (g.mano == 's') .62f else .78f) + (g.fuerza - 1f) * .8f).coerceIn(.35f, 1f); s.roce = !mute && d == 0.0 }
                 viva[c] = if (mute) null else s; out.add(s)
             }
@@ -107,14 +108,15 @@ object Toque {
 
     /** La grabación que le toca a cada cuerda (las secas se arman una sola vez y se guardan en [secas]). */
     fun datos(s: Son, sr: Int, secas: HashMap<Int, ShortArray>, muestra: (Int) -> ShortArray?): ShortArray? =
-        if (s.mute) secas[s.midi] ?: muestra(s.midi)?.let { seca(it, sr) }?.also { secas[s.midi] = it }
+        if (s.mute) { val a = 900 + (s.midi * 7 + s.toma) % 6; secas[a] ?: (muestra(8100 + a)?.let { g -> ShortArray(g.size) { (g[it] * .55f).toInt().toShort() } } ?: muestra(s.midi)?.let { seca(it, sr) })?.also { secas[a] = it } }
         else if (s.toma == 0 && s.brillo >= .99f && !s.roce) muestra(s.midi)
         else { val b = (s.brillo * 3 + .5f).toInt().coerceIn(1, 3); val clave = 1000 + s.midi * 100 + s.toma * 20 + b * 2 + (if (s.roce) 1 else 0); secas[clave] ?: toma(s.midi, s.toma, b / 3f, s.roce, sr, muestra)?.also { secas[clave] = it } }
 
     /** Otra toma de la misma nota: la grabación de la nota vecina llevada a este tono, más o menos brillante, con o sin roce de uña. */
     private fun toma(midi: Int, cual: Int, brillo: Float, roce: Boolean, sr: Int, muestra: (Int) -> ShortArray?): ShortArray? {
-        val v = intArrayOf(0, 1, -1)[cual]; val m = (if (v != 0 && midi + v in 40..83) muestra(midi + v) else null) ?: muestra(midi) ?: return null
-        val r = if (m === muestra(midi)) 1.0 else Math.pow(2.0, -v / 12.0); val n = min((m.size / r).toInt() - 1, sr * 5 / 2); if (n < 2) return m
+        val v = intArrayOf(0, 1, -1)[cual]; val capa = if (brillo > .9f) 1000 else 0   // los golpes fuertes usan la grabación tocada fuerte
+        val propia = muestra(capa + midi) ?: muestra(midi); val m = (if (v != 0 && midi + v in 40..83) muestra(capa + midi + v) ?: muestra(midi + v) else null) ?: propia ?: return null
+        val r = if (m === propia) 1.0 else Math.pow(2.0, -v / 12.0); val n = min((m.size / r).toInt() - 1, sr * 5 / 2); if (n < 2) return m
         val a = .25f + .75f * brillo; var y = 0f; val z = java.util.Random(midi * 7L + cual); var h = 0f; var ant = 0f
         return ShortArray(n) { i -> val x = i * r; val k = x.toInt(); val f = (x - k).toFloat(); val s = m[k] * (1 - f) + (if (k + 1 < m.size) m[k + 1] else 0) * f
             y += (s - y) * a; var o = y; if (roce && i < sr / 40) { val w = z.nextFloat() * 2 - 1; h = w - ant; ant = w; o += h * 1500 * brillo * Math.exp(-i / (sr * .006)).toFloat() }

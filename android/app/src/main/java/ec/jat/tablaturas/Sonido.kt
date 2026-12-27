@@ -8,9 +8,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Cómo suena cada nota: grabaciones reales de guitarra, nota por nota (FreePats):
- *   acero → assets/acero (GPL 3 con excepción para sonidos; ver readme.txt), Mi grave (40) a 84
- *   nylon → assets/nylon (CC0, dominio público), 38 a 84 (6 notas que faltaban salen de la vecina, subida un semitono)
+ * Cómo suena cada nota: grabaciones reales de guitarra, cuerda por cuerda (Meta Open Sound, CC0; ver assets/sonidos_LEEME.txt):
+ *   acero y nylon, Re grave (38) a 84, cada nota con dos fuerzas: normal ("40.pcm") y fuerte ("40f.pcm")
+ *   apagado → cuerdas apagadas con la mano, grabadas de verdad
  * - tocar(midi): suena una nota (al tocar un número de la tablatura).
  * - tocarTablatura(): toca la tablatura sola, a la velocidad elegida, y dice en qué segundo va.
  * JanOceans · JAT – Jorge Andrés Toledo · Cuenca, Ecuador · Dic 2026
@@ -42,26 +42,22 @@ class Sonido(private val ctx: Context) {
         get() = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getString("guitarra", "acero") ?: "acero"
         set(v) { ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().putString("guitarra", v).apply() }
 
-    /** La grabación de una nota (MIDI 38–84); las de fuera se suben o bajan de octava. */
+    /** La grabación de una nota (MIDI 38–84); las de fuera se suben o bajan de octava. 1000 + nota = tocada fuerte; 9000 + n = cuerdas apagadas. */
     fun muestra(midi: Int): ShortArray? {
-        var m = midi
+        if (midi >= 9000) return cache.getOrPut("$midi") { leer("apagado/${(midi - 9000) % 6}") ?: return null }
+        val fuerte = midi >= 1000
+        var m = midi % 1000
         while (m < 38) m += 12
         while (m > 84) m -= 12
-        val tipo = guitarra
-        return cache.getOrPut("$tipo/$m") {
-            // la de acero no tiene grabados Re y Re# graves: se hacen bajando el Mi
-            if (m < 40 && tipo == "acero") {
-                val e = muestra(40) ?: return null
-                val r = Math.pow(2.0, (m - 40) / 12.0)
-                return ShortArray(e.size) { e[(it * r).toInt()] }.also { cache["$tipo/$m"] = it }
-            }
-            try {
-                val b = ctx.assets.open("$tipo/$m.pcm").use { it.readBytes() }
-                val sb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                Toque.recortar(ShortArray(sb.remaining()).also { sb.get(it) }, SR)
-            } catch (e: Exception) { return null }
-        }
+        val clave = "$guitarra/$m" + (if (fuerte) "f" else "")
+        return cache.getOrPut(clave) { leer(clave) ?: return null }
     }
+
+    private fun leer(nombre: String): ShortArray? = try {
+        val b = ctx.assets.open("$nombre.pcm").use { it.readBytes() }
+        val sb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        Toque.recortar(ShortArray(sb.remaining()).also { sb.get(it) }, SR)
+    } catch (e: Exception) { null }
 
     private fun pista(modo: Int, bytes: Int): AudioTrack = AudioTrack.Builder()
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
