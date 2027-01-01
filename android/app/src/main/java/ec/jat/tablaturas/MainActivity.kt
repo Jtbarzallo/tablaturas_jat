@@ -1069,10 +1069,14 @@ class MainActivity : Activity() {
                     setOnClickListener { x.abrir?.invoke() ?: buscarGratis(x.titulo, x.artista) }
                 }
                 fun cuantas(n: Int) = "$n " + if (n == 1) "canción" else "canciones"
+                // teléfono pequeño: al buscar, el teclado tapa media pantalla; se esconde la firma y el cuadro sube para que se vean las canciones
+                val raiz = scroll?.parent as? ViewGroup; val pie = raiz?.getChildAt(raiz.childCount - 1); val sc = scroll
+                fun sitio() { val busca = campo.hasFocus() || campo.text.isNotEmpty(); pie?.visibility = if (busca) View.GONE else View.VISIBLE; if (busca) sc?.postDelayed({ sc.scrollTo(0, campo.top) }, 300) }
+                campo.setOnFocusChangeListener { _, _ -> sitio() }
                 lateinit var bA: Button; lateinit var bC: Button
                 fun pinta() {
                     for ((b, si) in listOf(bA to porArtista, bC to !porArtista)) { b.background = GradientDrawable().apply { setColor(if (si) VERDE else gris); cornerRadius = dp(12).toFloat() }; b.setTextColor(if (si) Color.WHITE else TEXTO) }
-                    res.removeAllViews(); val q = campo.text.toString()
+                    res.removeAllViews(); val q = campo.text.toString(); sitio()
                     if (q.isNotBlank()) { val r = Catalogo.buscar(l, q); info.text = if (r.isEmpty()) "No está en la lista. Puedes buscarla en internet:" else cuantas(r.size); for (x in r.take(120)) res.addView(fila(x, true), ancho()); if (r.isEmpty()) res.addView(boton("🔎 Buscar «${q.trim()}»", VERDE).apply { setOnClickListener { buscarGratis(q.trim(), "") } }, ancho()); return }
                     val cs = Catalogo.carpetas(l, porArtista); info.text = "${cuantas(l.size)} en ${cs.size} carpetas. ✔ = ya la tienes."
                     for ((nom, son) in cs) {
