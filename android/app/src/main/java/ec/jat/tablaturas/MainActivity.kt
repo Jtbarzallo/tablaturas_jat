@@ -1091,17 +1091,17 @@ class MainActivity : Activity() {
                 dos.addView(bA, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }); dos.addView(bC, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 campo.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(e: android.text.Editable?) = pinta(); override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {} })
                 c.addView(dos, ancho()); c.addView(campo, ancho()); c.addView(info); c.addView(res)
-                c.addView(texto("Las que no tienen ✔ tienen dueño y no vienen incluidas. Toca una y escoge dónde buscarla: son páginas gratis, sin suscripción. Bájala en Guitar Pro, MusicXML o MIDI y vuelve.", 15f, GRIS).apply { setPadding(0, dp(8), 0, dp(20)) })
+                c.addView(texto("Las que no tienen ✔ tienen dueño y no vienen incluidas. Toca una y escoge dónde buscarla: primero MuseScore, con tu suscripción; las demás son gratis. Bájala en Guitar Pro, MusicXML o MIDI y vuelve.", 15f, GRIS).apply { setPadding(0, dp(8), 0, dp(20)) })
                 pinta()
             }
         }.start()
     }
 
-    /** Páginas gratis y sin cuenta (las mismas de Piano JAT y Fingerstyle JAT, canciones/catalogo.js): Jorge no quiere las que piden suscripción. */
+    /** Las mismas páginas de Piano JAT y Fingerstyle JAT (canciones/catalogo.js): primero MuseScore, que Jorge ya paga; las demás, gratis y sin cuenta. */
     private fun buscarGratis(titulo: String, artista: String) {
         val a = artista.substringBefore(" (").replace("La La Land", "").trim(); val todo = "$titulo $a".trim()
         val no = "musescore.com ultimate-guitar.com songsterr.com scribd.com musicnotes.com sheetmusicplus.com sheetmusicdirect.com virtualsheetmusic.com jellynote.com flat.io".split(' ').joinToString(" ") { "-site:$it" }
-        val sitios = listOf("GProTab (Guitar Pro)" to "https://gprotab.net/en/search?q=" + Uri.encode(titulo), "BitMidi (MIDI)" to "https://bitmidi.com/search?q=" + Uri.encode(todo), "MIDI World (MIDI)" to "https://www.midiworld.com/search/?q=" + Uri.encode(titulo),
+        val sitios = listOf("MuseScore (MusicXML)" to "https://musescore.com/sheetmusic?text=" + Uri.encode("$todo guitar"), "GProTab (Guitar Pro)" to "https://gprotab.net/en/search?q=" + Uri.encode(titulo), "BitMidi (MIDI)" to "https://bitmidi.com/search?q=" + Uri.encode(todo), "MIDI World (MIDI)" to "https://www.midiworld.com/search/?q=" + Uri.encode(titulo),
             "Google (revisa que sea gratis)" to "https://www.google.com/search?q=" + Uri.encode("$todo (\"guitar pro\" OR gp5 OR musicxml OR midi) gratis $no"))
         AlertDialog.Builder(this).setTitle("🔎 $titulo").setItems(sitios.map { it.first }.toTypedArray()) { _, i -> abrirChrome(sitios[i].second) }.setNegativeButton("Cerrar", null).show()
     }

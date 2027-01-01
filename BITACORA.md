@@ -7,6 +7,9 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 1 ene 2027 — 🎵 MuseScore también en las carpetas
+**Pedido de Jorge:** «Deja MuseScore. Ya estoy suscrito» (lo pidió para Piano y Fingerstyle; aquí se iguala). Va primero en la lista de cada canción y debajo siguen las páginas gratis.
+
 ## 1 ene 2027 — 🎵 Carpetas de canciones
 **Pedido de Jorge (por voz):** la lista de canciones también en Tablaturas; carpetas para encontrarlas por artista o por nombre de canción, en orden alfabético; amigable en un teléfono pequeño.
 **Cómo funciona** (`Catalogo.kt`): el botón del inicio abre dos formas, «Por artista» y «Por canción» (una carpeta por letra), con buscador que no necesita tildes. ✔ = ya la tiene (guardada en la app o archivo del celular) y se abre al tocarla; las demás muestran páginas gratis y sin suscripción donde buscarla (GProTab, BitMidi, MIDI World y Google sin las que cobran), igual que Piano JAT y Fingerstyle JAT. Atrás vuelve a las carpetas.

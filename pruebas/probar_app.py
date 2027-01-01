@@ -178,7 +178,7 @@ b = halla('Por canción'); ok(b and b[2] <= 720 and b[3] - b[1] >= 90, 'los boto
 if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); ok(T('Chiquitita'), 'la carpeta se abre con sus canciones'); foto('39_abba')
 toca('Por canción'); ok(T('📁 A '), 'por canción: una carpeta por letra'); foto('40_letras'); b = next((list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in nodos() if 'EditText' in n.get('class', '')), None)
 if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); sh('input text perales%samerica'); time.sleep(2); ok(T('1 canción') and T('América'), 'el buscador encuentra sin tildes'); foto('41_buscar')
-if b: sh('input keyevent 4'); time.sleep(1); toca('América'); ok(T('GProTab') and T('BitMidi'), 'muestra las páginas gratis'); foto('41_paginas'); toca('Cerrar'); b = halla('← Volver')
+if b: sh('input keyevent 4'); time.sleep(1); toca('América'); ok(T('MuseScore') and T('GProTab') and T('BitMidi'), 'muestra MuseScore y las páginas gratis'); foto('41_paginas'); toca('Cerrar'); b = halla('← Volver')
 sh('input keyevent 4'); time.sleep(2); ok(T('Mis archivos XML') or T('Otro audio'), 'atrás vuelve al inicio'); sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); abre(); time.sleep(2)
 exec(open('pruebas/probar_importar.py').read())      # 📥 abrir .mxl por todas las puertas
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)
