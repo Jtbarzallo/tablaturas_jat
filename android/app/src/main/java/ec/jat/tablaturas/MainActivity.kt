@@ -247,7 +247,7 @@ class MainActivity : Activity() {
     // ---------------- Pantalla 1: guitarras separadas ----------------
 
     private fun mostrarLista() {
-        enLista = true; mesa = null; enMesa = false; deCarpeta = false; enCarpeta = false
+        enLista = true; mesa = null; enMesa = false; deCarpeta = false; enCarpeta = false; deCatalogo = false; enCatalogo = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pantalla("Tablaturas JAT") {
             addView(texto("Elige una guitarra separada y la app arma su tablatura. Es aproximada: revísala con el oído.", 16f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) })
@@ -267,6 +267,9 @@ class MainActivity : Activity() {
             addView(boton("📁 Mis archivos XML", VERDE).apply { textSize = 20f; setOnClickListener { misArchivos() } }, 1,
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(texto("Muestra solo todas las partituras que tienes en el celular, también las que acabas de descargar.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 2)
+            addView(boton("🎵 Carpetas de canciones", VERDE).apply { textSize = 20f; setOnClickListener { mostrarCatalogo() } }, 3,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(texto("Por artista o por canción, de la A a la Z: las que pediste y las que ya tienes.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 4)
             val canciones = canciones()
             if (canciones.isNotEmpty()) {
                 addView(texto("🎚 Canciones con sus pistas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -483,7 +486,7 @@ class MainActivity : Activity() {
     private var voces = listOf<String>()
     private val silencio = HashSet<Int>()
     private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false) {
-        enLista = false; enMesa = false; enCarpeta = false; cerrarPaso()
+        enLista = false; enMesa = false; enCarpeta = false; enCatalogo = false; cerrarPaso()
         tituloActual = titulo; reabrir = { ver(titulo, audio, bloques, ritmo, nombres, re) }
         pararMusica()
         Tablatura.sextaRe = re
@@ -1012,7 +1015,7 @@ class MainActivity : Activity() {
     }
 
     private fun mostrarCarpeta() {
-        pararMusica(); enLista = false; enMesa = false; mesa = null; deCarpeta = false
+        pararMusica(); enLista = false; enMesa = false; mesa = null; deCarpeta = false; deCatalogo = false; enCatalogo = false
         pantalla("📁 Mis archivos XML") {
             addView(boton("← Volver", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { mostrarLista() } })
             addView(texto("Buscando en tu celular…", 17f, GRIS).apply { setPadding(0, dp(12), 0, dp(8)) })
@@ -1028,6 +1031,64 @@ class MainActivity : Activity() {
                     textSize = 19f; gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     setOnClickListener { abrirDeCarpeta(m.archivo) }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+            }
+        }.start()
+    }
+
+    // ---------------- 🎵 Carpetas de canciones: por artista o por canción ----------------
+
+    /** Se está viendo una canción abierta desde las carpetas: atrás vuelve ahí. */
+    private var deCatalogo = false
+    private var enCatalogo = false
+    private fun mostrarCatalogo() {
+        if (trabajando) return
+        pararMusica(); enLista = false; enMesa = false; mesa = null; deCarpeta = false; enCarpeta = false; deCatalogo = false
+        val ancho = { LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) } }
+        val gris = Color.parseColor("#EEEFF1"); val claro = Color.parseColor("#E1F5EE"); val oscuro = Color.parseColor("#085041")
+        pantalla("🎵 Carpetas de canciones") { addView(boton("← Volver", gris, TEXTO).apply { setOnClickListener { mostrarLista() } }, ancho()); addView(texto("Abriendo…", 17f, GRIS)) }
+        val c = contenido; enCatalogo = true
+        Thread {
+            val mias = ArrayList<Catalogo.Mia>(); val ya = HashSet<String>()
+            fun mia(t: String, f: () -> Unit) { val x = Carpeta.titulo("$t."); if (ya.add(Catalogo.llano(x))) mias.add(Catalogo.Mia(x, f)) }
+            for (d in canciones()) try { val l = File(d, "datos.txt").readLines(); mia(l.getOrElse(1) { d.name }) { abrirCancion(d, l[0]); deCatalogo = true } } catch (e: Exception) {}
+            for (f in importadas()) try { val t = f.bufferedReader().use { it.readLine() } ?: f.name; mia(t) { val x = f.readText(); ver(t, null, Tablatura.leer(x), Tablatura.ritmo(x), Tablatura.voces(x), Tablatura.esSextaRe(x)); deCatalogo = true } } catch (e: Exception) {}
+            @Suppress("DEPRECATION") if (leeTodo()) for (m in Carpeta.buscar(android.os.Environment.getExternalStorageDirectory())) mia(m.titulo) { abrirDeCarpeta(m.archivo); deCatalogo = true }
+            val l = Catalogo.juntar(assets.open("pedidas.txt").bufferedReader().use { it.readText() }, mias)
+            main.post {
+                if (!enCatalogo || contenido !== c) return@post      // ya se fue a otra pantalla
+                c.removeViewAt(1)
+                var porArtista = prefs.getString("carpetas", "a") == "a"
+                val dos = LinearLayout(this); val info = texto("", 16f, GRIS).apply { setPadding(0, dp(2), 0, dp(6)) }; val res = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                val campo = android.widget.EditText(this).apply { hint = "🔎 Buscar artista o canción"; textSize = 19f; setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI; setPadding(dp(12), dp(10), dp(12), dp(10)); background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(2), GRIS) } }
+                fun fila(x: Catalogo.Cancion, conArtista: Boolean) = boton("", if (x.abrir != null) claro else Color.WHITE, if (x.abrir != null) oscuro else TEXTO).apply {
+                    val t = (if (x.abrir != null) "✔ " else "🔎 ") + x.titulo; val d = (if (conArtista && x.artista.isNotEmpty()) x.artista + " · " else "") + if (x.abrir != null) "guardada" else "buscar"
+                    text = SpannableString("$t\n$d").apply { setSpan(android.text.style.RelativeSizeSpan(.82f), t.length, length, 0); setSpan(android.text.style.StyleSpan(Typeface.NORMAL), t.length, length, 0); setSpan(ForegroundColorSpan(GRIS), t.length, length, 0) }
+                    typeface = Typeface.DEFAULT; if (x.abrir == null) background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#C9CED3")) }
+                    textSize = 18f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "$t, $d"
+                    setOnClickListener { x.abrir?.invoke() ?: abrirChrome("https://musescore.com/sheetmusic?text=" + Uri.encode("${x.titulo} ${x.artista.substringBefore(" (").replace("La La Land", "")} guitar".replace(Regex(" +"), " "))) }
+                }
+                fun cuantas(n: Int) = "$n " + if (n == 1) "canción" else "canciones"
+                lateinit var bA: Button; lateinit var bC: Button
+                fun pinta() {
+                    for ((b, si) in listOf(bA to porArtista, bC to !porArtista)) { b.background = GradientDrawable().apply { setColor(if (si) VERDE else gris); cornerRadius = dp(12).toFloat() }; b.setTextColor(if (si) Color.WHITE else TEXTO) }
+                    res.removeAllViews(); val q = campo.text.toString()
+                    if (q.isNotBlank()) { val r = Catalogo.buscar(l, q); info.text = if (r.isEmpty()) "No está en la lista. Prueba con otra palabra." else cuantas(r.size); for (x in r.take(120)) res.addView(fila(x, true), ancho()); return }
+                    val cs = Catalogo.carpetas(l, porArtista); info.text = "${cuantas(l.size)} en ${cs.size} carpetas. ✔ = ya la tienes."
+                    for ((nom, son) in cs) {
+                        val n = son.count { it.abrir != null }; val pie = "  ${son.size}" + if (n > 0) " · ✔ $n" else ""
+                        val dentro = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), 0, 0, 0); visibility = View.GONE }
+                        res.addView(boton("📁 $nom$pie", claro, oscuro).apply { textSize = 19f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setOnClickListener {
+                            val ab = dentro.visibility == View.GONE; if (ab && dentro.childCount == 0) for (x in son) dentro.addView(fila(x, !porArtista), ancho())
+                            dentro.visibility = if (ab) View.VISIBLE else View.GONE; text = (if (ab) "📂" else "📁") + " $nom$pie" } }, ancho()); res.addView(dentro) }
+                }
+                fun modo(a: Boolean) { porArtista = a; prefs.edit().putString("carpetas", if (a) "a" else "c").apply(); if (campo.text.isNotEmpty()) campo.setText("") else pinta() }
+                bA = boton("Por artista", VERDE).apply { setOnClickListener { modo(true) } }; bC = boton("Por canción", VERDE).apply { setOnClickListener { modo(false) } }
+                dos.addView(bA, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }); dos.addView(bC, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                campo.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(e: android.text.Editable?) = pinta(); override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {} })
+                c.addView(dos, ancho()); c.addView(campo, ancho()); c.addView(info); c.addView(res)
+                c.addView(texto("Las que no tienen ✔ tienen dueño y no vienen incluidas. Toca una para buscarla en MuseScore, bájala en MusicXML y vuelve: la app la encuentra sola. Algunas páginas cobran.", 15f, GRIS).apply { setPadding(0, dp(8), 0, dp(20)) })
+                pinta()
             }
         }.start()
     }
@@ -1052,7 +1113,7 @@ class MainActivity : Activity() {
     private fun importadas(): List<File> = carpetaImportadas().listFiles { f -> f.name.endsWith(".txt") }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
     private fun importarUri(u: Uri, unir: Boolean = false) {
-        prefs.edit().remove("enChrome").apply(); deCarpeta = false
+        prefs.edit().remove("enChrome").apply(); deCarpeta = false; deCatalogo = false
         val nombre = sinClave(nombreDe(u))
         Thread {
             val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
@@ -1125,7 +1186,7 @@ class MainActivity : Activity() {
     private fun volver() {
         pararMusica()
         val m = mesa
-        if (m != null && !enMesa) mostrarMesa(m) else if (deCarpeta && !enCarpeta) mostrarCarpeta() else mostrarLista()
+        if (m != null && !enMesa) mostrarMesa(m) else if (deCatalogo && !enCatalogo) mostrarCatalogo() else if (deCarpeta && !enCarpeta) mostrarCarpeta() else mostrarLista()
     }
 
     private fun canciones(): List<File> = File(filesDir, "canciones").listFiles { f -> File(f, "datos.txt").exists() && File(f, "original").exists() }
@@ -1166,7 +1227,7 @@ class MainActivity : Activity() {
     private var hacerFinal: () -> Unit = {}
     private fun mostrarMesa(m: MesaAbierta) {
         pararMusica()
-        enLista = false; enCarpeta = false; enMesa = true; mesa = m; m.sola = -1
+        enLista = false; enCarpeta = false; enCatalogo = false; enMesa = true; mesa = m; m.sola = -1
         val gris = Color.parseColor("#EEEFF1")
         val y = m.y
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(8)) }

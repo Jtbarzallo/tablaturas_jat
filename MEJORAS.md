@@ -41,6 +41,8 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-26: 🎤 Avisa cuándo empieza el canto y muestra la letra mientras se toca. Idea de Jorge
 - [x] 2027-01-01: 📁 «Mis archivos XML»: la app encuentra sola las partituras del celular, también las recién descargadas; ✔ en las ya guardadas. Pedido de Jorge
 
+- [x] 2027-01-01: 🎵 «Carpetas de canciones»: por artista o por canción, de la A a la Z y con buscador; las que pidió y las que ya tiene. Pedido de Jorge
+
 ## Pendientes
 - [ ] 📁 Buscar por nombre dentro de «Mis archivos XML» cuando haya muchas (propuesta)
 - [ ] 📁 Al abrir la app, avisar «Bajaste una partitura nueva: ¿la abro?» (propuesta)

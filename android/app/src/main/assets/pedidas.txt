@@ -1,0 +1,38 @@
+# Canciones que pide Jorge. Una línea por artista; van a Piano JAT y a Fingerstyle JAT.
+# Después de agregar: python3 canciones/repartir.py   (texto entre corchetes: palabras para reconocer el archivo)
+La La Land: Tema de Mia y Sebastián [mia sebastian]
+Los Beatles: Let It Be; Hey Jude; Yesterday; Here Comes the Sun
+José José: El triste; Almohada
+Alejandro Sanz: Los dos cogidos de la mano; Pisando fuerte; Lo que fui es lo que soy; Todo sigue igual; Viviendo deprisa; Se le apagó la luz; Duelo al amanecer; Completamente loca; Toca para mí; Es este amor; ¿Y si fuera ella?; Ese último momento; Corazón partío; Siempre es de noche; La margarita dijo no; Hoy que no estás; Un charquito de estrellas; Amiga mía; Si hay Dios; Aquello que me diste; Cuando nadie me ve; Hay un universo de pequeñas cosas; Quisiera ser; Para que me quieras; Llega, llegó soledad; El alma al aire; Me iré; Hicimos un trato; Tiene que ser pecado; Silencio
+Roberto Carlos: Amigo; Detalles; Cama y mesa; Lady Laura; Un millón de amigos; Tú en mi vida
+Raphael: Yo soy aquel; Como yo te amo
+José Luis Perales: ¿Y cómo es él?; Te quiero; Un velero llamado Libertad; El amor; Me llamas; Celos de mi guitarra; Por qué te vas; Y te vas; Quisiera decir tu nombre; La llamaban loca; Canción de otoño; Gente maravillosa; Que canten los niños; Navidad; Samaritanas del amor; América; No te vayas nunca
+Miguel Bosé: Si tú no vuelves; Te amaré; Amante bandido; Morir de amor; Nena; Olvídame tú; Aire soy; Linda; Don Diablo; Sevilla; Los chicos no lloran; Como un lobo; Te comería el corazón; Duende; Nada particular
+Mecano: Hijo de la luna; Me cuesta tanto olvidarte; Cruz de navajas; Mujer contra mujer
+Laura Pausini: La soledad; Se fue; Amores extraños; Gente; Las cosas que vives; Inolvidable; En ausencia de ti; Escucha a tu corazón; Emergencia de amor; Cuando se ama; Mi respuesta; Dos enamorados; El mundo que soñé; Entre tú y mil mares; Un error de los grandes; Volveré junto a ti; Quiero decirte que te amo; Fíate de mí; Viviré; Siento; Surrender; Escucha atento; Como si no nos hubiéramos amado; Víveme; Bendecida pasión; Yo canto; Dispárame, dispara; En cambio no; Un hecho obvio; Primavera anticipada; Bienvenido; Jamás abandoné; Bastaba; Limpio; Lado derecho del corazón; En la puerta de al lado; Nadie ha dicho; Novedad; Él no está por ti; Durar; Yo sí
+Lara Fabian: Adagio; Je t'aime; Quédate
+Frank Sinatra: My Way; Fly Me to the Moon; Strangers in the Night; New York, New York
+Christopher Cross: Sailing; Arthur's Theme; Think of Laura; Ride Like the Wind
+Luis Miguel: La incondicional; Culpable o no; Hasta que me olvides; Entrégate; Ahora te puedes marchar; No me platiques más; Inolvidable; La puerta; La barca; Te extraño; Usted; Contigo en la distancia; Mucho corazón; La mentira; Cuando vuelva a tu lado; No sé tú; Cómo; El día que me quieras; Sin ti; Somos novios; La media vuelta; Solamente una vez; Todo y nada; Historia de un amor; Como yo te amé; Nosotros; Yo sé que volverás; Delirio; Voy a apagar la luz; Contigo aprendí; Sabor a mí; Por debajo de la mesa; La gloria eres tú; Amanecer; Encadenados; Bésame mucho; Contigo; Noche de ronda; El reloj; Júrame; De quererte así; Uno; Mañana de carnaval; ¿Qué sabes tú?; Tú me acostumbraste; Perfidia; Amor, amor, amor; Cómo duele; Toda una vida; El tiempo que te quede libre; Amorcito corazón; La última noche; Volver; Al que me siga
+Cristian Castro: Azul; No podrás
+Camila: Todo cambió; Aléjate de mí
+Sin Bandera: Entra en mi vida; Te vi venir
+Enrique Iglesias: Hero; Experiencia religiosa
+Camilo Sesto: Vivir así es morir de amor; Perdóname
+Elton John: Your Song; Can You Feel the Love Tonight
+Billy Joel: Piano Man; Just the Way You Are; She's Always a Woman; Honesty
+ABBA: Dancing Queen; Knowing Me, Knowing You; Take a Chance on Me; Mamma Mia; Lay All Your Love on Me; Super Trouper; I Have a Dream; The Winner Takes It All; Money, Money, Money; S.O.S.; Chiquitita; Fernando; Voulez-Vous; Gimme! Gimme! Gimme!; Does Your Mother Know; One of Us; The Name of the Game; Thank You for the Music; Waterloo
+Richard Clayderman: Balada para Adelina [adeline]; Mariage d'amour; Lettre à ma mère; A comme amour; Souvenirs d'enfance; Les fleurs sauvages; Lyphard Melodie; Murmures; Coup de coeur; Ballade pour une rose; Rondo pour un tout petit enfant; Lady Di
+Raúl Di Blasio: Barroco; Corazón de niño; Piano [piano blasio]; Otoñal; Hasta que te conocí
+Ottmar Liebert: Barcelona Nights; Santa Fe
+Gabriella Quevedo (versiones): Hotel California; Another Brick in the Wall
+Gheorghe Zamfir: El pastor solitario [lonely shepherd]
+Gipsy Kings: A mi manera; Un amor
+Yiruma: River Flows in You
+Ludovico Einaudi: Nuvole Bianche
+Joe Hisaishi: Merry-Go-Round of Life
+Whitesnake: Is This Love; Here I Go Again
+Richard Marx: Right Here Waiting
+Phil Collins: Against All Odds
+Guns N' Roses: November Rain
+Eric Clapton: Tears in Heaven

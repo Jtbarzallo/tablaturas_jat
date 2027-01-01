@@ -7,6 +7,12 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 1 ene 2027 — 🎵 Carpetas de canciones
+**Pedido de Jorge (por voz):** la lista de canciones también en Tablaturas; carpetas para encontrarlas por artista o por nombre de canción, en orden alfabético; amigable en un teléfono pequeño.
+**Cómo funciona** (`Catalogo.kt`): el botón del inicio abre dos formas, «Por artista» y «Por canción» (una carpeta por letra), con buscador que no necesita tildes. ✔ = ya la tiene (guardada en la app o archivo del celular) y se abre al tocarla; las demás llevan a buscarla en MuseScore. Atrás vuelve a las carpetas.
+**La lista** es `assets/pedidas.txt`, copia de `canciones/pedidas.txt` del repositorio HTML-GitHub-: si allá se agrega una, hay que copiarla aquí. Son solo nombres: las canciones tienen dueño y no se incluyen.
+**Pruebas:** `pruebas/catalogo/PruebaCatalogo.kt` y pasos nuevos en `probar_app.py` con pantalla de 320 puntos.
+
 ## 1 ene 2027 — 📁 Mis archivos XML
 **Pedido de Jorge:** un botón para que quede guardada la carpeta donde están sus archivos XML; no sabía si lo que abre desde la descarga queda guardado en la app.
 **Cómo funciona** (`Carpeta.kt`): el primer botón del inicio busca en todo el celular .mxl, .musicxml, .xml (solo si por dentro es partitura), .mid y .gp3/4/5; lo más nuevo primero, sin repetidas. Busca de nuevo cada vez que se entra, así que lo recién bajado aparece solo. Al volver de MuseScore lleva a esta lista.
