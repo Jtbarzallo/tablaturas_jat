@@ -7,6 +7,14 @@ Cada cambio, de lo más nuevo a lo más antiguo. Antes de cada cambio se revisa 
 
 ---
 
+## 1 ene 2027 — 📁 Mis archivos XML
+**Pedido de Jorge:** un botón para que quede guardada la carpeta donde están sus archivos XML; no sabía si lo que abre desde la descarga queda guardado en la app.
+**Cómo funciona** (`Carpeta.kt`): el primer botón del inicio busca en todo el celular .mxl, .musicxml, .xml (solo si por dentro es partitura), .mid y .gp3/4/5; lo más nuevo primero, sin repetidas. Busca de nuevo cada vez que se entra, así que lo recién bajado aparece solo. Al volver de MuseScore lleva a esta lista.
+**Por qué no se elige carpeta:** Android 11 o más nuevo no deja elegir «Descargas», que es donde Chrome guarda. Se usa el permiso «Acceso a todos los archivos» (se da una vez); la app solo lee.
+**Lo que se abre desde la descarga sí queda guardado:** en «Importadas» o «Canciones con sus pistas», con copia en Descargas/ReproductorJAT/Tablaturas. En la lista nueva sale con ✔.
+**Pruebas:** PruebaCarpeta (5000 archivos, facturas, vacíos, repetidas, ocultos): todo bien. Las pantallas, en el Android simulado (fotos 60 a 65).
+**Pendiente:** que Jorge lo pruebe en su celular.
+
 ## 27 dic 2026 — 🎸 Guitarra de verdad al abrir MIDI y partituras
 **Lo que dijo Jorge:** el sonido sigue siendo de sintetizador; no suena a guitarra.
 **Causas encontradas:** 1) una sola grabación por nota, que se repetía calcada; 2) el apagado de cuerdas se hacía con ruido por computadora; 3) al abrir MIDI o MusicXML se perdía la fuerza de cada nota y todo sonaba parejo; 4) una guitarra escrita en varios canales MIDI se partía en dos pistas y solo se oía una.

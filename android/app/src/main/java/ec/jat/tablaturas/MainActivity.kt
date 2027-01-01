@@ -247,7 +247,7 @@ class MainActivity : Activity() {
     // ---------------- Pantalla 1: guitarras separadas ----------------
 
     private fun mostrarLista() {
-        enLista = true; mesa = null; enMesa = false
+        enLista = true; mesa = null; enMesa = false; deCarpeta = false; enCarpeta = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pantalla("Tablaturas JAT") {
             addView(texto("Elige una guitarra separada y la app arma su tablatura. Es aproximada: revísala con el oído.", 16f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) })
@@ -264,6 +264,9 @@ class MainActivity : Activity() {
             addView(texto("También puedes compartir un archivo o una tablatura copiada desde otra app → «Tablaturas JAT».", 14f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
             addView(boton("⬇ Actualizar la app (tienes la ${versionMia()})", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { actualizar() } },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(boton("📁 Mis archivos XML", VERDE).apply { textSize = 20f; setOnClickListener { misArchivos() } }, 1,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(texto("Muestra solo todas las partituras que tienes en el celular, también las que acabas de descargar.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 2)
             val canciones = canciones()
             if (canciones.isNotEmpty()) {
                 addView(texto("🎚 Canciones con sus pistas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -480,7 +483,7 @@ class MainActivity : Activity() {
     private var voces = listOf<String>()
     private val silencio = HashSet<Int>()
     private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false) {
-        enLista = false; enMesa = false; cerrarPaso()
+        enLista = false; enMesa = false; enCarpeta = false; cerrarPaso()
         tituloActual = titulo; reabrir = { ver(titulo, audio, bloques, ritmo, nombres, re) }
         pararMusica()
         Tablatura.sextaRe = re
@@ -974,17 +977,72 @@ class MainActivity : Activity() {
     /** Al volver de Chrome: un toque para elegir lo que se bajó. */
     override fun onResume() {
         super.onResume()
+        if (esperaPermiso) { esperaPermiso = false; if (leeTodo()) mostrarCarpeta() }
         val url = prefs.getString("enChrome", null) ?: return
         val hace = System.currentTimeMillis() - prefs.getLong("enChromeT", 0)
         if (hace < 1500) return                      // todavía se está abriendo Chrome
         prefs.edit().remove("enChrome").apply()
         if (hace > 3 * 3600_000L || trabajando) return
         AlertDialog.Builder(this).setTitle("¿Ya bajaste la música?")
-            .setMessage("Se abrirá la carpeta Descargas. Toca el archivo que bajaste (termina en .mxl, .musicxml o .mid).")
-            .setPositiveButton("Elegir el archivo") { _, _ -> elegir(REQ_IMPORTAR, "*/*", true) }
+            .setMessage(if (leeTodo()) "La que acabas de bajar sale primera en la lista." else "Se abrirá la carpeta Descargas. Toca el archivo que bajaste (termina en .mxl, .musicxml o .mid).")
+            .setPositiveButton(if (leeTodo()) "Ver mis archivos" else "Elegir el archivo") { _, _ -> if (leeTodo()) mostrarCarpeta() else elegir(REQ_IMPORTAR, "*/*", true) }
             .setNeutralButton("Volver a Chrome") { _, _ -> abrirChrome(url) }
             .setNegativeButton("Cerrar", null).show()
     }
+
+    // ---------------- 📁 Mis archivos XML: la app los encuentra sola ----------------
+
+    /** Se está viendo una canción abierta desde «Mis archivos XML»: atrás vuelve ahí. */
+    private var deCarpeta = false
+    private var enCarpeta = false
+    private var esperaPermiso = false
+    private fun leeTodo() = if (Build.VERSION.SDK_INT >= 30) android.os.Environment.isExternalStorageManager() else tienePermiso()
+
+    private fun misArchivos() {
+        if (trabajando) return
+        if (leeTodo()) { mostrarCarpeta(); return }
+        if (Build.VERSION.SDK_INT < 30) { pedirPermisos(); return }
+        AlertDialog.Builder(this).setTitle("Un permiso, una sola vez")
+            .setMessage("Para encontrar sola tus partituras, la app necesita permiso para ver los archivos del celular. Solo los lee: no borra ni cambia nada, y no los envía a ningún lado.\n\n1. Toca «Dar permiso».\n2. Prende el interruptor de Tablaturas JAT.\n3. Regresa con la flecha de atrás.")
+            .setPositiveButton("Dar permiso") { _, _ ->
+                esperaPermiso = true
+                try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) }
+                catch (e: Exception) { try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (e2: Exception) { esperaPermiso = false; toast("No pude abrir los permisos del celular") } }
+            }.setNegativeButton("Ahora no", null).show()
+    }
+
+    private fun mostrarCarpeta() {
+        pararMusica(); enLista = false; enMesa = false; mesa = null; deCarpeta = false
+        pantalla("📁 Mis archivos XML") {
+            addView(boton("← Volver", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { mostrarLista() } })
+            addView(texto("Buscando en tu celular…", 17f, GRIS).apply { setPadding(0, dp(12), 0, dp(8)) })
+        }
+        val c = contenido; enCarpeta = true; val info = c.getChildAt(1) as TextView
+        Thread {
+            @Suppress("DEPRECATION") val l = Carpeta.buscar(android.os.Environment.getExternalStorageDirectory())
+            val ya = yaImportados()
+            main.post {
+                if (!enCarpeta || contenido !== c) return@post      // ya se fue a otra pantalla
+                info.text = if (l.isEmpty()) "No encontré partituras en el celular. Descarga una (MusicXML o MIDI) y vuelve a entrar aquí." else "${l.size} encontradas, la más nueva primero. Toca una para abrirla.\n✔ = ya la abriste y quedó guardada en la app."
+                for (m in l) c.addView(boton("${if (sinClave(m.archivo.name) in ya) "✔" else "🎼"} ${m.titulo}", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply {
+                    textSize = 19f; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    setOnClickListener { abrirDeCarpeta(m.archivo) }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+            }
+        }.start()
+    }
+
+    private fun sinClave(n: String) = n.replace(Regex("^Partitura [0-9a-f]{12} - "), "")
+    private fun abrirDeCarpeta(f: File) {
+        Thread {
+            val b = try { if (f.length() > 20_000_000) null else f.readBytes() } catch (e: Exception) { null }
+            main.post { if (b == null) aviso("No pude leer «${f.name}».") else { importarBytes(b, sinClave(f.name)); deCarpeta = true } }
+        }.start()
+    }
+
+    /** Los nombres de los archivos que ya quedaron guardados en la app. */
+    private fun yaImportados(): Set<String> = (canciones().mapNotNull { d -> try { File(d, "datos.txt").useLines { it.firstOrNull() } } catch (e: Exception) { null } } +
+        importadas().mapNotNull { f -> try { f.useLines { ls -> ls.take(6).firstNotNullOfOrNull { Regex("Importada de «(.*?)» \\(").find(it)?.groupValues?.get(1) } } } catch (e: Exception) { null } }).toSet()
 
     // ---------------- Importar tablaturas de internet ----------------
 
@@ -994,8 +1052,8 @@ class MainActivity : Activity() {
     private fun importadas(): List<File> = carpetaImportadas().listFiles { f -> f.name.endsWith(".txt") }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
     private fun importarUri(u: Uri, unir: Boolean = false) {
-        prefs.edit().remove("enChrome").apply()
-        val nombre = nombreDe(u).replace(Regex("^Partitura [0-9a-f]{12} - "), "")
+        prefs.edit().remove("enChrome").apply(); deCarpeta = false
+        val nombre = sinClave(nombreDe(u))
         Thread {
             val bytes = try { contentResolver.openInputStream(u)!!.use { it.readBytes() } } catch (e: Exception) { null }
             main.post { if (bytes == null) aviso("Android no me dejó leer ese archivo.\n\nÁbrelo desde aquí: toca «📥 Importar tablatura» y elígelo en Descargas.") else importarBytes(bytes, nombre, unir) }
@@ -1067,7 +1125,7 @@ class MainActivity : Activity() {
     private fun volver() {
         pararMusica()
         val m = mesa
-        if (m != null && !enMesa) mostrarMesa(m) else mostrarLista()
+        if (m != null && !enMesa) mostrarMesa(m) else if (deCarpeta && !enCarpeta) mostrarCarpeta() else mostrarLista()
     }
 
     private fun canciones(): List<File> = File(filesDir, "canciones").listFiles { f -> File(f, "datos.txt").exists() && File(f, "original").exists() }
@@ -1108,7 +1166,7 @@ class MainActivity : Activity() {
     private var hacerFinal: () -> Unit = {}
     private fun mostrarMesa(m: MesaAbierta) {
         pararMusica()
-        enLista = false; enMesa = true; mesa = m; m.sola = -1
+        enLista = false; enCarpeta = false; enMesa = true; mesa = m; m.sola = -1
         val gris = Color.parseColor("#EEEFF1")
         val y = m.y
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(8)) }

@@ -39,8 +39,11 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [x] 2026-12-26: 👍 Bajos con el pulgar en cualquier ritmo, con la otra cuerda gruesa a mitad de compás y el bajo que camina al cambiar de acorde. Idea de Jorge
 - [x] 2026-12-26: 👍 Dice qué cuerda toca el pulgar (6ª, 5ª o 4ª) en cada acorde, en el ritmo y en la tablatura. Idea de Jorge
 - [x] 2026-12-26: 🎤 Avisa cuándo empieza el canto y muestra la letra mientras se toca. Idea de Jorge
+- [x] 2027-01-01: 📁 «Mis archivos XML»: la app encuentra sola las partituras del celular, también las recién descargadas; ✔ en las ya guardadas. Pedido de Jorge
 
 ## Pendientes
+- [ ] 📁 Buscar por nombre dentro de «Mis archivos XML» cuando haya muchas (propuesta)
+- [ ] 📁 Al abrir la app, avisar «Bajaste una partitura nueva: ¿la abro?» (propuesta)
 - [ ] 🎤 Que la app escriba sola la letra, escuchando la pista de la voz (reconocimiento de voz dentro del celular) (propuesta)
 - [ ] 🎤 Corregir una línea de la letra que quedó corrida, tocándola cuando se canta (propuesta)
 - [ ] 🎓 Lección del pulgar: primero solo los bajos, después solo los dedos, y al final juntos (propuesta)

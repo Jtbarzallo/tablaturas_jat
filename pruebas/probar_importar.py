@@ -49,3 +49,13 @@ for _ in range(10):
     if 'cafe0002' in sh('content query --uri content://media/external/audio/media --projection _display_name'): break
 lista(); toca('Escoger instrumentos', 8); ok(espera(lambda: T('Hacer mi pista final (3 pistas)'), 25), 'escoger instrumentos: abre la mesa con las 3 pistas'); foto('52_escoger')
 toca('Silenciar Teclado', 3); ok(T('(2 pistas)'), 'quita el teclado'); toca('Hacer mi pista final'); time.sleep(1); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'hace la tablatura con los dos que quedan'); toca('Ver'); time.sleep(2); ok(T('· Guitarra + Voz (Fácil)'), 'lleva solo voz y guitarra'); foto('53_dos')
+# 📁 mis archivos XML: los encuentra sola
+lista(); toca('Mis archivos XML'); ok(T('Un permiso, una sola vez'), 'sin permiso, explica para qué es'); foto('60_permiso'); toca('Dar permiso'); time.sleep(3); foto('61_interruptor')
+sh(f'appops set --uid {P} MANAGE_EXTERNAL_STORAGE allow'); sh('input keyevent 4'); time.sleep(3)
+if not T('encontradas'): lista(); toca('Mis archivos XML')
+sh("echo '<factura/>' > /sdcard/Download/factura-9.xml"); sh("mkdir -p /sdcard/Download/Partituras"); adb('push', 'pruebas/importar/juntas.mxl', '/sdcard/Download/Partituras/Recien_bajada.mxl'); sh('touch /sdcard/Download/Partituras/Recien_bajada.mxl')
+ok(espera(lambda: T('encontradas'), 20), 'encuentra las partituras'); ok(T('✔ piano-prueba'), 'marca la que ya está guardada'); lista(); toca('Mis archivos XML'); time.sleep(3); foto('62_mis_archivos')
+ok(T('🎼 Recien bajada'), 'la recién descargada aparece sola, sin volver a elegir carpeta'); ok(not T('factura'), 'un .xml que no es música no sale')
+toca('Recien bajada'); ok(espera(lambda: T('Hacer mi pista final'), 25), 'la abre de un toque'); foto('63_abierta'); sh('input keyevent 4'); time.sleep(3); ok(T('encontradas') and T('✔ Recien bajada'), 'atrás vuelve a la lista, y ya sale guardada'); foto('64_guardada')
+toca('piano-prueba'); ok(espera(lambda: T('¿Cómo la arreglo'), 25), 'abre la de piano'); toca('Fácil'); espera(lambda: T('Lista para guitarra'), 40); toca('Ver'); time.sleep(1); ok(T('Velocidad'), 'se ve la tablatura'); sh('input keyevent 4'); time.sleep(3); ok(T('encontradas'), 'de la tablatura también vuelve a la lista'); sh('input keyevent 4'); time.sleep(1); ok(T('Otro audio'), 'y de ahí al inicio')
+lista(); foto('65_inicio')
