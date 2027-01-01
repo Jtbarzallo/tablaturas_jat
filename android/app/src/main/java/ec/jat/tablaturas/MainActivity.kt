@@ -1066,14 +1066,14 @@ class MainActivity : Activity() {
                     text = SpannableString("$t\n$d").apply { setSpan(android.text.style.RelativeSizeSpan(.82f), t.length, length, 0); setSpan(android.text.style.StyleSpan(Typeface.NORMAL), t.length, length, 0); setSpan(ForegroundColorSpan(GRIS), t.length, length, 0) }
                     typeface = Typeface.DEFAULT; if (x.abrir == null) background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#C9CED3")) }
                     textSize = 18f; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "$t, $d"
-                    setOnClickListener { x.abrir?.invoke() ?: abrirChrome("https://musescore.com/sheetmusic?text=" + Uri.encode("${x.titulo} ${x.artista.substringBefore(" (").replace("La La Land", "")} guitar".replace(Regex(" +"), " "))) }
+                    setOnClickListener { x.abrir?.invoke() ?: buscarGratis(x.titulo, x.artista) }
                 }
                 fun cuantas(n: Int) = "$n " + if (n == 1) "canción" else "canciones"
                 lateinit var bA: Button; lateinit var bC: Button
                 fun pinta() {
                     for ((b, si) in listOf(bA to porArtista, bC to !porArtista)) { b.background = GradientDrawable().apply { setColor(if (si) VERDE else gris); cornerRadius = dp(12).toFloat() }; b.setTextColor(if (si) Color.WHITE else TEXTO) }
                     res.removeAllViews(); val q = campo.text.toString()
-                    if (q.isNotBlank()) { val r = Catalogo.buscar(l, q); info.text = if (r.isEmpty()) "No está en la lista. Prueba con otra palabra." else cuantas(r.size); for (x in r.take(120)) res.addView(fila(x, true), ancho()); return }
+                    if (q.isNotBlank()) { val r = Catalogo.buscar(l, q); info.text = if (r.isEmpty()) "No está en la lista. Puedes buscarla en internet:" else cuantas(r.size); for (x in r.take(120)) res.addView(fila(x, true), ancho()); if (r.isEmpty()) res.addView(boton("🔎 Buscar «${q.trim()}»", VERDE).apply { setOnClickListener { buscarGratis(q.trim(), "") } }, ancho()); return }
                     val cs = Catalogo.carpetas(l, porArtista); info.text = "${cuantas(l.size)} en ${cs.size} carpetas. ✔ = ya la tienes."
                     for ((nom, son) in cs) {
                         val n = son.count { it.abrir != null }; val pie = "  ${son.size}" + if (n > 0) " · ✔ $n" else ""
@@ -1087,10 +1087,19 @@ class MainActivity : Activity() {
                 dos.addView(bA, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }); dos.addView(bC, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 campo.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(e: android.text.Editable?) = pinta(); override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {} })
                 c.addView(dos, ancho()); c.addView(campo, ancho()); c.addView(info); c.addView(res)
-                c.addView(texto("Las que no tienen ✔ tienen dueño y no vienen incluidas. Toca una para buscarla en MuseScore, bájala en MusicXML y vuelve: la app la encuentra sola. Algunas páginas cobran.", 15f, GRIS).apply { setPadding(0, dp(8), 0, dp(20)) })
+                c.addView(texto("Las que no tienen ✔ tienen dueño y no vienen incluidas. Toca una y escoge dónde buscarla: son páginas gratis, sin suscripción. Bájala en Guitar Pro, MusicXML o MIDI y vuelve.", 15f, GRIS).apply { setPadding(0, dp(8), 0, dp(20)) })
                 pinta()
             }
         }.start()
+    }
+
+    /** Páginas gratis y sin cuenta (las mismas de Piano JAT y Fingerstyle JAT, canciones/catalogo.js): Jorge no quiere las que piden suscripción. */
+    private fun buscarGratis(titulo: String, artista: String) {
+        val a = artista.substringBefore(" (").replace("La La Land", "").trim(); val todo = "$titulo $a".trim()
+        val no = "musescore.com ultimate-guitar.com songsterr.com scribd.com musicnotes.com sheetmusicplus.com sheetmusicdirect.com virtualsheetmusic.com jellynote.com flat.io".split(' ').joinToString(" ") { "-site:$it" }
+        val sitios = listOf("GProTab (Guitar Pro)" to "https://gprotab.net/en/search?q=" + Uri.encode(titulo), "BitMidi (MIDI)" to "https://bitmidi.com/search?q=" + Uri.encode(todo), "MIDI World (MIDI)" to "https://www.midiworld.com/search/?q=" + Uri.encode(titulo),
+            "Google (revisa que sea gratis)" to "https://www.google.com/search?q=" + Uri.encode("$todo (\"guitar pro\" OR gp5 OR musicxml OR midi) gratis $no"))
+        AlertDialog.Builder(this).setTitle("🔎 $titulo").setItems(sitios.map { it.first }.toTypedArray()) { _, i -> abrirChrome(sitios[i].second) }.setNegativeButton("Cerrar", null).show()
     }
 
     private fun sinClave(n: String) = n.replace(Regex("^Partitura [0-9a-f]{12} - "), "")
