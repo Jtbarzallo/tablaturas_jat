@@ -325,6 +325,7 @@ Vale para «Solo las notas», la lección, la mesa de pistas y al tocar un núme
 - Inicio con cuatro botones; en la canción quedan abajo ⏮, tocar/pausar y practicar; lo demás en ☰.
 **Respaldo (Descargas/ReproductorJAT/Tablaturas):** el avance va dentro del .txt de cada canción; «Mi práctica» guarda los días; «Mi grabación», la última de cada estrofa.
 **Supervisor (un segundo agente):** encontró 21 fallos. Corregidos 20: la práctica y el afinador quedaban sordos al volver de una llamada; «al ritmo» calificaba mal a quien tocaba bien; abrir otra vez una partitura borraba el avance; los días se perdían al reinstalar; nombres de notas equivocados en algunas escalas, y otros. Queda: en Android 8 y 9 no hay copia en Descargas (Jorge usa uno más nuevo).
+**Segunda revisión del supervisor:** 7 fallos más, todos corregidos (el que impedía entregar: «Al ritmo» quedaba sordo al volver a la app).
 **Pruebas duras (computadora, grabaciones reales de guitarra):** 160 de 160 notas sueltas; 0 equivocadas aceptadas de 1.076; al ritmo 10 de 10, también 0,1 s tarde; afinador 98 de 98; 48 escalas; 300 canciones al azar.
 **Falta probar:** el micrófono del celular con la guitarra de Jorge. Con una voz fuerte cerca puede marcar rojos falsos.
 **Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pantallas ✔ 4) supervisor ✔ 5) pruebas ✔ 6) bitácora ✔ 7) GitHub ✔ 8) que Jorge pruebe

@@ -84,8 +84,11 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
 
     /** Lo ganado que todavía no se guarda. */
     private var pendiente = false; private var alMic: (() -> Unit)? = null; private var alRitmo: ((Oreja.Oido) -> Unit)? = null
-    override fun callar() { if (pendiente) hecho(); super.callar(); alMic = null; alRitmo = null; mic.cinta = null; callaCinta(); alBien = null; alMal = null }
+    override fun callar() { if (pendiente) hecho(); super.callar(); llama = Practicar::notaDe; alMic = null; alRitmo = null; mic.cinta = null; callaCinta(); alBien = null; alMal = null }
     override fun atras() { if (vista == "plan") { cerrar(); salir() } else if (vista == "vaiven") postura(true) else if (vista == "mezcla" && escalas.isNotEmpty()) escala(escalas[0], false) else plan() }
+    override fun dormir() { val q = alRitmo; val m = alMic; super.dormir(); alRitmo = q; alMic = m }
+    /** Cómo se llama una nota: en la escala, con el nombre que esa escala le da. */
+    private var llama: (Int) -> String = Practicar::notaDe
     private fun midis(c: Map<Int, Int>) = c.map { (cu, t) -> Tablatura.alAire(cu) + t }
     private fun grande(t: String, c: Int = TEXTO) = cuerpo.addView(texto(t, 19f, c), abajo(10))
 
@@ -104,7 +107,7 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
         pide = ms; aviso = dice; malas = 0; gris((if (mic.prendido) "👂 " else "👉 ") + dice); mic.poner(ms)
         alBien = { alBien = null; alMal = null; mic.poner(emptyList()); val si = malas == 0; vistas++; if (si) aprimera++; puntos(if (si) 10 else 5); verde(if (si) "✔ ¡Bien!  +10" else "✔ Ahora sí  +5"); bien(si) }
         alMal = { m -> malas++; val cerca = ms.minByOrNull { Math.abs(it - m) }!!; val dif = m - cerca
-            rojo("✖ Sonó ${Practicar.notaDe(m)}" + (if (ms.size == 1) " y debe ser ${Practicar.notaDe(ms[0])}." else ". Falta alguna cuerda.") + "\n" + (if (ms.size == 1 && ms[0] in (0..5).map { Tablatura.alAire(it) } && Math.abs(dif) in 1..2) "Si tocaste esa cuerda al aire, está desafinada: usa el afinador." else if (malas % 4 == 0) "Si no tocaste nada, hay mucho ruido o voces cerca." else dice)); alMalo?.invoke() }
+            rojo("✖ Sonó ${llama(m)}" + (if (ms.size == 1) " y debe ser ${llama(ms[0])}." else ". Falta alguna cuerda.") + "\n" + (if (ms.size == 1 && ms[0] in (0..5).map { Tablatura.alAire(it) } && Math.abs(dif) in 1..2) "Si tocaste esa cuerda al aire, está desafinada: usa el afinador." else if (malas % 4 == 0) "Si no tocaste nada, hay mucho ruido o voces cerca." else dice)); alMalo?.invoke() }
     }
     private var alMalo: (() -> Unit)? = null
     override fun cambioMic() { if (::bMic.isInitialized) { bMic.text = if (mic.prendido) "👂 Te escucho" else "🎤 Escúchame"; bMic.background = Relieve.boton(a, if (mic.prendido) VERDE else AZUL) }
@@ -197,11 +200,11 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
         fun dice(s: Practicar.Sitio) = "Nota ${i + 1} de ${rec.size}: cuerda ${6 - s.cuerda}, " + if (s.traste == 0) "al aire" else "traste ${s.traste}, dedo ${s.dedo}"
         fun toca() { if (i >= rec.size) { val p = 100 * aprimera / rec.size; val antes = av.escalas[e.clave] ?: 0; av.escalas[e.clave] = maxOf(antes, p); hecho(); fin(if (p >= 90) "¡Escala dominada!" else "¡Terminaste la escala!", (if (antes in 1 until p) "Mejoraste: antes $antes de 100, ahora $p. " else "") + if (!completa) "Cuando te salga fácil, prueba la completa: sube y baja." else "Ahora búscala en la canción: la melodía camina por estas notas."); return }
             val s = rec[i]; marca(s); alMalo = { brazo.mal = true; brazo.invalidate() }; espera(listOf(s.midi), dice(s)) { brazo.hechas = rec.take(i + 1).map { it.cuerda to it.traste }.toSet(); brazo.invalidate(); i++; main.postDelayed({ toca() }, 130) } }
-        fun para() { oye = false; main.removeCallbacksAndMessages(null); bOir.text = "▶ Óyela"; toca() }
+        fun para() { oye = false; mic.oreja.taparse(450); main.removeCallbacksAndMessages(null); bOir.text = "▶ Óyela"; toca() }
         fun camina(q: Int) { if (!oye) return; if (q >= rec.size) { i = 0; para(); return }; val s = rec[q]; i = q; marca(s); gris("🔊 " + dice(s)); sonido.tocar(listOf(s.midi)); main.postDelayed({ camina(q + 1) }, (45000L / av.vel).coerceAtLeast(300)) }
         bOir = boton("▶ Óyela", CLARO, OSCURO) { if (oye) para() else { oye = true; alBien = null; alMal = null; mic.poner(emptyList()); main.removeCallbacksAndMessages(null); bOir.text = "⏸ Pausa"; camina(if (i >= rec.size) 0 else i) } }.apply { contentDescription = "Oír la escala" }
         cuerpo.addView(velocidad(), abajo(8))
-        pie.addView(fila(bOir, bMic), abajo(6)); pie.addView(fila(boton("◀ Escalera", PLOMO, TEXTO) { plan() }, boton("✔ Ya me sale", VERDE) { av.escalas[e.clave] = av.escalas[e.clave] ?: 0; hecho(); plan() }), abajo(8)); escucha(); cambioMic(); toca(); rearmar = { para() }
+        pie.addView(fila(bOir, bMic), abajo(6)); pie.addView(fila(boton("◀ Escalera", PLOMO, TEXTO) { plan() }, boton("✔ Ya me sale", VERDE) { av.escalas[e.clave] = av.escalas[e.clave] ?: 0; hecho(); plan() }), abajo(8)); llama = e::nota; escucha(); cambioMic(); toca(); rearmar = { para() }
     }
     /** 🔀 Cuatro notas de la escala y un rasgueo: las dos manos trabajan, como en una canción. */
     private fun intercalado(e: Practicar.Escala) {
@@ -214,10 +217,10 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
             else { val f = forma(x.acorde); val t = f.cuerdas.values.filter { it > 0 }; brazo.puntos = emptyList(); brazo.pista = null; brazo.equis = true; brazo.poner(f.cuerdas, f.dedos, if (t.max() <= 5) 1 else t.min()); midis(f.cuerdas) to "${q + 1} de ${rec.size}: ↓ rasga este acorde hacia abajo (${Acompanar.letra(x.acorde)}, ${Acompanar.nombre(x.acorde)})" } }
         fun sonar(q: Int) { val x = rec[q]; if (x.sitio != null) sonido.tocar(listOf(x.sitio.midi)) else sonidoDe(forma(x.acorde).cuerdas) }
         fun toca() { if (i >= rec.size) { hecho(); fin("¡Las dos manos juntas!", "Repítelo un poco más rápido cada vez, sin perder la limpieza."); return }; val (ms, t) = muestra(i); alMalo = { brazo.mal = true; brazo.invalidate() }; espera(ms, t) { i++; main.postDelayed({ toca() }, 180) } }
-        fun para() { oye = false; main.removeCallbacksAndMessages(null); b.text = "▶ Óyelo"; toca() }
+        fun para() { oye = false; mic.oreja.taparse(450); main.removeCallbacksAndMessages(null); b.text = "▶ Óyelo"; toca() }
         fun camina(q: Int) { if (!oye) return; if (q >= rec.size) { i = 0; para(); return }; i = q; gris("🔊 " + muestra(q).second); sonar(q); main.postDelayed({ camina(q + 1) }, (45000L / av.vel).coerceAtLeast(300) * if (rec[q].sitio == null) 2 else 1) }
         b = boton("▶ Óyelo", CLARO, OSCURO) { if (oye) para() else { oye = true; alBien = null; alMal = null; mic.poner(emptyList()); main.removeCallbacksAndMessages(null); b.text = "⏸ Pausa"; camina(if (i >= rec.size) 0 else i) } }.apply { contentDescription = "Oír el ejercicio" }
-        pie.addView(fila(b, bMic), abajo(6)); pie.addView(fila(boton("◀ Escala", PLOMO, TEXTO) { escala(e, false) }, boton("✔ Ya me salió", VERDE) { main.removeCallbacksAndMessages(null); if (oye) para() else { i++; toca() } }), abajo(8)); escucha(); cambioMic(); toca(); rearmar = { para() }
+        pie.addView(fila(b, bMic), abajo(6)); pie.addView(fila(boton("◀ Escala", PLOMO, TEXTO) { escala(e, false) }, boton("✔ Ya me salió", VERDE) { main.removeCallbacksAndMessages(null); if (oye) para() else { i++; toca() } }), abajo(8)); llama = e::nota; escucha(); cambioMic(); toca(); rearmar = { para() }
     }
     /** − y + para ir más lento o más rápido; se recuerda en cada canción. */
     private fun velocidad(alCambiar: () -> Unit = {}): View { val t = texto("", 18f, TEXTO, true).apply { gravity = Gravity.CENTER }; fun p() { t.text = "Velocidad ${av.vel} %" }; p()
@@ -283,7 +286,7 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
                 if (guia) { if (i >= 0) gris("🔊 " + corto(i)) } else { val q = if (i < 0) 0 else if (i + 1 < golpes.size && t - .07 * v > (golpes[i].t + golpes[i + 1].t) / 2) i + 1 else i      // desde la mitad del camino ya se espera la que viene
                     if (mic.prendido && q != pedido) { pedido = q; tab?.malo = false; if (cuenta(q)) cual[mic.poner(midis(golpes[q].cuerdas), true)] = q else mic.poner(emptyList(), true); if (i >= 0) gris("👉 " + corto(q)) } else if (!mic.prendido && i >= 0) gris("👉 " + corto(i)) } }
             main.postDelayed(this, 25) } }
-        fun pausa() { va = false; val t = ahora(); resto = mic.cinta; mic.cinta = null; sonido.detener(); main.removeCallbacksAndMessages(null); mic.poner(emptyList()); desde = golpes.lastOrNull { it.t <= (t ?: desde) + .03 }?.t ?: golpes[0].t; bPlay.text = "▶ Seguir"; gris("⏸ En pausa") }
+        fun pausa() { va = false; val t = ahora(); resto = mic.cinta ?: resto; mic.cinta = null; sonido.detener(); main.removeCallbacksAndMessages(null); mic.poner(emptyList()); desde = golpes.lastOrNull { it.t <= (t ?: desde) + .03 }?.t ?: golpes[0].t; bPlay.text = "▶ Seguir"; gris("⏸ En pausa") }
         fun empieza(conGuia: Boolean) { if (va) { pausa(); return }; callaCinta(); mic.cinta = null; if (desde == golpes[0].t || conGuia) resto = null; guia = conGuia; v = av.vel / 100.0; va = true; pedido = -1; if (desde == golpes[0].t) bien.clear(); bPlay.text = "⏸ Pausa"
             if (guia) sonido.tocarTablatura(golpes.filter { it.t >= desde - .001 }, v, 4, tic) {} else { mic.oreja.taparse((4 * tic / v * 1000 - 350).toInt().coerceAtLeast(0)); sonido.tocarClics(4, tic / v); t0 = SystemClock.uptimeMillis() }; main.post(paso) }
         cuerpo.addView(velocidad { if (va) pausa() }, abajo(8)); comparar()?.let { cuerpo.addView(texto("Tu última grabación de esta estrofa:", 16f, GRIS), abajo(8)); cuerpo.addView(it, abajo(4)) }; bPlay = boton("▶ Tocar", VERDE) { empieza(false) }.apply { textSize = 22f; contentDescription = "Tocar o pausar" }

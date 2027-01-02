@@ -48,7 +48,8 @@ object Practicar {
     // ---------------- 🎼 Escalas ----------------
     /** [raiz] 0 = Do. [parte]: cuántas notas de cada 100 de la canción son de esta escala. */
     class Escala(val raiz: Int, val modo: Int, val parte: Int) { val notas = MODOS[modo].map { (raiz + it) % 12 }; private val escritas = escribir(raiz, MODOS[modo]); val nombre = escritas[0] + " " + DICHO[modo]; val clave = "$raiz-$modo"
-        fun dichas() = escritas }
+        fun dichas() = escritas
+        fun nota(m: Int) = notas.indexOf(m % 12).let { if (it >= 0) escritas[it] else notaDe(m) } }
     private val NOTA = arrayOf("Do", "Do sostenido", "Re", "Mi bemol", "Mi", "Fa", "Fa sostenido", "Sol", "La bemol", "La", "Si bemol", "Si")
     private val MODOS = arrayOf(intArrayOf(0, 2, 4, 5, 7, 9, 11), intArrayOf(0, 2, 3, 5, 7, 8, 10), intArrayOf(0, 2, 3, 5, 7, 8, 11), intArrayOf(0, 1, 4, 5, 7, 8, 10))
     private val LETRAS = arrayOf("Do", "Re", "Mi", "Fa", "Sol", "La", "Si"); private val BLANCAS = intArrayOf(0, 2, 4, 5, 7, 9, 11); private val SIGNO = arrayOf(" doble bemol", " bemol", "", " sostenido", " doble sostenido")
@@ -82,12 +83,12 @@ object Practicar {
         val usa = todos.filter { it.voz == 0 }.flatMap { it.cuerdas.values }
         // junto a la cabeza es lo más fácil: solo se va arriba si ahí casi no se toca
         val p = (listOf(0) + (2..12)).maxByOrNull { q -> usa.count { it in q..q + 4 } * (if (q == 0) 1.25 else 1.0) - q * .001 }!!
-        return (0..5).flatMap { c -> val hasta = if (c == 5) p + 4 else minOf(p + 4, p + Tablatura.alAire(c + 1) - Tablatura.alAire(c) - 1)
+        return (0..5).flatMap { c -> val hasta = if (c == 5) p + 4 else minOf(if (p == 0) 5 else p + 4, p + Tablatura.alAire(c + 1) - Tablatura.alAire(c) - 1)
             (p..hasta).filter { (Tablatura.alAire(c) + it) % 12 in e.notas }.map { Sitio(c, it, if (it == 0) 0 else if (p == 0) minOf(4, it) else minOf(4, it - p + 1)) } }.sortedBy { it.midi }
     }
     /** Corta: desde la nota que le da nombre, ocho notas. Completa: todo el dibujo, de ida y vuelta. */
     fun recorrido(l: List<Sitio>, e: Escala, completa: Boolean): List<Sitio> {
-        val i = l.indexOfFirst { it.midi % 12 == e.raiz }.coerceAtLeast(0); if (!completa) return l.drop(i).take(8)
+        val raices = l.indices.filter { l[it].midi % 12 == e.raiz }; val i = raices.firstOrNull { l.getOrNull(it + 7)?.midi == l[it].midi + 12 } ?: raices.firstOrNull() ?: 0; if (!completa) return l.drop(i).take(8)
         return l + l.dropLast(1).asReversed()
     }
 
@@ -133,7 +134,7 @@ object Practicar {
         val v = viejo.replace("\r", "").split('\n').filter { PROPIAS.matches(it) }; if (v.isEmpty()) return nuevo; val hay = v.map { que(it) }.toSet()
         val l = nuevo.replace("\r", "").split('\n').filter { !PROPIAS.matches(it) || que(it) !in hay }; return (l.take(1) + v + l.drop(1)).joinToString("\n") }
     /** Al rehacer la tablatura cambian las estrofas de número: quedan los puntos, las posturas y las escalas. */
-    fun rehecha(viejo: String, nuevo: String): String { val a = leer(viejo); return if (a.puntos == 0 && a.posturas.isEmpty() && a.escalas.isEmpty()) nuevo else poner(nuevo, Avance(a.posturas, escalas = a.escalas, puntos = a.puntos, vel = a.vel, cuestan = a.cuestan)) }
+    fun rehecha(viejo: String, nuevo: String): String { val a = leer(viejo); val c = Letra.leerCantos(viejo); val l = Letra.leer(viejo); val n = if (l.isEmpty()) nuevo else Letra.poner(Letra.ponerCantos(nuevo, c), l); return if (a.puntos == 0 && a.posturas.isEmpty() && a.escalas.isEmpty()) n else poner(n, Avance(a.posturas, escalas = a.escalas, puntos = a.puntos, vel = a.vel, cuestan = a.cuestan)) }
     fun nombreNivel(n: Int) = if (n < 25) "Fácil" else if (n < 42) "Intermedio" else if (n < 60) "Difícil" else "Avanzado"
     /** Estrellas según cuántas notas de cada 100 salieron a la primera. */
     fun estrellas(p: Int) = if (p >= 90) 3 else if (p >= 70) 2 else 1
