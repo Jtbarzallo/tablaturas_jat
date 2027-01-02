@@ -21,13 +21,17 @@ def halla(t):
     t = t.lower(); ns = [(n, (n.get('text', '') + '|' + n.get('content-desc', '')).lower()) for n in nodos()]
     ns = [n for n, x in ns if t in x.split('|')] or [n for n, x in ns if t in x and len(t) > 2]
     if ns: return list(map(int, re.findall(r'\d+', ns[-1 if t == 'más opciones' else 0].get('bounds'))))
+AGREGAR = ('📁 Mis archivos XML', 'Mis archivos XML', '🎵 Carpetas de canciones', '📥 Importar', '📂 Abrir guardada', '🎵 Otro audio', '🔎 Buscar música en MuseScore'); LISTA = AGREGAR + ('Aprender paso a paso', 'Solo acordes', 'Para practicar')
+def exacto(t): return next((list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in nodos() if t in (n.get('text'), n.get('content-desc'))), None)
 MENU = ('Aprender paso a paso', 'Solo acordes', 'Ritmo del rasgueo', 'Solo las notas', 'Cejilla', 'Poner la letra', 'Más lento')
 def toca(t, baja=0):
     for _ in range(baja + 1):
         b = halla(t)
-        if not b and t in MENU:
-            m = halla('Menú de la canción')
-            if m: sh(f'input tap {(m[0]+m[2])//2} {(m[1]+m[3])//2}'); time.sleep(1); b = halla(t)
+        for puerta in ('Menú de la canción', 'Tocar', 'Agregar una canción'):      # los botones que guardan a otros
+            if b or not (t in MENU if puerta == 'Menú de la canción' else t in LISTA): continue
+            if puerta == 'Agregar una canción' and t not in AGREGAR: continue
+            m = exacto('➕ ' + puerta if puerta[0] == 'A' else puerta)
+            if m and (puerta != 'Tocar' or exacto('Mi progreso')): sh(f'input tap {(m[0]+m[2])//2} {(m[1]+m[3])//2}'); time.sleep(1.5); b = halla(t)
         if b and b[3] - b[1] > 40: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); return True
         sh('input swipe 100 1500 100 900 400'); time.sleep(.7)
     ok(False, 'no encontré el botón: ' + t); return False
@@ -183,7 +187,7 @@ if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); ok(T('C
 toca('Por canción'); ok(T('📁 A '), 'por canción: una carpeta por letra'); foto('40_letras'); b = next((list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in nodos() if 'EditText' in n.get('class', '')), None)
 if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); sh('input text perales%samerica'); time.sleep(2); ok(T('1 canción') and T('América'), 'el buscador encuentra sin tildes'); foto('41_buscar')
 if b: sh('input keyevent 4'); time.sleep(1); toca('América'); ok(T('MuseScore') and T('GProTab') and T('BitMidi'), 'muestra MuseScore y las páginas gratis'); foto('41_paginas'); toca('Cerrar'); b = halla('← Volver')
-sh('input keyevent 4'); time.sleep(2); ok(T('Mis archivos XML') or T('Otro audio'), 'atrás vuelve al inicio'); sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); abre(); time.sleep(2)
+sh('input keyevent 4'); time.sleep(2); ok(T('Agregar una canción'), 'atrás vuelve al inicio'); sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); abre(); time.sleep(2)
 exec(open('pruebas/probar_practica.py').read())      # 🪜 la escalera, el afinador, la pausa y el menú
 exec(open('pruebas/probar_importar.py').read())      # 📥 abrir .mxl por todas las puertas
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

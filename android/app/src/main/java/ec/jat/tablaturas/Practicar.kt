@@ -84,16 +84,42 @@ object Practicar {
         return l + l.dropLast(1).asReversed()
     }
 
+    /** Un paso del ejercicio intercalado: una nota de la escala o un rasgueo ([acorde] como en [Acompanar]: 0–11 mayor, 12–23 menor). */
+    class Toque(val sitio: Sitio?, val acorde: Int)
+    /** 🔀 Cuatro notas de la escala y un rasgueo, de subida y de bajada, con los acordes que salen de esa misma escala. */
+    fun intercalado(l: List<Sitio>, e: Escala): List<Toque> { val r = e.raiz; val M = { x: Int -> (r + x) % 12 }; val m = { x: Int -> 12 + (r + x) % 12 }
+        val ac = when (e.modo) { 0 -> listOf(M(0), M(5), M(7), M(0)); 1 -> listOf(m(0), m(5), M(10), m(0)); 2 -> listOf(m(0), m(5), M(7), m(0)); else -> listOf(M(0), M(1), M(1), M(0)) }
+        val corta = recorrido(l, e, false); return (corta + corta.asReversed()).chunked(4).flatMapIndexed { i, q -> q.map { Toque(it, -1) } + Toque(null, ac[i % 4]) } }
+
     // ---------------- avance, dentro del .txt de la tablatura (así tiene respaldo) ----------------
     /** [escalas]: clave → mejor resultado (0–100). [partes]: estrofa → estrellas (1–3). [vel]: a qué velocidad va (30–100). */
-    class Avance(val posturas: MutableSet<String> = HashSet(), val cambios: MutableSet<Int> = HashSet(), val partes: MutableMap<Int, Int> = HashMap(), val escalas: MutableMap<String, Int> = HashMap(), var puntos: Int = 0, var vel: Int = 50)
+    class Avance(val posturas: MutableSet<String> = HashSet(), val cambios: MutableSet<Int> = HashSet(), val partes: MutableMap<Int, Int> = HashMap(), val escalas: MutableMap<String, Int> = HashMap(), var puntos: Int = 0, var vel: Int = 50, /** postura → cuánto cuesta */ val cuestan: MutableMap<String, Int> = HashMap())
     fun leer(txt: String): Avance { val l = Regex("(?m)^Escalera de práctica: (.*)$").find(txt.replace("\r", ""))?.groupValues?.get(1)?.split(';')?.map { it.trim().substringAfter(' ', "").split(' ').filter { x -> x.isNotEmpty() } } ?: return Avance()
         fun pares(i: Int) = l.getOrNull(i)?.mapNotNull { x -> x.split('=').takeIf { it.size == 2 }?.let { q -> q[1].toIntOrNull()?.let { q[0] to it } } } ?: emptyList()
         return Avance(l[0].toHashSet(), l.getOrNull(1)?.mapNotNull { it.toIntOrNull()?.minus(1) }?.toHashSet() ?: HashSet(), pares(2).mapNotNull { (k, v) -> k.toIntOrNull()?.let { it - 1 to v.coerceIn(1, 3) } }.toMap(HashMap()), pares(3).toMap(HashMap()),
-            l.getOrNull(4)?.firstOrNull()?.toIntOrNull() ?: 0, l.getOrNull(5)?.firstOrNull()?.toIntOrNull()?.coerceIn(30, 100) ?: 50) }
+            l.getOrNull(4)?.firstOrNull()?.toIntOrNull() ?: 0, l.getOrNull(5)?.firstOrNull()?.toIntOrNull()?.coerceIn(30, 100) ?: 50, pares(6).toMap(HashMap())) }
     fun poner(txt: String, a: Avance): String { val l = txt.replace(Regex("(?m)^Escalera de práctica: .*\\n"), ""); val i = l.indexOf('\n') + 1
-        return l.substring(0, i) + "Escalera de práctica: posturas " + a.posturas.sorted().joinToString(" ") + "; cambios " + a.cambios.sorted().joinToString(" ") { "${it + 1}" } + "; partes " + a.partes.entries.sortedBy { it.key }.joinToString(" ") { "${it.key + 1}=${it.value}" } + "; escalas " + a.escalas.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" } + "; puntos ${a.puntos}; velocidad ${a.vel}\n" + l.substring(i) }
+        return l.substring(0, i) + "Escalera de práctica: posturas " + a.posturas.sorted().joinToString(" ") + "; cambios " + a.cambios.sorted().joinToString(" ") { "${it + 1}" } + "; partes " + a.partes.entries.sortedBy { it.key }.joinToString(" ") { "${it.key + 1}=${it.value}" } + "; escalas " + a.escalas.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" } + "; puntos ${a.puntos}; velocidad ${a.vel}; cuestan " + a.cuestan.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" } + "\n" + l.substring(i) }
 
+    fun nombreEscala(clave: String): String? { val (r, m) = clave.split('-').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 } ?: return null; return if (r in 0..11 && m in 0..3) NOTA[r] + " " + DICHO[m] else null }
+    /** El nombre corto de una postura guardada (Am, G…), o null si no forma un acorde con nombre. */
+    fun nombreDe(clave: String, re: Boolean): String? { val c = clave.split('.').mapIndexedNotNull { i, x -> x.toIntOrNull()?.let { Tablatura.AFINACION.getOrNull(i)?.plus(it)?.minus(if (i == 0 && re) 2 else 0) } }; return if (c.size >= 3) Acordes.nombrar(c)?.simbolo?.substringBefore('/') else null }
+    /** Qué tan difícil es una canción, de 1 a 100: rapidez, posturas distintas, lo que se estira la mano, cejillas y cuánto salta por el brazo. */
+    fun nivel(todos: List<Tablatura.GolpeVista>, ps: List<Parte>): Int {
+        val gs = todos.filter { it.voz == 0 && it.cuerdas.isNotEmpty() }; if (gs.size < 2) return 1
+        val saltos = gs.zipWithNext { a, b -> b.t - a.t }.filter { it in .03..2.0 }.sorted(); val rapido = if (saltos.isEmpty()) 0.0 else (1 / saltos[saltos.size / 4]).coerceIn(1.0, 9.0).let { (it - 1) / 8 }
+        val po = ps.flatMap { it.posturas }.distinctBy { it.clave }; val muchas = (po.size / 40.0).coerceAtMost(1.0)
+        val estira = if (po.isEmpty()) 0.0 else po.map { p -> val t = p.cuerdas.values.filter { it > 0 }; (t.max() - t.min()) / 4.0 * .5 + (if (t.size > 3) .25 else 0.0) + (if (t.size > 4) .25 else 0.0) }.average()
+        val alto = gs.flatMap { it.cuerdas.values }.sorted().let { it[it.size * 9 / 10] / 12.0 }.coerceAtMost(1.0); val mano = gs.mapNotNull { g -> g.cuerdas.values.filter { it > 0 }.minOrNull() }.zipWithNext { a, b -> Math.abs(a - b) }; val salta = if (mano.isEmpty()) 0.0 else (mano.count { it > 3 } * 6.0 / mano.size).coerceAtMost(1.0)
+        return Math.round(1 + 99 * (rapido * .38 + muchas * .2 + estira * .17 + alto * .13 + salta * .12)).toInt().coerceIn(1, 100) }
+    /** Cómo pasar de [a] a [b]: [ancla] son los dedos que no se levantan; [guia], los que resbalan por la misma cuerda sin soltarla. */
+    class Traslado(val ancla: List<Int>, val guia: List<Int>) { val consejo get() = when {
+        ancla.isNotEmpty() -> "⚓ Ancla: no levantes ${los(ancla)}. Los demás giran alrededor."
+        guia.isNotEmpty() -> "↔ Guía: resbala ${los(guia)} por la misma cuerda, sin soltarla. Los demás lo siguen."
+        else -> "✋ Levanta todos los dedos juntos y bájalos a la vez, como un bloque, no uno por uno." }
+        private fun los(l: List<Int>) = if (l.size == 1) "el dedo ${l[0]} (${Leccion.DEDOS[l[0]]})" else "los dedos " + l.joinToString(" y ") }
+    fun traslado(a: Postura, b: Postura): Traslado { val quietos = a.dedos.filter { (c, d) -> b.dedos[c] == d && b.cuerdas[c] == a.cuerdas[c] }.values.distinct().sorted()
+        return Traslado(quietos, a.dedos.filter { (c, d) -> b.dedos[c] == d && b.cuerdas[c] != a.cuerdas[c] }.values.distinct().filter { it !in quietos }.sorted()) }
     /** Estrellas según cuántas notas de cada 100 salieron a la primera. */
     fun estrellas(p: Int) = if (p >= 90) 3 else if (p >= 70) 2 else 1
     fun dibujoEstrellas(n: Int) = "★".repeat(n) + "☆".repeat(3 - n)

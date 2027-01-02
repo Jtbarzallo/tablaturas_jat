@@ -33,5 +33,17 @@ fun main() {
     ok(Practicar.racha(setOf(10, 9, 8, 6), 10) == 3 && Practicar.racha(setOf(9, 8), 10) == 2 && Practicar.racha(setOf(8), 10) == 0 && Practicar.racha(emptySet(), 10) == 0, "racha de días")
     ok(Practicar.velocidad(50, 90) == 60 && Practicar.velocidad(50, 60) == 50 && Practicar.velocidad(50, 20) == 40 && Practicar.velocidad(100, 99) == 100 && Practicar.velocidad(30, 0) == 30, "la velocidad sube, se queda o baja")
     ok(Practicar.dificiles(setOf(0, 5, 6, 19), 20) == listOf(0..1, 4..7, 18..19) && Practicar.dificiles(emptySet(), 5).isEmpty(), "junta lo difícil en pedacitos: " + Practicar.dificiles(setOf(0, 5, 6, 19), 20))
+    // 🧭 la ruta: lo lento y abierto va antes que lo rápido y con cejillas
+    fun cancion(paso: Double, formas: List<Map<Int, Int>>) = (0 until 160).map { i -> val f = formas[i / 8 % formas.size].entries.toList(); GolpeVista(i * paso, 0, if (i % 8 == 0) formas[i / 8 % formas.size] else mapOf(f[i % f.size].toPair())) }
+    val am = mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0); val e0 = mapOf(0 to 0, 1 to 2, 2 to 2, 3 to 0, 4 to 0, 5 to 0); val bar = (0..8).map { b -> mapOf(0 to b + 3, 1 to b + 5, 2 to b + 5, 3 to b + 3, 4 to b + 3, 5 to b + 3) }
+    val ni = listOf(cancion(.8, listOf(am, e0)), cancion(.4, listOf(am, e0)), cancion(.4, bar), cancion(.13, bar)).map { Practicar.nivel(it, Practicar.partes(it)) }; ok(ni == ni.sorted() && ni.distinct().size == 4 && ni[0] < 34 && ni[3] > 55, "niveles en orden: $ni"); println("nivel de «¿Lo ves?»: ${Practicar.nivel(lo, ps)}")
+    ok(Practicar.nombreDe("x.0.2.2.1.0", false) == "Am" && Practicar.nombreDe("3.5.x.x.x.x", false) == null && Practicar.nombreEscala("9-1") == "La menor" && Practicar.nombreEscala("x") == null, "nombres guardados")
+    fun po(c: Map<Int, Int>) = Practicar.Postura(c, Leccion.dedos(listOf(GolpeVista(0.0, 0, c)))[0], null)
+    val c0 = mapOf(1 to 3, 2 to 2, 3 to 0, 4 to 1, 5 to 0)
+    val ta = Practicar.traslado(po(c0), po(am)); val tb = Practicar.traslado(po(bar[0]), po(bar[2])); val tc = Practicar.traslado(po(mapOf(0 to 3, 1 to 2, 5 to 3)), po(mapOf(3 to 2, 4 to 3))); println("${ta.consejo} | ${tb.consejo} | ${tc.consejo}"); ok(1 in ta.ancla && tb.ancla.isEmpty() && tb.guia.isNotEmpty(), "Do a La menor tiene ancla; la cejilla resbala")
+    bien = true; for (q in 0 until 48) { val es = Practicar.Escala(q % 12, q / 12, 100); val x = Practicar.intercalado(Practicar.dibujo(es, lo), es); if (x.size != 20 || x.count { it.sitio == null } != 4) bien = false
+        for (t in x) if (t.sitio == null) { val f = Acompanar.forma(t.acorde).cuerdas.map { (c, tr) -> (Tablatura.alAire(c) + tr) % 12 }; if (f.any { it !in es.notas }) { bien = false; println("  ${es.nombre}: ${Acompanar.letra(t.acorde)}") } } else if (t.sitio!!.midi % 12 !in es.notas) bien = false }
+    ok(bien, "intercalado: en las 48 escalas, notas y acordes salen de la escala")
+    val cu2 = Practicar.leer(Practicar.poner("T\n", Practicar.Avance(cuestan = hashMapOf("x.0.2.2.1.0" to 3)))); ok(cu2.cuestan == mapOf("x.0.2.2.1.0" to 3), "lo que cuesta se guarda"); ok(Practicar.leer("T\nEscalera de práctica: posturas ; cambios ; partes 1=2; escalas ; puntos 5; velocidad 70\n").partes == mapOf(0 to 2), "lee avances de antes")
     println(if (mal == 0) "TODO BIEN" else "$mal MAL")
 }

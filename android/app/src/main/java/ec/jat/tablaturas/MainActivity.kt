@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         window.statusBarColor = FONDO
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        if (tienePermiso()) mostrarLista() else { mostrarLista(); pedirPermisos() }
+        mostrarInicio(); if (!tienePermiso()) pedirPermisos()
         manejarIntent(intent)
     }
 
@@ -198,7 +198,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (paso != null) paso!!.atras() else if (!enLista && pantRitmo == null && menuVer?.isAttachedToWindow == true && menuVer?.visibility == View.VISIBLE) abrirMenu(false) else if (pantRitmo != null) pantRitmo!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (paso != null) paso!!.atras() else if (!enLista && pantRitmo == null && menuVer?.isAttachedToWindow == true && menuVer?.visibility == View.VISIBLE) abrirMenu(false) else if (pantRitmo != null) pantRitmo!!.atras() else if (!enLista && !trabajando) volver() else if (enLista && !enInicio && !trabajando) mostrarInicio() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---------------- Ayudas de pantalla ----------------
@@ -246,32 +246,47 @@ class MainActivity : Activity() {
 
     // ---------------- Pantalla 1: guitarras separadas ----------------
 
+    private var enInicio = false
+    /** 🏠 Cuatro botones grandes; lo demás, en el menú. */
+    private fun mostrarInicio() {
+        mostrarLista(); enInicio = true; val dias = leerDias(); val r = Practicar.racha(dias, java.time.LocalDate.now().toEpochDay()); val ult = ultima()
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(14), dp(12), dp(14), dp(4)) }
+        raiz.addView(LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; addView(texto("Tablaturas JAT", 25f, negrita = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); addView(boton("☰ Menú", Color.parseColor("#EEEFF1"), TEXTO).apply { contentDescription = "Menú principal"; setOnClickListener { menuPrincipal() } }) })
+        if (r > 0) raiz.addView(texto("🔥 " + if (r == 1) "1 día tocando" else "$r días seguidos tocando", 18f, Color.parseColor("#C2410C"), true).apply { setPadding(0, dp(6), 0, 0) })
+        fun grande(icono: String, t: String, para: String, c: Int, h: () -> Unit) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = Relieve.boton(this@MainActivity, c); setPadding(dp(14), dp(6), dp(12), dp(10)); isClickable = true; contentDescription = t; setOnClickListener { h() }
+            addView(texto(icono, 38f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(62), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0); addView(texto(t, 25f, Color.WHITE, true)); addView(texto(para, 16f, Color.WHITE).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
+        for (v in listOf(
+            grande("🧭", "Aprender", "Tu ruta: qué canción te toca, de fácil a difícil", VERDE) { camino(false) },
+            grande("🪜", "Practicar", ult?.let { "«${tituloLimpio(it.first)}»: posturas, cambios y escalas" } ?: "Posturas, cambios, escalas y rasgueo", AZUL) { if (ult == null) camino(false) else { ult.second(); practicar() } },
+            grande("🎸", "Tocar", "Tus canciones, con la bolita que salta", Color.parseColor("#9A3412")) { mostrarLista() },
+            grande("📈", "Mi progreso", "Estrellas, días tocados y lo que ya dominas", Color.parseColor("#1F4E79")) { camino(true) }))
+            raiz.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(10) })
+        raiz.addView(firma()); scroll = null; setContentView(raiz)
+    }
+    /** La última canción que se abrió y cómo volver a abrirla. */
+    private fun ultima(): Pair<String, () -> Unit>? = try { val f = File(prefs.getString("ultima", "") ?: ""); if (!f.isFile) null else if (f.parentFile == carpetaImportadas()) f.bufferedReader().use { it.readLine() } to { verImportada(f) } else if (!tienePermiso()) null else guitarras().firstOrNull { archivoInterno(it.clave) == f }?.let { g -> g.titulo to { verGuardada(g) } } } catch (e: Exception) { null }
+    private fun menuPrincipal() {
+        val l = listOf<Pair<String, () -> Unit>>("➕ Agregar una canción" to { agregando = true; mostrarLista() }, "🎯 Afinador" to { enLista = false; afinar { mostrarInicio() } }, "⬇ Actualizar la app (tienes la ${versionMia()})" to { actualizar() })
+        AlertDialog.Builder(this).setTitle("☰ Menú").setItems(l.map { it.first }.toTypedArray()) { _, i -> l[i].second() }.setNegativeButton("Cerrar", null).show()
+    }
+    private var agregando = false
+
     private fun mostrarLista() {
-        enLista = true; mesa = null; enMesa = false; deCarpeta = false; enCarpeta = false; deCatalogo = false; enCatalogo = false
+        enLista = true; enInicio = false; mesa = null; enMesa = false; deCarpeta = false; enCarpeta = false; deCatalogo = false; enCatalogo = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        pantalla("Tablaturas JAT") {
-            addView(texto("Elige una guitarra separada y la app arma su tablatura. Es aproximada: revísala con el oído.", 16f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) })
-            val fila = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
-            fila.addView(boton("🎵 Otro audio", AZUL).apply { setOnClickListener { elegir(REQ_AUDIO, "audio/*") } },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            fila.addView(boton("📂 Abrir guardada", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(fila)
-            addView(boton("📥 Importar tablatura (Guitar Pro, MusicXML, MIDI, texto)", VERDE).apply { setOnClickListener { elegir(REQ_IMPORTAR, "*/*") } },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            addView(boton("🔎 Buscar música en MuseScore", AZUL).apply { setOnClickListener { buscarMuseScore() } },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            addView(texto("También puedes compartir un archivo o una tablatura copiada desde otra app → «Tablaturas JAT».", 14f, GRIS).apply { setPadding(0, dp(4), 0, 0) })
-            addView(boton("⬇ Actualizar la app (tienes la ${versionMia()})", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { actualizar() } },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            addView(boton("📁 Mis archivos XML", VERDE).apply { textSize = 20f; setOnClickListener { misArchivos() } }, 1,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(texto("Muestra solo todas las partituras que tienes en el celular, también las que acabas de descargar.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 2)
-            addView(boton("🎵 Carpetas de canciones", VERDE).apply { textSize = 20f; setOnClickListener { mostrarCatalogo() } }, 3,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(texto("Por artista o por canción, de la A a la Z: las que pediste y las que ya tienes.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 4)
-            addView(boton("🎯 Afinador", AZUL).apply { textSize = 20f; setOnClickListener { enLista = false; afinar { mostrarLista() } } }, 5, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(texto("Te dice si aprietas o aflojas cada cuerda.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 6)
+        pantalla("🎸 Mis canciones") {
+            addView(boton("← Inicio", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { mostrarInicio() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+            val caja = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(2), 0, dp(6)); visibility = if (agregando) View.VISIBLE else View.GONE }
+            fun puerta(t: String, para: String, c: Int, h: () -> Unit) { caja.addView(boton(t, c).apply { setOnClickListener { h() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }); caja.addView(texto(para, 15f, GRIS).apply { setPadding(0, dp(3), 0, 0) }) }
+            puerta("📁 Mis archivos XML", "Todas las partituras que tienes en el celular, también las recién bajadas.", VERDE) { misArchivos() }
+            puerta("🎵 Carpetas de canciones", "Por artista o por canción, de la A a la Z.", VERDE) { mostrarCatalogo() }
+            puerta("🔎 Buscar música en MuseScore", "Abre la página para bajar una partitura.", AZUL) { buscarMuseScore() }
+            puerta("📥 Importar tablatura", "Un archivo Guitar Pro, MusicXML, MIDI o de texto.", AZUL) { elegir(REQ_IMPORTAR, "*/*") }
+            puerta("📂 Abrir guardada", "Una tablatura que guardaste antes.", AZUL) { elegir(REQ_IMPORTAR, "*/*") }
+            puerta("🎵 Otro audio", "Arma la tablatura de una guitarra sola grabada. Es aproximada.", AZUL) { elegir(REQ_AUDIO, "audio/*") }
+            addView(boton("➕ Agregar una canción", VERDE).apply { textSize = 20f; setOnClickListener { agregando = caja.visibility != View.VISIBLE; caja.visibility = if (agregando) View.VISIBLE else View.GONE } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(caja)
             val canciones = canciones()
             if (canciones.isNotEmpty()) {
                 addView(texto("🎚 Canciones con sus pistas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -500,7 +515,7 @@ class MainActivity : Activity() {
         val nv = (golpesBase.maxOfOrNull { it.voz } ?: 0) + 1
         voces = List(nv) { nombres.getOrNull(it) ?: "Guitarra ${it + 1}" }; silencio.clear()
         val conCanto = archivoActual()?.let { try { it.readText() } catch (e: Exception) { null } } ?: ""; cantos = Letra.leerCantos(conCanto); letra = Letra.leer(conCanto)
-        ponerRitmo()
+        ponerRitmo(); archivoActual()?.let { prefs.edit().putString("ultima", it.path).apply() }
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
         val menu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), 0, dp(2), dp(8)) }; val tapa = ScrollView(this).apply { addView(menu); visibility = View.GONE }; menuVer = tapa
@@ -633,6 +648,14 @@ class MainActivity : Activity() {
             audioActual, { k, b -> val w = wav(b); cinta(k).writeBytes(w); Thread { copiarADescargas("Mi grabación $clave-${k + 1}", "${tituloLimpio(t)} estrofa ${k + 1}.wav", "audio/x-wav", w) }.start() }, { k -> cinta(k).takeIf { it.exists() } },
             { paso = null; afinar { reabrir(); practicar() } }, { paso = null; reabrir() }).also { it.abrir() }
     }
+    /** 🧭 📈 Todas las canciones guardadas, con su nivel y su avance. */
+    private fun camino(progreso: Boolean) { enLista = false; window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        paso = Camino(this, sonido, leerDias(), { leerCanciones() }, { paso = null; mostrarInicio() }).also { it.abrir(progreso) } }
+    private fun leerCanciones(): List<Cancion> { val gs = try { if (tienePermiso()) guitarras() else emptyList() } catch (e: Exception) { emptyList() }
+        fun una(f: File, t: String, abre: () -> Unit): Cancion? = try { val txt = f.readText(); val b = Tablatura.leer(txt).flatMap { it.golpes }.sortedBy { it.t }; val ps = Practicar.partes(b); val av = Practicar.leer(txt); val re = Tablatura.esSextaRe(txt)
+            if (ps.isEmpty()) null else Cancion(tituloLimpio(t), Practicar.nivel(b, ps), ps.size, av, Acompanar.leer(txt).acordes.map { Acompanar.letra(it) }, av.posturas.filter { it !in av.cuestan }.mapNotNull { Practicar.nombreDe(it, re) }.distinct(), av.cuestan.mapNotNull { (k, v) -> Practicar.nombreDe(k, re)?.let { it to v } }) { paso = null; abre() } } catch (e: Exception) { null }
+        return gs.mapNotNull { g -> archivoInterno(g.clave).takeIf { it.exists() }?.let { f -> una(f, g.titulo) { verGuardada(g) } } } + importadas().mapNotNull { f -> val t = try { f.bufferedReader().use { it.readLine() } } catch (e: Exception) { null } ?: f.name; una(f, t) { verImportada(f) } } }
+    private fun verImportada(f: File) { val txt = f.readText(); ver(txt.lineSequence().first(), null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt)) }
     private fun leerDias(): MutableSet<Long> { val f = File(filesDir, "dias.txt")
         // si se reinstaló la app, los días vuelven desde la copia en Descargas
         val x = try { if (f.exists()) f else if (leeTodo()) File(android.os.Environment.getExternalStorageDirectory(), CARPETA_T).listFiles { q -> q.name.startsWith("Mi práctica") }?.maxByOrNull { it.lastModified() } else null } catch (e: Exception) { null }
@@ -1532,6 +1555,6 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == ConOido.PERMISO) { (paso as? ConOido)?.permiso(); return }
-        if (enLista) mostrarLista()
+        if (enLista) { if (enInicio) mostrarInicio() else mostrarLista() }
     }
 }

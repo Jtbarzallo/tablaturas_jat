@@ -22,16 +22,19 @@ toca('Peldaño 1'); ok(T('Postura 1 de') and T('Toca la cuerda'), 'primera postu
 toca('Prender o apagar el micrófono'); time.sleep(2); foto('56_permiso')
 for q in ('While using the app', 'Mientras la app está en uso', 'Only this time'):
     if halla(q): toca(q); break
-time.sleep(2); ok(T('👂 Te escucho'), 'pide permiso y escucha'); toca('Oír la postura'); time.sleep(1); foto('57_escucha'); sh('input keyevent 3'); time.sleep(2); abre(); time.sleep(2); ok(T('👂 Te escucho') and T('Postura 1'), 'al volver sigue escuchando')
+time.sleep(2); ok(T('👂 Te escucho'), 'pide permiso y escucha'); toca('Oír la postura'); time.sleep(1); foto('57_escucha'); toca('Ver la mano'); time.sleep(1.2); foto('57b_mano'); time.sleep(4); foto('57c_mano'); sh('input keyevent 3'); time.sleep(2); abre(); time.sleep(2); ok(T('👂 Te escucho') and T('Postura 1'), 'al volver sigue escuchando')
 for i in range(12):
     if T('Siguiente peldaño'): break
     toca('✔ Ya me salió')
-ok(T('Te sabes las posturas'), 'termina las posturas'); foto('58_fin'); toca('Siguiente peldaño'); toca('Peldaño 2'); ok(T('Cambio 1 de'), 'los cambios')
+ok(T('Te sabes las posturas'), 'termina las posturas'); foto('58_fin'); toca('Siguiente peldaño'); toca('Peldaño 2'); ok(T('Cambio 1 de'), 'los cambios'); toca('✔ Ya me salió'); time.sleep(1); ok(T('⚓ Ancla') or T('↔ Guía') or T('como un bloque'), 'dice cómo pasar de una postura a otra'); foto('58b_cambio')
+toca('Prender o apagar el micrófono'); toca('Ida y vuelta', 1); toca('Empezar o pausar'); time.sleep(10); foto('58c_vaiven'); ok(T('cambios') or T('cambio'), 'ida y vuelta cuenta los cambios'); toca('Empezar o pausar'); ok(T('En pausa'), 'y se pausa'); sh('input keyevent 4'); time.sleep(1); ok(T('Cambio 2 de'), 'atrás vuelve al cambio'); toca('Prender o apagar el micrófono')
 for i in range(18):
     if T('Siguiente peldaño'): break
     toca('✔ Ya me salió')
 toca('Siguiente peldaño'); toca('Peldaño 3'); ok(T('Nota 1 de 8') and T('Sus notas:'), 'la escala, nota por nota'); foto('59_escala'); toca('Oír la escala'); time.sleep(3); foto('60_escala_suena'); ok(T('⏸ Pausa'), 'la escala suena y se puede pausar'); toca('Oír la escala'); ok(T('▶ Óyela'), 'pausa la escala')
-sh('input swipe 500 1300 500 700 300'); time.sleep(1); toca('Más rápido'); ok(T('Velocidad 60 %'), 'sube la velocidad'); toca('Más lento'); toca('Más lento'); ok(T('Velocidad 40 %'), 'baja la velocidad'); toca('✔ Ya me sale')
+sh('input swipe 500 1300 500 700 300'); time.sleep(1); toca('Más rápido'); ok(T('Velocidad 60 %'), 'sube la velocidad'); toca('Más lento'); toca('Más lento'); ok(T('Velocidad 40 %'), 'baja la velocidad'); arriba(); toca('Intercalar con rasgueo', 2); ok(T('1 de 20'), 'intercalado: escala y rasgueo')
+for _ in range(4): toca('✔ Ya me salió')
+ok(T('rasga este acorde'), 'a las cuatro notas toca rasgar'); foto('60b_intercalado'); toca('◀ Escala'); ok(T('Nota 1 de 8'), 'vuelve a la escala'); toca('✔ Ya me sale')
 toca('Peldaño 4', 1); ok(T('1 de ') and T('Al ritmo'), 'la estrofa espera en la primera nota'); foto('61_estrofa'); time.sleep(3); ok(T(': cuerda') , 'no avanza sola'); toca('✔ Ya me salió'); ok(any(n.get('text', '').startswith(('👂 2 de', '👉 2 de')) for n in nodos()), 'pasa a la nota 2')
 toca('🏃 Al ritmo'); ok(T('Velocidad 40 %') or toca('Más lento', 1) is not None, 'al ritmo, a la velocidad elegida'); toca('Tocar o pausar'); time.sleep(8); foto('62_ritmo'); ok(T('⏸ Pausa'), 'la bolita marca el paso'); toca('Tocar o pausar'); ok(T('▶ Seguir'), 'al ritmo también se pausa'); toca('Tocar o pausar')
 r_ = espera(lambda: T('de cada 100 a tiempo') or T('Te salió bien'), 110); foto('63_resultado'); ok(r_, 'al final da el resultado'); l_ = logs('RITMO'); print(l_); ok(not l_ or 'velocidad 30' in l_[-1], 'si no suena nada, baja la velocidad'); sh('input swipe 500 1300 500 500 300'); time.sleep(1); ok(bool(halla('Oír mi grabación')), 'queda la grabación para oírse'); foto('64_grabacion')
@@ -40,8 +43,11 @@ sh('input keyevent 4'); time.sleep(1); ok(T('Estrofa 1 de') and T('🔥 1 día')
 r_ = sh('grep -h "Escalera de" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt; ls /sdcard/Download/ReproductorJAT/Tablaturas/'); print(r_[:300]); ok('posturas' in r_ and 'Mi práctica' in r_ and 'Mi grabación' in r_, 'avance, días y grabación con respaldo en Descargas')
 toca('🎯 Afinar'); ok(T('Afinador') and T('Toca una cuerda'), 'el afinador'); foto('66_afinador'); toca('Cuerda 5'); time.sleep(1); foto('67_afinador5'); toca('◀ Volver'); ok(T('Estrofa 1 de'), 'del afinador vuelve a la escalera'); sh('input keyevent 4'); time.sleep(1); ok(T('▶ Tocar'), 'y de la escalera a la canción')
 toca('Cejilla'); time.sleep(1); ok(T('CLOSE') or T('Cerrar') or T('CERRAR'), 'la cejilla explica'); foto('68_cejilla'); sh('input keyevent 4'); time.sleep(1)
+# 🧭 ruta y 📈 progreso
+sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1.5); ok(all(T(q) for q in ('Aprender', 'Practicar', 'Tocar', 'Mi progreso')), 'inicio: cuatro botones grandes'); foto('68a_inicio'); toca('Menú principal'); ok(T('Afinador') and T('Actualizar'), 'lo demás está en el menú'); foto('68a_menu'); sh('input keyevent 4'); time.sleep(1); toca('Aprender'); ok(espera(lambda: T('De la más fácil'), 40), 'la ruta ordena las canciones'); foto('68b_ruta'); print(logs('RUTA')[-1:]); ok(T('Fácil') or T('Media'), 'dice el nivel'); ok(T('Para practicar') or bool(halla('Seguir la ruta')), 'dice cuál sigue'); sh('input keyevent 4'); time.sleep(1)
+toca('Mi progreso'); ok(espera(lambda: T('Últimos 14 días'), 40) and T('Ya dominas'), 'el progreso'); foto('68c_progreso'); sh('input keyevent 4'); time.sleep(1); toca('Practicar'); ok(espera(lambda: T('Estrofa 1 de'), 15), 'Practicar abre la última canción en su escalera'); sh('input keyevent 4'); time.sleep(1); ok(T('▶ Tocar'), 'y atrás queda la canción')
 # teléfono pequeño
 sh('input keyevent 3'); sh('wm size 720x1280; wm density 320'); time.sleep(8); abre(); time.sleep(4)
 if not T('Para practicar'): toca('Para practicar', 6)
-time.sleep(1); foto('69_chico_cancion'); toca('Practicar antes de tocar'); time.sleep(1); foto('70_chico_escalera'); toca('Peldaño 1'); time.sleep(1); foto('71_chico_postura'); b = halla('✔ Ya me salió'); ok(bool(b) and b[2] <= 720 and b[3] <= 1280, 'en un teléfono pequeño caben los botones'); sh('input keyevent 4'); toca('Peldaño 4', 2); time.sleep(1); foto('72_chico_estrofa')
-sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); time.sleep(5); abre(); time.sleep(2); foto('73_inicio')
+time.sleep(1); foto('69_chico_cancion'); toca('Practicar antes de tocar'); time.sleep(1); foto('70_chico_escalera'); toca('Peldaño 1'); time.sleep(1); foto('71_chico_postura'); toca('Ver la mano'); time.sleep(2); foto('71b_chico_mano'); b = halla('✔ Ya me salió'); ok(bool(b) and b[2] <= 720 and b[3] <= 1280, 'en un teléfono pequeño caben los botones'); sh('input keyevent 4'); toca('Peldaño 4', 2); time.sleep(1); foto('72_chico_estrofa'); sh(f'am force-stop {P}'); abre(); time.sleep(3); foto('72b_chico_inicio')
+sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); time.sleep(8); abre(); time.sleep(3); ok(exacto('Mi progreso') is not None, 'abre en el inicio'); foto('73_inicio')
