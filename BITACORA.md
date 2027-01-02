@@ -315,3 +315,17 @@ Vale para «Solo las notas», la lección, la mesa de pistas y al tocar un núme
 **Cómo funciona:** botón en la pantalla principal (nombre o enlace), o «Compartir → Tablaturas JAT» desde MuseScore. Se fuerza Chrome. Al volver, «¿Ya bajaste la música?» abre Descargas para elegir el archivo.
 **Por qué no baja sola:** la descarga la autoriza MuseScore con la cuenta de Jorge (y PRO en muchas partituras); Android no deja que la app lea sola los archivos que bajó Chrome.
 **Checklist:** 1) MEJORAS ✔ 2) código ✔ 3) bitácora ✔ 4) GitHub ✔ 5) compilar 6) que Jorge pruebe en su celular
+
+## 2 ene 2027 — 🪜 Escalera de práctica, afinador e inicio nuevo (fase 1)
+**Problema de Jorge:** la canción avanza y no alcanza a acomodar los dedos; los nombres de acordes no le dicen nada; no hay pausa en cada renglón.
+**Cómo funciona:**
+- `Practicar.kt`: saca las posturas de las notas que de verdad se tocan (no del nombre del acorde), parte la canción en estrofas de hasta 36 golpes y calcula la escala, el nivel, el dedo ancla y el avance.
+- `Oreja.kt`: espera un toque nuevo y compara lo que suena después con lo que sonaba antes, así una cuerda que sigue vibrando no confunde. También afina.
+- `Practica.kt`: los cuatro peldaños, al ritmo, lo difícil, ida y vuelta, intercalado y afinador. `Camino.kt`: ruta y progreso. `Relieve.kt`: botones y fondo.
+- Inicio con cuatro botones; en la canción quedan abajo ⏮, tocar/pausar y practicar; lo demás en ☰.
+**Respaldo (Descargas/ReproductorJAT/Tablaturas):** el avance va dentro del .txt de cada canción; «Mi práctica» guarda los días; «Mi grabación», la última de cada estrofa.
+**Supervisor (un segundo agente):** encontró 21 fallos. Corregidos 20: la práctica y el afinador quedaban sordos al volver de una llamada; «al ritmo» calificaba mal a quien tocaba bien; abrir otra vez una partitura borraba el avance; los días se perdían al reinstalar; nombres de notas equivocados en algunas escalas, y otros. Queda: en Android 8 y 9 no hay copia en Descargas (Jorge usa uno más nuevo).
+**Segunda revisión del supervisor:** 7 fallos más, todos corregidos (el que impedía entregar: «Al ritmo» quedaba sordo al volver a la app).
+**Pruebas duras (computadora, grabaciones reales de guitarra):** 160 de 160 notas sueltas; 0 equivocadas aceptadas de 1.076; al ritmo 10 de 10, también 0,1 s tarde; afinador 98 de 98; 48 escalas; 300 canciones al azar.
+**Falta probar:** el micrófono del celular con la guitarra de Jorge. Con una voz fuerte cerca puede marcar rojos falsos.
+**Checklist:** 1) MEJORAS ✔ 2) motor ✔ 3) pantallas ✔ 4) supervisor ✔ 5) pruebas ✔ 6) bitácora ✔ 7) GitHub ✔ 8) que Jorge pruebe

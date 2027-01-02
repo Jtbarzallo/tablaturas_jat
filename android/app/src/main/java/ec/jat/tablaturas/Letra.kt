@@ -54,6 +54,15 @@ object Letra {
         return r
     }
 
+    /** Una sílaba de la partitura. [sigue]: la palabra continúa en la que viene. */
+    class Silaba(val t: Double, val fin: Double, val texto: String, val sigue: Boolean)
+    /** Arma las líneas con las sílabas: corta donde hay un respiro, o en una mayúscula cuando la línea ya es larga. */
+    fun deSilabas(ss: List<Silaba>): Pair<List<Linea>, List<Canto>> { val r = ArrayList<Linea>(); var t = -1.0; val b = StringBuilder(); var fin = 0.0; var pega = false
+        fun cierra() { if (b.isNotBlank()) r.add(Linea(t, b.toString().trim())); b.clear() }
+        for (s in ss.sortedBy { it.t }) { if (b.isNotEmpty() && !pega && (s.t - fin > .7 && b.length > 8 || b.length > 18 && s.texto.first().isUpperCase() || b.length > 42)) cierra()
+            if (b.isEmpty()) t = s.t; b.append(s.texto); if (!s.sigue) b.append(' '); pega = s.sigue; fin = s.fin }
+        cierra(); return r to juntar(ss.sortedBy { it.t }.map { Canto(it.t, it.fin) }, .45, .1) }
+
     private fun mmss(t: Double) = "%d:%02d".format((t / 60).toInt(), (t % 60).toInt())
     /** Lo que se muestra en el segundo [t] (null: la canción no suena). */
     fun guia(t: Double?, cs: List<Canto>, ls: List<Linea>): String {

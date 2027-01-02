@@ -2,6 +2,11 @@
 
 Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 
+## Reglas fijas de Jorge
+- Pantalla pequeña: todo tiene que ser fácil de usar y caber en su celular (se prueba en 720 × 1280)
+- Antes de entregar, un supervisor revisa todo y se hacen las pruebas duras
+- Todo dato queda también con respaldo en Descargas
+
 ## Hechas
 - MuseScore primero en las carpetas de canciones, y después las páginas gratis (1 ene 2027)
 - [x] 2026-12-06: v1 — lista de guitarras separadas, crear tablatura con Basic Pitch (en el celular, sin internet), reparto en cuerdas/trastes con el menor movimiento de mano, vista en letra grande, ▶ escuchar con el renglón marcado, respaldo .txt en Descargas/ReproductorJAT/Tablaturas, 📂 abrir guardada, 🎵 otro audio, firma JanOceans
@@ -44,6 +49,25 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 
 - [x] 2027-01-01: 🎵 «Carpetas de canciones»: por artista o por canción, de la A a la Z y con buscador; las que pidió y las que ya tiene. Pedido de Jorge
 
+- [x] 2027-01-02: 🏠 Inicio con cuatro botones grandes (Aprender, Practicar, Tocar, Mi progreso) y lo demás en el menú. Aprobado por Jorge
+- [x] 2027-01-02: 🪜 «Practicar antes de tocar»: posturas, cambios, escala de la canción y la estrofa, que espera en cada nota. Idea de Jorge
+- [x] 2027-01-02: 🎤 Escucha la guitarra: verde y avanza sola, o rojo y dice qué sonó. Idea de Jorge
+- [x] 2027-01-02: 🎼 Dice qué escala usa la canción y cómo practicarla; 🔀 intercalado de escala y rasgueo. Ideas de Jorge
+- [x] 2027-01-02: ⚓ Dedo ancla, flechas de a dónde va cada dedo, 🔁 ida y vuelta de un minuto, 🖐 mano dibujada
+- [x] 2027-01-02: ⏸ Pausa en cada renglón y en el botón grande; sigue donde quedó. Pedido de Jorge
+- [x] 2027-01-02: 🔴 Bolita que salta de nota en nota y pantalla con relieve. Idea de Jorge
+- [x] 2027-01-02: ⭐ Puntos y estrellas, 🔥 racha de días, 🔁 repetir lo difícil, velocidad que sube o baja sola (con − y +)
+- [x] 2027-01-02: 🎯 Afinador, 🗜 cejilla sugerida, 🔴 oírse y comparar con la original, 🎤 letra debajo de la tablatura (la de MusicXML sale sola)
+- [x] 2027-01-02: 🧭 Ruta de la más fácil a la más difícil (fácil, intermedio, difícil, avanzado) y 📈 Mi progreso
+
+## Fase 2 — aprobadas por Jorge el 2 ene 2027, todavía sin hacer
+- [ ] 📝 «Examen»: una prueba que escucha y ubica en el nivel. Jorge dice que sabe los mayores y menores, cambia sin parar y se le hace más fácil rasguear; le faltan el punteo y los acordes con número
+- [ ] 🎼 «Componer»: eliges una escala, suenan acordes que combinan, se marcan las notas que quedan bien y se graba
+- [ ] 🎲 «Ruleta»: una progresión de acordes al azar que suena bien
+- [ ] 🥁 «Estilos»: balada, flamenco o rock, con su rasgueo
+- [ ] ✍ «Rimas»: palabras que riman para escribir la letra
+- [ ] 🧭 Nivel también para las canciones de las carpetas que todavía no tienen partitura (sin las notas no se puede medir)
+
 ## Pendientes
 - [ ] 📁 Buscar por nombre dentro de «Mis archivos XML» cuando haya muchas (propuesta)
 - [ ] 📁 Al abrir la app, avisar «Bajaste una partitura nueva: ¿la abro?» (propuesta)
@@ -68,11 +92,11 @@ Revisar esta lista antes de cada cambio y agregar aquí cada mejora nueva.
 - [ ] 🎵 Escribir la letra debajo de los acordes, para cantar mientras acompaña (propuesta)
 - [ ] 🎓 Repaso del día: volver a preguntar los pedazos aprendidos hace días, antes de olvidarlos (propuesta)
 ### Fase 2 — escuchar la guitarra de Jorge (micrófono). Aprobadas
-- [ ] Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
+- [x] (2 ene) Modo práctica: escucha con el micrófono; si la nota está bien se pone verde y sigue; si está mal, roja + vibración y dice qué tocó (idea de Jorge)
 - [ ] Calibración por acordes: la app pide los acordes de la canción (La menor, La mayor…), Jorge los rasga 3–5 veces y guarda la huella de su guitarra (con respaldo en archivo) (idea de Jorge)
-- [ ] Revisar también el ritmo (temprano / a tiempo / tarde) según la velocidad elegida
-- [ ] Afinador dentro de la app
-- [ ] Puntaje por canción (aciertos y partes que más falla) e historial de práctica (con respaldo)
+- [x] (2 ene) Revisar también el ritmo (temprano / a tiempo / tarde) según la velocidad elegida
+- [x] (2 ene) Afinador dentro de la app
+- [x] (2 ene) Puntaje por canción (aciertos y partes que más falla) e historial de práctica (con respaldo)
 ### Fase 3 — aprobadas
 - [ ] Pestaña «Buscar música»: navegador interno con accesos a GProTab (sin cuenta) y Ultimate Guitar; descarga directa a la app (idea de Jorge)
 - [ ] Tocar sobre la canción original: la pista sin guitarra del Separador de fondo

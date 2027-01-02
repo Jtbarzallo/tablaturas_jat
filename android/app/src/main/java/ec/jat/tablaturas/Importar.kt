@@ -22,7 +22,7 @@ object Importar {
     /** Una pista del archivo (Guitar Pro y MusicXML pueden traer varias guitarras). */
     data class Pista(val nombre: String, val golpes: List<Tablatura.GolpeVista>, val esGuitarra: Boolean, val aviso: String? = null,
                      val notas: List<Arreglo.Nota> = emptyList())
-    data class Resultado(val titulo: String?, val formato: String, val ritmo: Double?, val pistas: List<Pista>, val aviso: String? = null)
+    data class Resultado(val titulo: String?, val formato: String, val ritmo: Double?, val pistas: List<Pista>, val aviso: String? = null, val letra: List<Letra.Silaba> = emptyList())
 
     class NoSoportado(msg: String) : Exception(msg)
 
@@ -360,7 +360,7 @@ object Importar {
         val pistas = ArrayList<Pista>()
         var ritmoGeneral: Double? = null
         // el ritmo suele venir solo en la 1ª parte: se guardan las partes y después se usan los tempos de la que los trae
-        class Parte(val id: String, val tempos: List<Pair<Double, Double>>, val con: List<Triple<Double, Int, Int>>, val sin: List<DoubleArray>, val af: IntArray?, val lineas: Int, val pegan: Map<Double, Double>, val secos: List<Double>)
+        class Parte(val id: String, val tempos: List<Pair<Double, Double>>, val con: List<Triple<Double, Int, Int>>, val sin: List<DoubleArray>, val af: IntArray?, val lineas: Int, val pegan: Map<Double, Double>, val secos: List<Double>, val letra: List<Letra.Silaba>)
         val partes = ArrayList<Parte>()
         var orden: List<Int>? = null
         for (part in hijos(raiz, "part")) {
@@ -373,9 +373,9 @@ object Importar {
             val conCuerda = ArrayList<Triple<Double, Int, Int>>(); val pegan = HashMap<Double, Double>(); val secos = ArrayList<Double>()
             val sinCuerda = ArrayList<DoubleArray>()   // inicio, duración (negras), tono, pentagrama
             var afinacion: IntArray? = null
-            var lineas = 6
+            var lineas = 6; val letra = ArrayList<Letra.Silaba>(); val veces = HashMap<Int, Int>()
             for (nc in ord) {
-                val comp = compases.getOrNull(nc) ?: continue
+                val comp = compases.getOrNull(nc) ?: continue; val vez = (veces[nc] ?: 0) + 1; veces[nc] = vez
                 var qFin = q                // el compás termina donde termina su voz más larga
                 for (e in (0 until comp.childNodes.length).map { comp.childNodes.item(it) }.filterIsInstance<Element>()) {
                     when (e.tagName) {
@@ -408,6 +408,7 @@ object Importar {
                             val ini = if (acorde) ultimaIni else q
                             val ligada = hijos(e, "tie").any { it.getAttribute("type") == "stop" }
                             val silencio = hijo(e, "rest") != null
+                            if (!silencio && !ligada && !gracia && !acorde) hijos(e, "lyric").let { l -> l.firstOrNull { it.getAttribute("number") == "$vez" } ?: if (vez > 1 || l.isNotEmpty() && l.all { it.getAttribute("number").toIntOrNull() == null }) l.firstOrNull() else null }?.let { l -> val x = hijos(l, "text").joinToString(" ") { it.textContent.trim() }.trim(); if (x.isNotEmpty() && letra.none { z -> abs(z.t - q) < .01 }) letra.add(Letra.Silaba(q, q + dur, x, texto(l, "syllabic") in setOf("begin", "middle"))) }
                             if (!silencio && !ligada && !gracia) {
                                 val tec = e.getElementsByTagName("technical").let { if (it.length > 0) it.item(0) as Element else null }
                                 val cuerda = texto(tec, "string")?.toIntOrNull()
@@ -430,9 +431,10 @@ object Importar {
                 }
                 q = qFin
             }
-            partes.add(Parte(part.getAttribute("id"), tempos, conCuerda, sinCuerda, afinacion, lineas, pegan, secos))
+            partes.add(Parte(part.getAttribute("id"), tempos, conCuerda, sinCuerda, afinacion, lineas, pegan, secos, letra))
         }
         val comun = partes.maxByOrNull { it.tempos.size }?.tempos ?: emptyList()
+        var letra = emptyList<Letra.Silaba>()
         for (pa in partes) {
             val pegan = pa.pegan; val conCuerda = pa.con; val sinCuerda = pa.sin; val afinacion = pa.af; val lineas = pa.lineas
             val ts = (listOf(0.0 to (ritmoGeneral ?: 120.0)) + pa.tempos.ifEmpty { comun }).sortedBy { it.first }
@@ -441,6 +443,7 @@ object Importar {
                 for ((qq, tt) in ts) { if (qq > x) break; s += (qq - qa) * 60.0 / bpm; qa = qq; bpm = tt.coerceIn(20.0, 400.0) }
                 return s + (x - qa) * 60.0 / bpm
             }
+            if (pa.letra.size > letra.size) letra = pa.letra.map { Letra.Silaba(segundo(it.t), segundo(it.fin), it.texto, it.sigue) }
             val nombre = nombres[pa.id]?.ifBlank { null } ?: "Pista ${pistas.size + 1}"
             var gs: List<Tablatura.GolpeVista>
             var aviso: String? = null
@@ -467,7 +470,7 @@ object Importar {
             pistas.add(Pista(nombre, gs, esGuit, aviso, notas))
         }
         if (pistas.isEmpty()) throw NoSoportado("La partitura no tiene notas que pueda pasar a tablatura.")
-        return Resultado(titulo, "MusicXML", ritmoGeneral, pistas)
+        return Resultado(titulo, "MusicXML", ritmoGeneral, pistas, letra = letra)
     }
 
     /** En qué orden se tocan los compases: repeticiones, casillas de 1ª y 2ª vez, D.S./D.C., Coda y Fine. */

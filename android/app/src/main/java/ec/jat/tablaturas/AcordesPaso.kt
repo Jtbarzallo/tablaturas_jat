@@ -147,12 +147,12 @@ class AcordesPaso(a: Activity, private val titulo: String, gs: List<Tablatura.Go
                     ts.getOrNull(q + 1)?.let { sigue.text = "sigue ${letra(it.ac)}\nen ${maxOf(1, Math.ceil((it.t - t) / corchea / 2 - .1).toInt())}" }; barra.progress = ((t - t0) / (fin - t0) * 1000).toInt(); if (t >= fin) { acabo(); return } }
                 main.postDelayed(this, 40) } })
         }
-        fun marca() { for ((q, v) in bs.withIndex()) { val si = vel == listOf(.5, .75, 1.0)[q]; (v as TextView).setTextColor(if (si) Color.WHITE else OSCURO); (v.background as android.graphics.drawable.GradientDrawable).setColor(if (si) AZUL else CLARO) } }
+        fun marca() { for ((q, v) in bs.withIndex()) { val si = vel == listOf(.5, .75, 1.0)[q]; (v as TextView).setTextColor(if (si) Color.WHITE else OSCURO); v.background = Relieve.boton(a, if (si) AZUL else CLARO) } }
         bs = listOf("🐢 Lento" to .5, "🚶 Medio" to .75, "🏃 Normal" to 1.0).map { (t, v) -> boton(t, CLARO, OSCURO) { val iba = tocando; vel = v; marca(); if (iba) empieza() } }; marca()
         if (fuentes.size > 1) {
             val para = mapOf("banda" to "Suena todo menos la guitarra: el guitarrista eres tú.", "guitarra" to "Suena la guitarra grabada: para aprender cómo va.", "rasgueo" to "Suenan los acordes rasgueados: para copiar el golpe."); val que = texto("", 16f, GRIS)
             val bf = fuentes.map { q -> boton(mapOf("banda" to "🎤 La banda", "guitarra" to "🎧 Guitarra", "rasgueo" to "🎸 Rasgueo")[q]!!, CLARO, OSCURO) {}.apply { textSize = 16f } }
-            fun marcaF() { que.text = para[suenaQue]; for ((q, v) in bf.withIndex()) { val si = fuentes[q] == suenaQue; v.setTextColor(if (si) Color.WHITE else OSCURO); (v.background as android.graphics.drawable.GradientDrawable).setColor(if (si) AZUL else CLARO) } }
+            fun marcaF() { que.text = para[suenaQue]; for ((q, v) in bf.withIndex()) { val si = fuentes[q] == suenaQue; v.setTextColor(if (si) Color.WHITE else OSCURO); v.background = Relieve.boton(a, if (si) AZUL else CLARO) } }
             for ((q, v) in bf.withIndex()) v.setOnClickListener { val iba = tocando; suenaQue = fuentes[q]; prefs.edit().putString("suenaQue", suenaQue).apply(); marcaF(); if (iba) empieza() }
             marcaF(); pie.addView(que, abajo(4)); pie.addView(fila(*bf.toTypedArray()), abajo(4))
         }

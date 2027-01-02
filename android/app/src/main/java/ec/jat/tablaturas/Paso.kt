@@ -24,22 +24,56 @@ class Diapason(ctx: Context, private val alTocar: ((Int, Int) -> Unit)? = null) 
     private val izq get() = 62 * d
     private val casilla get() = (width - izq - 6 * d) / 5
     private val fila get() = (height - 30 * d) / 6
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (222 * d).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), minOf(222 * d, resources.displayMetrics.heightPixels * .27f).toInt())
     override fun onDraw(c: Canvas) {
-        val alto = fila * 6
-        p.style = Paint.Style.FILL; p.color = Color.parseColor("#EBD9BF"); c.drawRect(izq, 0f, izq + casilla * 5, alto, p)
-        for (f in 0..5) { p.color = Color.parseColor(if (f == 0 && ini == 1) "#2B2B2B" else "#9A8466"); p.strokeWidth = (if (f == 0 && ini == 1) 7 else 2.5f.toInt()) * d; c.drawLine(izq + f * casilla, 0f, izq + f * casilla, alto, p) }
+        val alto = fila * 6; val largo = casilla * 5
+        if (madera == null || altoMadera != alto) { altoMadera = alto; madera = android.graphics.LinearGradient(0f, 0f, 0f, alto, intArrayOf(Color.parseColor("#8A5A34"), Color.parseColor("#A9744A"), Color.parseColor("#7A4B29")), null, android.graphics.Shader.TileMode.CLAMP) }
+        p.style = Paint.Style.FILL; p.shader = madera; c.drawRoundRect(android.graphics.RectF(izq, 0f, izq + largo, alto), 5 * d, 5 * d, p); p.shader = null
+        for (f in 0 until 5) { val n = ini + f; val x = izq + (f + .5f) * casilla; p.color = 0x66FFF3DC; if (n == 12) { c.drawCircle(x, alto * .3f, 7 * d, p); c.drawCircle(x, alto * .7f, 7 * d, p) } else if (n in intArrayOf(3, 5, 7, 9, 15, 17)) c.drawCircle(x, alto / 2, 7 * d, p) }
+        for (f in 0..5) { val hueso = f == 0 && ini == 1; val x = izq + f * casilla; val w = (if (hueso) 8 else 4) * d; p.color = 0x55000000; c.drawRect(x - w / 2 + 2 * d, 0f, x + w / 2 + 2 * d, alto, p); p.color = Color.parseColor(if (hueso) "#F5EBD6" else "#C9CDD1"); c.drawRect(x - w / 2, 0f, x + w / 2, alto, p); p.color = 0x99FFFFFF.toInt(); c.drawRect(x - w / 2, 0f, x - w / 2 + d, alto, p) }
         p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
         for (f in 0 until 5) { p.color = Color.parseColor("#1F2328"); p.textSize = 17 * d; c.drawText("${ini + f}", izq + (f + .5f) * casilla, height - 8 * d, p) }
-        for (r in 0 until 6) { val cu = 5 - r; val y = (r + .5f) * fila; val toca = cu in cuerdas
-            p.color = if (toca) TabView.COLOR_CUERDA[cu] else Color.parseColor("#A79F92"); p.strokeWidth = (1.4f + r * .55f) * d; c.drawLine(izq, y, izq + casilla * 5, y, p)
-            p.textSize = 16 * d; p.color = if (toca) TabView.COLOR_CUERDA[cu] else Color.parseColor("#8A8F96"); c.drawText("${r + 1}", 11 * d, y + 6 * d, p) }
+        for (r in 0 until 6) { val cu = 5 - r; val y = (r + .5f) * fila; val toca = cu in cuerdas || puntos.isNotEmpty(); val g = (1.4f + r * .55f) * d
+            p.strokeWidth = g; p.color = 0x55000000; c.drawLine(izq, y + 2 * d, izq + largo, y + 2 * d, p); p.color = Color.parseColor(if (r < 3) "#EDEFF2" else "#DDBB7A"); c.drawLine(izq - 8 * d, y, izq + largo, y, p)
+            p.textSize = 17 * d; p.color = if (toca) TabView.COLOR_CUERDA[cu] else Color.parseColor("#8A8F96"); c.drawText("${r + 1}", 11 * d, y + 6 * d, p) }
         if (equis) for (cu in 0..5) if (cu !in cuerdas) { p.color = Color.parseColor("#C62828"); p.textSize = 22 * d; c.drawText("✕", 40 * d, (5 - cu + .5f) * fila + 8 * d, p) }
-        for ((cu, tr) in cuerdas) { val y = (5 - cu + .5f) * fila; val r = minOf(fila * .47f, 17 * d); p.color = TabView.COLOR_CUERDA[cu]
-            if (tr == 0) { p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; c.drawCircle(40 * d, y, r * .85f, p); p.style = Paint.Style.FILL; p.textSize = 17 * d; c.drawText("0", 40 * d, y + 6 * d, p) }
-            else if (tr - ini in 0..4) { val x = izq + (tr - ini + .5f) * casilla; c.drawCircle(x, y, r, p); p.color = Color.WHITE; p.textSize = 19 * d; c.drawText("${dedos[cu] ?: ""}", x, y + 7 * d, p) } }
-        pista?.let { (cu, tr) -> p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.color = Color.parseColor("#C62828"); val x = if (tr == 0) 40 * d else izq + (tr - ini + .5f) * casilla; c.drawCircle(x, (5 - cu + .5f) * fila, 15 * d, p); p.style = Paint.Style.FILL }
+        for (s in puntos) ficha(c, s.cuerda, s.traste, if (s.traste == 0) "0" else "${s.dedo}", if ((s.cuerda to s.traste) in hechas) BIEN else if (s.midi % 12 == raiz) Color.parseColor("#1F3A5F") else Color.parseColor("#F4E3C1"), if ((s.cuerda to s.traste) in hechas || s.midi % 12 == raiz) Color.WHITE else Color.parseColor("#3B2A18"))
+        for ((cu, tr) in cuerdas) ficha(c, cu, tr, if (cu in listas) "✔" else if (tr == 0) "0" else "${dedos[cu] ?: ""}", if (cu in listas) BIEN else TabView.COLOR_CUERDA[cu], Color.WHITE)
+        for ((cu, tr) in de0) { val d1 = dedosDe0[cu] ?: continue; if (d1 in ancla) { cuerdas.entries.firstOrNull { it.key == cu && it.value == tr }?.let { val x = izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.color = Color.parseColor("#4FD1FF"); c.drawCircle(x, y, minOf(fila * .47f, 17 * d) + 5 * d, p); p.style = Paint.Style.FILL }; continue }
+            if (tr - ini !in 0..4) continue; val x = izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = 0xCCFFFFFF.toInt(); c.drawCircle(x, y, 10 * d, p); p.style = Paint.Style.FILL
+            val va = dedos.filterValues { it == d1 }.keys.maxOrNull() ?: continue; val t2 = cuerdas[va] ?: continue; if (t2 - ini !in 0..4) continue; val x2 = izq + (t2 - ini + .5f) * casilla; val y2 = (5 - va + .5f) * fila; val l = Math.hypot((x2 - x).toDouble(), (y2 - y).toDouble()).toFloat(); if (l < 30 * d) continue
+            val ux = (x2 - x) / l; val uy = (y2 - y) / l; val fx = x2 - ux * 19 * d; val fy = y2 - uy * 19 * d; p.strokeWidth = 3 * d; p.color = Color.WHITE; c.drawLine(x + ux * 10 * d, y + uy * 10 * d, fx, fy, p); c.drawPath(android.graphics.Path().apply { moveTo(fx + ux * 4 * d, fy + uy * 4 * d); lineTo(fx - ux * 7 * d - uy * 6 * d, fy - uy * 7 * d + ux * 6 * d); lineTo(fx - ux * 7 * d + uy * 6 * d, fy - uy * 7 * d - ux * 6 * d); close() }, p) }
+        if (mano >= 0) dibujarMano(c)
+        pista?.let { (cu, tr) -> if (tr == 0 || tr - ini in 0..4) { val x = if (tr == 0) 40 * d else izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; val r = minOf(fila * .47f, 17 * d)
+            if (mal) { p.color = Color.parseColor("#C62828"); c.drawCircle(x, y, r, p); p.color = Color.WHITE; p.textSize = 20 * d; c.drawText("✖", x, y + 7 * d, p) }
+            p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.color = Color.parseColor(if (mal) "#FF9E99" else "#FFD84D"); c.drawCircle(x, y, r + 2 * d, p); p.style = Paint.Style.FILL } }
     }
+    /** Lo que ya sonó bien, lo que sonó mal y, para las escalas, todos los sitios donde va una nota. */
+    var listas: Set<Int> = emptySet(); var mal = false; var puntos: List<Practicar.Sitio> = emptyList(); var hechas: Set<Pair<Int, Int>> = emptySet(); var raiz = -1
+    private var de0: Map<Int, Int> = emptyMap(); private var dedosDe0: Map<Int, Int> = emptyMap(); private var ancla: List<Int> = emptyList()
+    /** De dónde viene cada dedo: un anillo donde estaba, una flecha a donde va, y en celeste el que no se levanta. */
+    fun vieneDe(c: Map<Int, Int>, d: Map<Int, Int>, quietos: List<Int>) { de0 = c; dedosDe0 = d; ancla = quietos; invalidate() }
+    /** 🖐 Mano dibujada: cuántos dedos han bajado ya (1,5 = el segundo va a medio camino); -1 = no se ve. */
+    var mano = -1f; var ordenMano: List<Int> = emptyList()
+    private val PIEL = Color.parseColor("#E8B48C")
+    /** Los dedos entran por el lado de la cuerda delgada, como se ve la mano del que toca. */
+    private fun dibujarMano(c: Canvas) {
+        c.save(); c.clipRect(0f, 0f, width.toFloat(), fila * 6)
+        for ((i, de) in ordenMano.withIndex()) { val baja = (mano - i).coerceIn(0f, 1f).let { (it * 1.6f).coerceAtMost(1f) }.let { it * it * (3 - 2 * it) }; if (baja <= 0f) continue
+            val sitios = cuerdas.filterKeys { dedos[it] == de }; val tr = sitios.values.firstOrNull() ?: continue; if (tr - ini !in 0..4) continue
+            val hondo = (5 - sitios.keys.min() + .5f) * fila; val x = izq + (tr - ini + .62f) * casilla; val w = minOf(casilla * .3f, 13 * d); val y = -fila * 2 + (hondo + fila * 2) * baja; val nace = x + (2.5f - de) * 7 * d
+            val dedo = android.graphics.Path().apply { moveTo(nace - w * 1.15f, -fila * 3); cubicTo(nace - w * 1.2f, y * .4f, x - w, y * .55f, x - w, y); arcTo(android.graphics.RectF(x - w, y - w, x + w, y + w), 180f, -180f); cubicTo(x + w, y * .55f, nace + w * 1.2f, y * .4f, nace + w * 1.15f, -fila * 3); close() }
+            p.style = Paint.Style.FILL; p.color = 0x44000000; c.save(); c.translate(3 * d, 3 * d); c.drawPath(dedo, p); c.restore()
+            p.shader = android.graphics.LinearGradient(x - w, 0f, x + w, 0f, intArrayOf(Relieve.tono(PIEL, -.12f), Relieve.tono(PIEL, .22f), Relieve.tono(PIEL, -.2f)), null, android.graphics.Shader.TileMode.CLAMP); p.alpha = 225; c.drawPath(dedo, p); p.shader = null; p.alpha = 255
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = Relieve.tono(PIEL, -.4f); c.drawPath(dedo, p); if (y > fila * 1.6f) { c.drawLine(x - w * .6f, y - w * 2.3f, x + w * .6f, y - w * 2.3f, p) }; p.style = Paint.Style.FILL
+            p.color = Color.parseColor("#FBE3D2"); c.drawRoundRect(android.graphics.RectF(x - w * .55f, y - w * .75f, x + w * .55f, y + w * .45f), w * .5f, w * .5f, p); p.color = Color.parseColor("#5A2E12"); p.textSize = 15 * d; c.drawText("$de", x, y + w * .3f, p) }
+        c.restore()
+    }
+    private val BIEN = Color.parseColor("#1B9E5A"); private var madera: android.graphics.Shader? = null; private var altoMadera = 0f
+    private fun ficha(c: Canvas, cu: Int, tr: Int, t: String, col: Int, letra: Int) { if (tr != 0 && tr - ini !in 0..4) return
+        val x = if (tr == 0) 40 * d else izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; val r = minOf(fila * .47f, 17 * d) * if (tr == 0) .9f else 1f
+        p.style = Paint.Style.FILL; p.color = 0x55000000; c.drawCircle(x + d, y + 2.5f * d, r, p); p.color = Relieve.tono(col, -.25f); c.drawCircle(x, y, r, p); p.color = col; c.drawCircle(x, y - d, r - 1.5f * d, p); p.color = 0x40FFFFFF; c.drawOval(android.graphics.RectF(x - r * .6f, y - r * .85f, x + r * .6f, y - r * .2f), p)
+        p.color = letra; p.textSize = 19 * d; c.drawText(t, x, y + 7 * d, p) }
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val f = alTocar ?: return false

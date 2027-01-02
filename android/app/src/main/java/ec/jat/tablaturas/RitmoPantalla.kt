@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
@@ -79,13 +78,13 @@ class RitmoPantalla(private val a: Activity, private val acorde: Map<Int, Int>?,
     private val VERDE = Color.parseColor("#1B9E5A"); private val CLARO = Color.parseColor("#E1F5EE"); private val OSCURO = Color.parseColor("#085041"); private val TEXTO = Color.parseColor("#1F2328"); private val GRISF = Color.parseColor("#EEEFF1")
     private fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
     private fun texto(t: String, sp: Float, negrita: Boolean = false) = TextView(a).apply { text = t; textSize = sp; setTextColor(TEXTO); if (negrita) typeface = Typeface.DEFAULT_BOLD }
-    private fun fondo(f: Int) = GradientDrawable().apply { setColor(f); cornerRadius = dp(12).toFloat() }
+    private fun fondo(f: Int) = Relieve.boton(a, f)
     private fun boton(t: String, f: Int, c: Int, h: () -> Unit) = Button(a).apply { text = t; isAllCaps = false; textSize = 17f; setTextColor(c); typeface = Typeface.DEFAULT_BOLD; background = fondo(f); setPadding(dp(8), dp(10), dp(8), dp(10)); stateListAnimator = null; setOnClickListener { h() } }
     private fun abajo(m: Int) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(m) }
     private fun fila(vararg v: View) = LinearLayout(a).apply { v.forEachIndexed { i, x -> addView(x, LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = dp(8) }) } }
 
     fun abrir() {
-        val raiz = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#FBFBFC")); setPadding(dp(14), dp(12), dp(14), dp(4)) }
+        val raiz = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(14), dp(12), dp(14), dp(4)) }
         raiz.addView(texto("Ritmo del rasgueo", 24f, true))
         casillas = CasillasRitmo(a, pasos) { elegir(it, false) }; (acorde ?: mapOf(1 to 0, 2 to 2, 3 to 2, 4 to 1, 5 to 0)).let { g -> casillas.bajos = mapOf('b' to Ritmo.decirBajo(Ritmo.bajo(g, false)).take(2), 'c' to Ritmo.decirBajo(Ritmo.bajo(g, true)).take(2)) }; raiz.addView(casillas, abajo(8))
         que = texto("", 19f, true); raiz.addView(que, abajo(4))
