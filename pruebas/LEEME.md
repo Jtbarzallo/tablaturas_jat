@@ -22,3 +22,6 @@ Compilar: `kotlinc Tablatura.kt Acordes.kt Importar.kt -d lib.jar` y luego cada 
 
 ## Punteo y rasgueo (25 dic 2026) — `toque/PruebaToque.kt`
 `kotlinc Tablatura.kt Toque.kt Ritmo.kt PruebaToque.kt PruebaRitmo.kt -include-runtime -d p.jar` y `java -cp p.jar PruebaToqueKt android/app/src/main/assets [carpeta]` (con carpeta, guarda ejemplos .wav). Debe terminar en **TODO BIEN**. La prueba de la mesa ahora también necesita `Toque.kt` y `Ritmo.kt`.
+
+## Práctica y oído (2 ene 2027) — `practica/`
+`kotlinc Practicar.kt Tablatura.kt Acordes.kt Leccion.kt Acompanar.kt Letra.kt Arreglo.kt PruebaPracticar.kt -include-runtime -d q.jar` y `java -cp q.jar PruebaPracticarKt`. `kotlinc Oreja.kt PruebaOreja.kt -include-runtime -d o.jar` y `java -cp o.jar PruebaOrejaKt android/app/src/main/assets`. Los dos terminan en **TODO BIEN**. La rama `ensayo` compila y prueba en Android simulado sin publicar.

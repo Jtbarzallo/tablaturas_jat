@@ -13,7 +13,7 @@ sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plai
 ok(T('Para practicar'), 'abre la canción de práctica'); foto('50_cancion'); ok(T('▶ Tocar') and T('🪜 Practicar') and not T('Velocidad'), 'arriba queda limpio: tocar, practicar y menú')
 toca('Menú de la canción'); foto('51_menu'); ok(T('Nota por nota') and T('Solo acordes'), 'el menú tiene lo demás'); sh('input keyevent 4'); time.sleep(1); ok(T('Para practicar') and not T('Solo acordes'), 'atrás cierra el menú, no la canción')
 # ⏸ en el renglón y en el botón grande
-toca('▶ 0:00'); time.sleep(3.5); foto('52_bolita'); b = halla('⏸ 0:00') or halla('⏸ 0:04'); ok(bool(b), 'el renglón que suena muestra ⏸')
+toca('▶ 0:00'); time.sleep(3); foto('52_bolita'); b = next((list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in nodos() if n.get('text', '').startswith('⏸ 0:')), None); ok(bool(b), 'el renglón que suena muestra ⏸')
 if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); ok(T('▶ Seguir') and not T('⏸ Pausa'), 'se pausa desde el renglón'); foto('53_pausa'); time.sleep(2); ok(T('▶ Seguir'), 'se queda en pausa')
 toca('Tocar o pausar la canción'); time.sleep(4); ok(T('⏸ Pausa'), 'sigue'); toca('Tocar o pausar la canción'); ok(T('▶ Seguir'), 'se pausa con el botón grande')
 # la escalera
@@ -48,6 +48,7 @@ sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1.5); 
 toca('Mi progreso'); ok(espera(lambda: T('Últimos 14 días'), 40) and T('Ya dominas'), 'el progreso'); foto('68c_progreso'); sh('input keyevent 4'); time.sleep(1); toca('Practicar'); ok(espera(lambda: T('Estrofa 1 de'), 15), 'Practicar abre la última canción en su escalera'); sh('input keyevent 4'); time.sleep(1); ok(T('▶ Tocar'), 'y atrás queda la canción')
 # teléfono pequeño
 sh('input keyevent 3'); sh('wm size 720x1280; wm density 320'); time.sleep(8); abre(); time.sleep(4)
-if not T('Para practicar'): toca('Para practicar', 6)
-time.sleep(1); foto('69_chico_cancion'); toca('Practicar antes de tocar'); time.sleep(1); foto('70_chico_escalera'); toca('Peldaño 1'); time.sleep(1); foto('71_chico_postura'); toca('Ver la mano'); time.sleep(2); foto('71b_chico_mano'); b = halla('✔ Ya me salió'); ok(bool(b) and b[2] <= 720 and b[3] <= 1280, 'en un teléfono pequeño caben los botones'); sh('input keyevent 4'); toca('Peldaño 4', 2); time.sleep(1); foto('72_chico_estrofa'); sh(f'am force-stop {P}'); abre(); time.sleep(3); foto('72b_chico_inicio')
+if exacto('Mi progreso'): foto('69_chico_inicio'); toca('Practicar')
+else: toca('Practicar antes de tocar')
+ok(espera(lambda: T('Estrofa 1 de'), 20), 'teléfono pequeño: abre la escalera'); foto('70_chico_escalera'); toca('Peldaño 1'); time.sleep(1); foto('71_chico_postura'); toca('Ver la mano'); time.sleep(2); foto('71b_chico_mano'); b = halla('✔ Ya me salió'); ok(bool(b) and b[2] <= 720 and b[3] <= 1280, 'en un teléfono pequeño caben los botones'); sh('input keyevent 4'); toca('Peldaño 4', 2); time.sleep(1); foto('72_chico_estrofa'); b = halla('✔ Ya me salió'); ok(bool(b) and b[3] <= 1280, 'en la estrofa también caben'); ok(any(': cuerda' in n.get('text', '') and int(re.findall(r'\d+', n.get('bounds'))[3]) < 900 for n in nodos()), 'y el aviso verde o rojo queda a la vista'); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); foto('72a_chico_cancion'); sh(f'am force-stop {P}'); abre(); time.sleep(3); foto('72b_chico_inicio')
 sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); time.sleep(8); abre(); time.sleep(3); ok(exacto('Mi progreso') is not None, 'abre en el inicio'); foto('73_inicio')

@@ -21,7 +21,7 @@ def halla(t):
     t = t.lower(); ns = [(n, (n.get('text', '') + '|' + n.get('content-desc', '')).lower()) for n in nodos()]
     ns = [n for n, x in ns if t in x.split('|')] or [n for n, x in ns if t in x and len(t) > 2]
     if ns: return list(map(int, re.findall(r'\d+', ns[-1 if t == 'más opciones' else 0].get('bounds'))))
-AGREGAR = ('📁 Mis archivos XML', 'Mis archivos XML', '🎵 Carpetas de canciones', '📥 Importar', '📂 Abrir guardada', '🎵 Otro audio', '🔎 Buscar música en MuseScore'); LISTA = AGREGAR + ('Aprender paso a paso', 'Solo acordes', 'Para practicar')
+AGREGAR = ('📁 Mis archivos XML', 'Mis archivos XML', '🎵 Carpetas de canciones', '📥 Importar', '📂 Abrir guardada', '🎵 Otro audio', '🔎 Buscar música en MuseScore'); LISTA = AGREGAR + ('Aprender paso a paso', 'Solo acordes', 'Para practicar', 'Escoger instrumentos')
 def exacto(t): return next((list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in nodos() if t in (n.get('text'), n.get('content-desc'))), None)
 MENU = ('Aprender paso a paso', 'Solo acordes', 'Ritmo del rasgueo', 'Solo las notas', 'Cejilla', 'Poner la letra', 'Más lento')
 def toca(t, baja=0):

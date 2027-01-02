@@ -226,7 +226,7 @@ class Practica(a: Activity, private val titulo: String, gs: List<Tablatura.Golpe
 
     // ---------------- 4: la estrofa ----------------
     private var tab: TabView? = null; private var bloques = listOf<Tablatura.Bloque>(); private var golpes = listOf<Tablatura.GolpeVista>(); private var dedos = listOf<Map<Int, Int>>(); private lateinit var cajaTab: LinearLayout
-    private fun ponerGolpes(g: List<Tablatura.GolpeVista>) { golpes = g; dedos = Leccion.dedos(g); val ancho = ((a.resources.displayMetrics.widthPixels - dp(44)) / (Paint().apply { typeface = Typeface.MONOSPACE; textSize = 25f * a.resources.displayMetrics.scaledDensity }.measureText("-"))).toInt(); bloques = Tablatura.bloquesDe(g, ancho, Tablatura.sextaRe); tab = null }
+    private fun ponerGolpes(g: List<Tablatura.GolpeVista>) { golpes = g; dedos = Practicar.dedos(g, parte.posturas); val ancho = ((a.resources.displayMetrics.widthPixels - dp(44)) / (Paint().apply { typeface = Typeface.MONOSPACE; textSize = 25f * a.resources.displayMetrics.scaledDensity }.measureText("-"))).toInt(); bloques = Tablatura.bloquesDe(g, ancho, Tablatura.sextaRe); tab = null }
     /** Muestra el renglón donde está el golpe [i] y su dibujo en el brazo. */
     private fun mostrar(i: Int, t: Double? = null) { val g = golpes[i]; val b = bloques.last { it.golpes.first().t <= g.t + .0001 }
         val v = tab?.takeIf { it.bloque === b } ?: TabView(a, b, 25f, true, emptyMap(), { x, _ -> suena { sonido.tocar(midis(x.cuerdas)) } }, {}).also { cajaTab.removeAllViews(); cajaTab.addView(it); tab = it }

@@ -10,6 +10,9 @@ object Practicar {
     class Postura(val cuerdas: Map<Int, Int>, val dedos: Map<Int, Int>, val acorde: Acordes.Acorde?) { val clave = clave(cuerdas) }
     /** Un pedazo de la canción. [orden]: las posturas como van saliendo (números de [posturas]). */
     class Parte(val golpes: List<Tablatura.GolpeVista>, val posturas: List<Postura>, val orden: List<Int>) { val de = golpes.first().t; val a = golpes.last().t }
+    /** Los dedos de cada golpe, los mismos que se practicaron en su postura: así la mano no tiene que volver a aprender. */
+    fun dedos(gs: List<Tablatura.GolpeVista>, ps: List<Postura>): List<Map<Int, Int>> { val otros = Leccion.dedos(gs); return gs.mapIndexed { i, g ->
+        ps.firstOrNull { p -> g.cuerdas.all { p.cuerdas[it.key] == it.value } }?.dedos?.filterKeys { it in g.cuerdas } ?: otros[i] } }
     fun clave(c: Map<Int, Int>) = (0..5).joinToString(".") { c[it]?.toString() ?: "x" }
 
     /** ¿La mano puede tener puesto todo esto a la vez? Cuatro trastes y cuatro dedos (o cejilla). */
@@ -118,7 +121,7 @@ object Practicar {
         return Math.round(1 + 99 * (rapido * .38 + muchas * .2 + estira * .17 + alto * .13 + salta * .12)).toInt().coerceIn(1, 100) }
     /** Cómo pasar de [a] a [b]: [ancla] son los dedos que no se levantan; [guia], los que resbalan por la misma cuerda sin soltarla. */
     class Traslado(val ancla: List<Int>, val guia: List<Int>) { val consejo get() = when {
-        ancla.isNotEmpty() -> "⚓ Ancla: no levantes ${los(ancla)}. Los demás giran alrededor."
+        ancla.isNotEmpty() -> "⚓ Ancla (anillo celeste): no levantes ${los(ancla)}. Los demás giran alrededor."
         guia.isNotEmpty() -> "↔ Guía: resbala ${los(guia)} por la misma cuerda, sin soltarla. Los demás lo siguen."
         else -> "✋ Levanta todos los dedos juntos y bájalos a la vez, como un bloque, no uno por uno." }
         private fun los(l: List<Int>) = if (l.size == 1) "el dedo ${l[0]} (${Leccion.DEDOS[l[0]]})" else "los dedos " + l.dropLast(1).joinToString(", ") + " y ${l.last()}" }

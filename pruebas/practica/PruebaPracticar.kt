@@ -45,6 +45,7 @@ fun main() {
         for (t in x) if (t.sitio == null) { val f = Acompanar.forma(t.acorde).cuerdas.map { (c, tr) -> (Tablatura.alAire(c) + tr) % 12 }; if (f.any { it !in es.notas }) { bien = false; println("  ${es.nombre}: ${Acompanar.letra(t.acorde)}") } } else if (t.sitio!!.midi % 12 !in es.notas) bien = false }
     ok(bien, "intercalado: en las 48 escalas, notas y acordes salen de la escala")
     val cu2 = Practicar.leer(Practicar.poner("T\n", Practicar.Avance(cuestan = hashMapOf("x.0.2.2.1.0" to 3)))); ok(cu2.cuestan == mapOf("x.0.2.2.1.0" to 3), "lo que cuesta se guarda"); ok(Practicar.leer("T\nEscalera de práctica: posturas ; cambios ; partes 1=2; escalas ; puntos 5; velocidad 70\n").partes == mapOf(0 to 2), "lee avances de antes")
+    val pd = Practicar.partes(lo)[0]; val dd = Practicar.dedos(pd.golpes, pd.posturas); ok(pd.golpes.indices.all { i -> pd.posturas.none { p -> pd.golpes[i].cuerdas.all { p.cuerdas[it.key] == it.value } } || pd.posturas.any { p -> dd[i].all { p.dedos[it.key] == it.value } } }, "en la estrofa se usan los dedos de la postura")
     // lo que encontró el supervisor (2 ene 2027)
     fun di(c: String) = c.split('-').map { it.toInt() }.let { Practicar.Escala(it[0], it[1], 0) }
     ok(di("4-0").dichas() == listOf("Mi", "Fa sostenido", "Sol sostenido", "La", "Si", "Do sostenido", "Re sostenido") && di("9-2").dichas().last() == "Sol sostenido" && di("5-0").dichas()[3] == "Si bemol" && di("1-0").nombre == "Re bemol mayor", "nombres correctos: " + di("4-0").dichas())

@@ -24,7 +24,7 @@ class Diapason(ctx: Context, private val alTocar: ((Int, Int) -> Unit)? = null) 
     private val izq get() = 62 * d
     private val casilla get() = (width - izq - 6 * d) / 5
     private val fila get() = (height - 30 * d) / 6
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (222 * d).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), minOf(222 * d, resources.displayMetrics.heightPixels * .27f).toInt())
     override fun onDraw(c: Canvas) {
         val alto = fila * 6; val largo = casilla * 5
         if (madera == null || altoMadera != alto) { altoMadera = alto; madera = android.graphics.LinearGradient(0f, 0f, 0f, alto, intArrayOf(Color.parseColor("#8A5A34"), Color.parseColor("#A9744A"), Color.parseColor("#7A4B29")), null, android.graphics.Shader.TileMode.CLAMP) }
@@ -39,7 +39,7 @@ class Diapason(ctx: Context, private val alTocar: ((Int, Int) -> Unit)? = null) 
         if (equis) for (cu in 0..5) if (cu !in cuerdas) { p.color = Color.parseColor("#C62828"); p.textSize = 22 * d; c.drawText("✕", 40 * d, (5 - cu + .5f) * fila + 8 * d, p) }
         for (s in puntos) ficha(c, s.cuerda, s.traste, if (s.traste == 0) "0" else "${s.dedo}", if ((s.cuerda to s.traste) in hechas) BIEN else if (s.midi % 12 == raiz) Color.parseColor("#1F3A5F") else Color.parseColor("#F4E3C1"), if ((s.cuerda to s.traste) in hechas || s.midi % 12 == raiz) Color.WHITE else Color.parseColor("#3B2A18"))
         for ((cu, tr) in cuerdas) ficha(c, cu, tr, if (cu in listas) "✔" else if (tr == 0) "0" else "${dedos[cu] ?: ""}", if (cu in listas) BIEN else TabView.COLOR_CUERDA[cu], Color.WHITE)
-        for ((cu, tr) in de0) { val d1 = dedosDe0[cu] ?: continue; if (d1 in ancla) { cuerdas.entries.firstOrNull { it.key == cu && it.value == tr }?.let { val x = izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.color = Color.parseColor("#FFD84D"); c.drawCircle(x, y, minOf(fila * .47f, 17 * d) + 2 * d, p); p.style = Paint.Style.FILL }; continue }
+        for ((cu, tr) in de0) { val d1 = dedosDe0[cu] ?: continue; if (d1 in ancla) { cuerdas.entries.firstOrNull { it.key == cu && it.value == tr }?.let { val x = izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.color = Color.parseColor("#4FD1FF"); c.drawCircle(x, y, minOf(fila * .47f, 17 * d) + 5 * d, p); p.style = Paint.Style.FILL }; continue }
             if (tr - ini !in 0..4) continue; val x = izq + (tr - ini + .5f) * casilla; val y = (5 - cu + .5f) * fila; p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = 0xCCFFFFFF.toInt(); c.drawCircle(x, y, 10 * d, p); p.style = Paint.Style.FILL
             val va = dedos.filterValues { it == d1 }.keys.maxOrNull() ?: continue; val t2 = cuerdas[va] ?: continue; if (t2 - ini !in 0..4) continue; val x2 = izq + (t2 - ini + .5f) * casilla; val y2 = (5 - va + .5f) * fila; val l = Math.hypot((x2 - x).toDouble(), (y2 - y).toDouble()).toFloat(); if (l < 30 * d) continue
             val ux = (x2 - x) / l; val uy = (y2 - y) / l; val fx = x2 - ux * 19 * d; val fy = y2 - uy * 19 * d; p.strokeWidth = 3 * d; p.color = Color.WHITE; c.drawLine(x + ux * 10 * d, y + uy * 10 * d, fx, fy, p); c.drawPath(android.graphics.Path().apply { moveTo(fx + ux * 4 * d, fy + uy * 4 * d); lineTo(fx - ux * 7 * d - uy * 6 * d, fy - uy * 7 * d + ux * 6 * d); lineTo(fx - ux * 7 * d + uy * 6 * d, fy - uy * 7 * d - ux * 6 * d); close() }, p) }
@@ -51,7 +51,7 @@ class Diapason(ctx: Context, private val alTocar: ((Int, Int) -> Unit)? = null) 
     /** Lo que ya sonó bien, lo que sonó mal y, para las escalas, todos los sitios donde va una nota. */
     var listas: Set<Int> = emptySet(); var mal = false; var puntos: List<Practicar.Sitio> = emptyList(); var hechas: Set<Pair<Int, Int>> = emptySet(); var raiz = -1
     private var de0: Map<Int, Int> = emptyMap(); private var dedosDe0: Map<Int, Int> = emptyMap(); private var ancla: List<Int> = emptyList()
-    /** De dónde viene cada dedo: un anillo donde estaba, una flecha a donde va, y en amarillo el que no se levanta. */
+    /** De dónde viene cada dedo: un anillo donde estaba, una flecha a donde va, y en celeste el que no se levanta. */
     fun vieneDe(c: Map<Int, Int>, d: Map<Int, Int>, quietos: List<Int>) { de0 = c; dedosDe0 = d; ancla = quietos; invalidate() }
     /** 🖐 Mano dibujada: cuántos dedos han bajado ya (1,5 = el segundo va a medio camino); -1 = no se ve. */
     var mano = -1f; var ordenMano: List<Int> = emptyList()
