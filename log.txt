@@ -1,0 +1,102 @@
+lambda$66(MainActivity.kt:182)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at ec.jat.tablaturas.MainActivity.$r8$lambda$3ExorACLPYwR7nwSFkuxxXS1tUM(Unknown Source:0)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at ec.jat.tablaturas.MainActivity$$ExternalSyntheticLambda45.invoke(D8$$SyntheticClass:0)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso.abrir$lambda$7(AcordesPaso.kt:174)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso.$r8$lambda$aInZJSszTicSXXYaxJk8dn-NEEM(Unknown Source:0)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at ec.jat.tablaturas.EscuchaPaso$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+01-02 15:40:13.046  9635  9723 W TABJAT  : 	at java.lang.Thread.run(Thread.java:1012)
+01-02 15:40:14.104  9635  9635 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:40:23.907  9635  9635 I TABJAT  : OIDO 100.0 por minuto, claro 1.59, 20 tramos
+01-02 15:40:23.910  9635  9635 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+01-02 15:40:26.123  9635  9635 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:40:28.915  9635  9635 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+01-02 15:40:36.121  9635  9635 I TABJAT  : AHORA C 0.2
+01-02 15:40:39.449  9635  9635 I TABJAT  : AHORA Am 2.7
+01-02 15:40:42.636  9635  9635 I TABJAT  : AHORA Dm 5.0
+01-02 15:40:47.574  9635  9870 I TABJAT  : BANDA 50.0 s, nivel 0.1135
+01-02 15:40:50.845  9635  9635 I TABJAT  : AHORA C 0.2
+01-02 15:40:54.239  9635  9635 I TABJAT  : AHORA Am 2.6
+01-02 15:40:57.478  9635  9635 I TABJAT  : AHORA Dm 5.1
+01-02 15:41:00.900  9635  9635 I TABJAT  : AHORA G 7.5
+01-02 15:41:06.026  9635  9635 I TABJAT  : AHORA C 0.2
+01-02 15:41:14.435  9635  9635 I TABJAT  : AHORA C 0.2
+01-02 15:41:17.166  9635  9635 I TABJAT  : AHORA Am 2.6
+01-02 15:41:19.727  9635  9635 I TABJAT  : AHORA Dm 5.1
+01-02 15:41:22.162  9635  9635 I TABJAT  : AHORA G 7.5
+01-02 15:41:24.538  9635  9635 I TABJAT  : AHORA C 9.8
+01-02 15:41:26.960  9635  9635 I TABJAT  : AHORA Am 12.3
+01-02 15:41:29.360  9635  9635 I TABJAT  : AHORA Dm 14.7
+01-02 15:41:31.742  9635  9635 I TABJAT  : AHORA G 17.0
+01-02 15:41:34.133  9635  9635 I TABJAT  : AHORA C 19.4
+01-02 15:41:36.583  9635  9635 I TABJAT  : AHORA Am 21.9
+01-02 15:41:38.966  9635  9635 I TABJAT  : AHORA Dm 24.3
+01-02 15:41:41.353  9635  9635 I TABJAT  : AHORA G 26.7
+01-02 15:41:43.767  9635  9635 I TABJAT  : AHORA C 29.1
+01-02 15:41:46.154  9635  9635 I TABJAT  : AHORA Am 31.5
+01-02 15:41:48.545  9635  9635 I TABJAT  : AHORA Dm 33.8
+01-02 15:41:50.961  9635  9635 I TABJAT  : AHORA G 36.3
+01-02 15:41:53.364  9635  9635 I TABJAT  : AHORA C 38.7
+01-02 15:41:55.748  9635  9635 I TABJAT  : AHORA Am 41.0
+01-02 15:41:58.162  9635  9635 I TABJAT  : AHORA Dm 43.5
+01-02 15:42:00.538  9635  9635 I TABJAT  : AHORA G 45.8
+01-02 15:42:03.029  9635  9635 I TABJAT  : CANCION acompañada
+01-02 15:42:05.389 10015 10015 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:42:09.437 10015 10015 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:42:12.235 10015 10015 I TABJAT  : ACORDES [C, Am, Dm, G] capo 0 claro true tramos 20
+01-02 15:42:17.784 10015 10015 I TABJAT  : AHORA C 0.2
+01-02 15:42:21.383 10015 10015 I TABJAT  : AHORA Am 2.7
+01-02 15:42:22.926 10015 10015 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:43:14.328 10440 10440 I TABJAT  : PAUSA en 4.751972789115646
+01-02 15:43:15.551 10440 10440 I TABJAT  : SIGUE desde 4.751972789115646
+01-02 15:43:22.558 10440 10440 I TABJAT  : PAUSA en 11.643990929705215
+01-02 15:43:24.527 10440 10440 I TABJAT  : PRACTICA 2 estrofas, posturas [3, 3], escalas [Do mayor 100]
+01-02 15:46:27.485 10440 10440 I TABJAT  : RITMO 0 de 100, velocidad 30
+01-02 15:46:40.138 10440 10440 I TABJAT  : PRACTICA 2 estrofas, posturas [3, 3], escalas [Do mayor 100]
+01-02 15:46:53.194 10440 10440 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43]
+01-02 15:46:55.759 10440 10440 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43]
+01-02 15:46:58.159 10440 10440 I TABJAT  : PRACTICA 2 estrofas, posturas [3, 3], escalas [Do mayor 100]
+01-02 15:47:13.132 10440 10440 I TABJAT  : PRACTICA 2 estrofas, posturas [3, 3], escalas [Do mayor 100]
+01-02 15:47:40.536 11953 11953 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:47:40.538 11953 11953 I AndroidRuntime: Using default boot image
+01-02 15:47:40.538 11953 11953 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:47:40.604 11953 11953 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:47:40.698 11953 11953 D AndroidRuntime: Shutting down VM
+01-02 15:47:44.551 11970 11970 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:47:44.554 11970 11970 I AndroidRuntime: Using default boot image
+01-02 15:47:44.554 11970 11970 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:47:44.615 11970 11970 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:47:44.620 11970 11970 D AndroidRuntime: Shutting down VM
+01-02 15:48:36.590 12615 12615 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:48:36.592 12615 12615 I AndroidRuntime: Using default boot image
+01-02 15:48:36.592 12615 12615 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:48:36.663 12615 12615 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:48:36.758 12615 12615 D AndroidRuntime: Shutting down VM
+01-02 15:48:40.615 12632 12632 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:48:40.617 12632 12632 I AndroidRuntime: Using default boot image
+01-02 15:48:40.617 12632 12632 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:48:40.687 12632 12632 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:48:40.691 12632 12632 D AndroidRuntime: Shutting down VM
+01-02 15:48:45.223 12563 12563 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:49:10.609 12563 12563 I TABJAT  : PAUSA en 8.117981859410431
+01-02 15:49:13.895 12898 12898 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:49:13.897 12898 12898 I AndroidRuntime: Using default boot image
+01-02 15:49:13.897 12898 12898 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:49:13.966 12898 12898 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:49:14.072 12898 12898 D AndroidRuntime: Shutting down VM
+01-02 15:49:17.927 12914 12914 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:49:17.929 12914 12914 I AndroidRuntime: Using default boot image
+01-02 15:49:17.929 12914 12914 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:49:17.998 12914 12914 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 15:49:18.002 12914 12914 D AndroidRuntime: Shutting down VM
+01-02 15:49:30.161 12957 12957 I TABJAT  : SILENCIOS 0 rasgueos
+01-02 15:50:17.995 13517 13517 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 15:50:17.997 13517 13517 I AndroidRuntime: Using default boot image
+01-02 15:50:17.997 13517 13517 I AndroidRuntime: Leaving lock profiling enabled
+01-02 15:50:18.071 13517 13517 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+01-02 15:50:20.094 13463 13463 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43, Prueba · Guitarra +  43, Prueba · Guitarra +  43, piano-prueba · Guita 45, piano-prueba · Guita 47]
+01-02 15:50:21.701 13463 13463 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43, Prueba · Guitarra +  43, Prueba · Guitarra +  43, piano-prueba · Guita 45, piano-prueba · Guita 47]
+01-02 15:50:23.063 13463 13463 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43, Prueba · Guitarra +  43, Prueba · Guitarra +  43, piano-prueba · Guita 45, piano-prueba · Guita 47]
+01-02 15:50:33.605 13463 13463 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43, Prueba · Guitarra +  43, Prueba · Guitarra +  43, piano-prueba · Guita 45, piano-prueba · Guita 47]
+01-02 15:50:34.600 13463 13463 I TABJAT  : RUTA [Con huecos 13, Para practicar 17, Sting - Prueba 17, Solo melodia 19, Arpegios 23, Cuatro acordes 31, Punteada 43, Prueba · Guitarra +  43, Prueba · Guitarra +  43, piano-prueba · Guita 45, piano-prueba · Guita 47]
+01-02 15:50:35.137 13517 13517 I AndroidRuntime: VM exiting with result code 0.
+01-02 15:50:35.140 13463 13463 I TABJAT  : PRACTICA 2 estrofas, posturas [3, 3], escalas [Do mayor 100]

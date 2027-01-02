@@ -1,0 +1,179 @@
+OK  desde el Separador: hace la tablatura y abre la explicación
+OK  llega a la práctica
+OK  si se equivoca de cuerda, le explica
+OK  si se equivoca de traste, le explica
+OK  acierta
+OK  al aire
+OK  tercera
+OK  termina la práctica
+OK  abre el primer pedazo
+OK  dice cuerda, traste y dedo
+OK  pasa a la nota 2
+OK  vuelve a la nota 1
+OK  dicta y avanza solo
+OK  junta el pedazo
+OK  pasa al pedazo 2
+OK  el avance queda con respaldo en Descargas
+OK  junta con el anterior
+OK  atrás vuelve a la tablatura
+OK  sigue donde quedó
+OK  vuelve a la lista
+OK  se abre desde la lista
+OK  notas bien: 68 de 71, sobran 15
+OK  abre la canción con el título limpio
+OK  abre el ritmo del rasgueo, con el de la canción
+OK  dice cuándo baja y cuándo sube
+OK  vuelve a la canción con el ritmo
+OK  recuerda el ritmo elegido
+OK  el ritmo queda con respaldo en Descargas
+OK  vuelve a como la grabación
+OK  abre la canción con silencios
+OK  se prende
+OK  bajos con el pulgar
+OK  dice qué cuerda toca el pulgar
+OK  La menor: 5ª al aire
+OK  suena la rumba
+OK  rellena los silencios:   : SILENCIOS 25 rasgueos
+OK  la base de rasgueos queda con respaldo
+OK  abre la canción de cuatro acordes
+OK  acordes: explica qué es
+OK  encuentra los 4 acordes y el capo
+OK  recuerda el capo
+OK  los tres pasos
+OK  primer acorde
+OK  de los acordes pasa a los cambios
+OK  cuenta cuánto falta para cambiar
+OK  acompaña hasta el final
+OK  avisó 8 acordes a su tiempo
+OK  el avance de acordes queda con respaldo: Acordes aprendidos: Eb F Bb Gm; cambios Bb-F Bb-Gm Eb-F Gm-Eb; capo 3
+OK  atrás vuelve a la canción
+OK  ofrece la guitarra grabada; sin pistas no ofrece la banda
+OK  se para
+OK  con la grabación avisó 5 acordes
+OK  va a la velocidad elegida: [0.65, 0.76, 0.46]
+OK  con rasgueo
+OK  si es una melodía lo dice y no inventa
+OK  y ofrece nota por nota
+OK  hace la tablatura de la que puntea
+OK  escucha las otras pistas
+OK  sola, la guitarra no alcanza
+OK  encuentra los acordes
+OK  busca en la voz cuándo se canta
+OK  acordes bien 99 % del tiempo, y con respaldo
+OK  los cuatro acordes y ninguno de más
+OK  la segunda vez abre al instante
+OK  avisa los acordes con la guitarra que puntea
+OK  explica qué es la banda
+OK  la banda suena sin la guitarra (con ella el nivel sería .1274)
+OK  los acordes van con la banda, a la velocidad elegida: [0.71, 0.77, 0.7]
+OK  cambiar de música sin parar; la banda no se prepara dos veces
+OK  llega al final con la banda
+OK  recuerda que elegiste la banda
+OK  vuelve a sonar sin preparar
+OK  abre las carpetas de canciones
+OK  los botones caben en un teléfono pequeño
+OK  la primera carpeta es ABBA
+OK  la carpeta se abre con sus canciones
+OK  por canción: una carpeta por letra
+OK  el buscador encuentra sin tildes
+OK  muestra MuseScore y las páginas gratis
+OK  atrás vuelve al inicio
+OK  abre la canción de práctica
+OK  arriba queda limpio: tocar, practicar y menú
+OK  el menú tiene lo demás
+OK  atrás cierra el menú, no la canción
+OK  el renglón que suena muestra ⏸
+OK  se pausa desde el renglón: A en 4.751972789115646
+OK  sigue desde donde quedó
+OK  avanzó, y se pausa con el botón grande
+OK  los cuatro peldaños
+OK  encuentra la escala
+OK  primera postura
+OK  pide permiso y escucha
+OK  al volver sigue escuchando
+OK  termina las posturas
+OK  los cambios
+OK  dice cómo pasar de una postura a otra
+OK  ida y vuelta cuenta los cambios
+OK  y se pausa
+OK  atrás vuelve al cambio
+OK  la escala, nota por nota
+OK  la escala suena y se puede pausar
+OK  pausa la escala
+OK  sube la velocidad
+OK  baja la velocidad
+OK  intercalado: escala y rasgueo
+OK  a las cuatro notas toca rasgar
+OK  vuelve a la escala
+OK  la estrofa espera en la primera nota
+OK  no avanza sola
+OK  pasa a la nota 2
+OK  al ritmo: vuelve del fondo escuchando
+OK  al ritmo, a la velocidad elegida
+OK  la bolita marca el paso
+OK  al ritmo también se pausa
+OK  al final da el resultado
+OK  si no suena nada, baja la velocidad
+OK  queda la grabación para oírse
+OK  se oye la grabación
+OK  se oye la original
+OK  atrás vuelve a la escalera, y cuenta el día
+OK  avance, días y grabación con respaldo en Descargas
+OK  el afinador
+OK  del afinador vuelve a la escalera
+OK  y de la escalera a la canción
+OK  la cejilla explica
+OK  inicio: cuatro botones grandes
+OK  lo demás está en el menú
+OK  la ruta ordena las canciones
+OK  dice el nivel
+OK  dice cuál sigue
+OK  el progreso
+OK  Practicar abre la última canción en su escalera
+OK  y atrás queda la canción
+OK  teléfono pequeño: abre la escalera
+OK  en un teléfono pequeño caben los botones
+OK  en la estrofa también caben
+OK  y el aviso verde o rojo queda a la vista
+OK  abre en el inicio
+OK  📥 Importar abre el .mxl
+OK  lo arregla para guitarra
+OK  se ve la tablatura
+OK  📂 Abrir guardada también abre el .mxl
+OK  aparece en «Abrir con» con el tipo application/octet-stream
+OK  aparece en «Compartir» con el tipo application/octet-stream
+OK  aparece en «Abrir con» con el tipo application/zip
+OK  aparece en «Compartir» con el tipo application/zip
+OK  aparece en «Abrir con» con el tipo application/x-zip-compressed
+OK  aparece en «Compartir» con el tipo application/x-zip-compressed
+OK  aparece en «Abrir con» con el tipo application/vnd.recordare.musicxml
+OK  aparece en «Compartir» con el tipo application/vnd.recordare.musicxml
+OK  aparece en «Abrir con» con el tipo */*
+OK  aparece en «Compartir» con el tipo */*
+OK  «Abrir con» lo abre
+OK  si Android no da permiso de lectura, el aviso lo explica y no se va solo
+OK  varios instrumentos: pregunta qué tan completa, con la voz de melodía
+OK  los une en una sola tablatura
+OK  el título dice qué instrumentos lleva
+OK  dice cuándo empieza el canto
+OK  pide la letra y explica cómo
+OK  pone la letra en su lugar
+OK  avisa la entrada y va mostrando la letra: {'entra en', 'Sigue: segunda'}
+OK  la letra queda con respaldo
+OK  atrás vuelve a la mesa de pistas
+OK  escoger instrumentos: abre la mesa con las 3 pistas
+OK  quita el teclado
+OK  hace la tablatura con los dos que quedan
+OK  lleva solo voz y guitarra
+OK  sin permiso, explica para qué es
+OK  encuentra las partituras
+OK  marca la que ya está guardada
+OK  la recién descargada aparece sola, sin volver a elegir carpeta
+OK  un .xml que no es música no sale
+OK  la abre de un toque
+OK  atrás vuelve a la lista, y ya sale guardada
+OK  abre la de piano
+OK  se ve la tablatura
+OK  de la tablatura también vuelve a la lista
+OK  y de ahí al inicio
+OK  1000 toques al azar: no se cierra
