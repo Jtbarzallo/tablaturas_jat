@@ -19,7 +19,7 @@ def elige(q, n):
     foto(n + '_carpeta')
     if halla(M_): toca(M_)
 elige('📥 Importar', '40_importar'); llego('📥 Importar abre el .mxl', '41_importar')
-if T('¿Cómo la arreglo'): toca('Completo'); ok(espera(lambda: T('Lista para guitarra'), 40), 'lo arregla para guitarra'); foto('42_lista'); toca('Ver'); time.sleep(2); ok(T('Velocidad'), 'se ve la tablatura'); foto('43_tablatura')
+if T('¿Cómo la arreglo'): toca('Completo'); ok(espera(lambda: T('Lista para guitarra'), 40), 'lo arregla para guitarra'); foto('42_lista'); toca('Ver'); time.sleep(2); ok(bool(halla('Menú de la canción')), 'se ve la tablatura'); foto('43_tablatura')
 elige('📂 Abrir guardada', '44_abrir'); llego('📂 Abrir guardada también abre el .mxl', '45_abrir')
 for t_ in dict.fromkeys([f_.group(2), 'application/zip', 'application/x-zip-compressed', 'application/octet-stream', 'application/vnd.recordare.musicxml', '*/*']):
     for a_ in ('VIEW', 'SEND'):
@@ -33,13 +33,13 @@ for _ in range(10):
     f_ = re.search(r'_id=(\d+), _display_name=Partitura 0123', sh("content query --uri content://media/external/file --projection _id:_display_name"))
     if f_: break
 sh(f'am start -W -n {P}/.MainActivity -a android.intent.action.VIEW -d content://media/external/file/{f_.group(1)} -t application/vnd.recordare.musicxml --ez unir true --grant-read-uri-permission')
-ok(espera(lambda: T('Melodía: «Voz»'), 25), 'varios instrumentos: pregunta qué tan completa, con la voz de melodía'); foto('48_unir'); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'los une en una sola tablatura'); foto('49_unida'); toca('Ver'); time.sleep(2); ok(T('Guitarra + Voz + Teclado (Fácil)') and T('Velocidad'), 'el título dice qué instrumentos lleva'); foto('50_unida_tab')
+ok(espera(lambda: T('Melodía: «Voz»'), 25), 'varios instrumentos: pregunta qué tan completa, con la voz de melodía'); foto('48_unir'); toca('Fácil'); ok(espera(lambda: T('Tu pista final está lista'), 40), 'los une en una sola tablatura'); foto('49_unida'); toca('Ver'); time.sleep(2); ok(T('Guitarra + Voz + Teclado (Fácil)') and bool(halla('Menú de la canción')), 'el título dice qué instrumentos lleva'); foto('50_unida_tab')
 ok(T('El canto empieza en') and T('Aquí empieza el canto'), 'dice cuándo empieza el canto'); toca('El canto empieza en'); ok(T('Buscar') and T('Pegar'), 'pide la letra y explica cómo'); foto('50b_letra')
 e_ = [n for n in nodos() if n.get('class', '').endswith('EditText')][0]; b = list(map(int, re.findall(r'\d+', e_.get('bounds')))); sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1)
 for l_ in ('primera%slinea%sinventada', 'segunda%slinea%sinventada', 'tercera%slinea%sinventada'): sh(f'input text {l_}'); sh('input keyevent 66')
 sh('input keyevent 4'); time.sleep(1); toca('Listo'); time.sleep(1); ok(T('«primera linea inventada»'), 'pone la letra en su lugar'); foto('50c_con_letra'); toca('Solo las notas'); vistos = set(); t0 = time.time()
 while time.time() - t0 < 40 and len(vistos) < 2: vistos |= {q for q in ('entra en', 'Sigue: segunda') if T(q)}
-ok(len(vistos) == 2, f'avisa la entrada y va mostrando la letra: {vistos}'); foto('50d_cantando'); toca('Parar notas'); ok('Letra ' in sh('grep -h "^Letra" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'), 'la letra queda con respaldo')
+ok(len(vistos) == 2, f'avisa la entrada y va mostrando la letra: {vistos}'); foto('50d_cantando'); toca('Tocar o pausar la canción'); ok('Letra ' in sh('grep -h "^Letra" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'), 'la letra queda con respaldo')
 sh('input keyevent 4'); time.sleep(2); ok(T('Hacer mi pista final'), 'atrás vuelve a la mesa de pistas'); foto('51_mesa')
 # las pistas que el Separador deja dentro de la guitarra
 import struct; x_ = open('pruebas/importar/juntas.mxl', 'rb').read(); open('/tmp/gh.m4a', 'wb').write(open('pruebas/guitarra.m4a', 'rb').read() + struct.pack('>I', len(x_) + 28) + b'freeJATHOJA1' + x_ + struct.pack('>I', len(x_)) + b'JATFINH1')
@@ -57,5 +57,5 @@ sh("echo '<factura/>' > /sdcard/Download/factura-9.xml"); sh("mkdir -p /sdcard/D
 ok(espera(lambda: T('encontradas'), 20), 'encuentra las partituras'); ok(T('✔ piano-prueba'), 'marca la que ya está guardada'); lista(); toca('Mis archivos XML'); time.sleep(3); foto('62_mis_archivos')
 ok(T('🎼 Recien bajada'), 'la recién descargada aparece sola, sin volver a elegir carpeta'); ok(not T('factura'), 'un .xml que no es música no sale')
 toca('Recien bajada'); ok(espera(lambda: T('Hacer mi pista final'), 25), 'la abre de un toque'); foto('63_abierta'); sh('input keyevent 4'); time.sleep(3); ok(T('encontradas') and T('✔ Recien bajada'), 'atrás vuelve a la lista, y ya sale guardada'); foto('64_guardada')
-toca('piano-prueba'); ok(espera(lambda: T('¿Cómo la arreglo'), 25), 'abre la de piano'); toca('Fácil'); espera(lambda: T('Lista para guitarra'), 40); toca('Ver'); time.sleep(1); ok(T('Velocidad'), 'se ve la tablatura'); sh('input keyevent 4'); time.sleep(3); ok(T('encontradas'), 'de la tablatura también vuelve a la lista'); sh('input keyevent 4'); time.sleep(1); ok(T('Otro audio'), 'y de ahí al inicio')
+toca('piano-prueba'); ok(espera(lambda: T('¿Cómo la arreglo'), 25), 'abre la de piano'); toca('Fácil'); espera(lambda: T('Lista para guitarra'), 40); toca('Ver'); time.sleep(1); ok(bool(halla('Menú de la canción')), 'se ve la tablatura'); sh('input keyevent 4'); time.sleep(3); ok(T('encontradas'), 'de la tablatura también vuelve a la lista'); sh('input keyevent 4'); time.sleep(1); ok(T('Otro audio'), 'y de ahí al inicio')
 lista(); foto('65_inicio')

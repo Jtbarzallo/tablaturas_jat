@@ -4,7 +4,7 @@ name: Compilar Tablaturas JAT
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, ensayo ]      # «ensayo» compila y prueba, pero no publica
     paths:
       - "android/**"
       - "pruebas/**"
@@ -60,6 +60,7 @@ jobs:
           name: tablaturas-apk
           path: TablaturasJAT.apk
       - name: Publicar descarga
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

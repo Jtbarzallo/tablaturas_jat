@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -28,7 +27,7 @@ abstract class Hoja(protected val a: Activity, protected val sonido: Sonido) {
     protected val TEXTO = Color.parseColor("#1F2328"); protected val GRIS = Color.parseColor("#5F6670"); protected val VERDE = Color.parseColor("#1B9E5A"); protected val AZUL = Color.parseColor("#14786E"); protected val CLARO = Color.parseColor("#E1F5EE"); protected val OSCURO = Color.parseColor("#085041")
     protected fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
     protected fun texto(t: String, sp: Float, c: Int = TEXTO, negrita: Boolean = false) = TextView(a).apply { text = t; textSize = sp; setTextColor(c); if (negrita) typeface = Typeface.DEFAULT_BOLD }
-    protected fun boton(t: String, f: Int, c: Int = Color.WHITE, h: () -> Unit) = Button(a).apply { text = t; isAllCaps = false; textSize = 18f; setTextColor(c); typeface = Typeface.DEFAULT_BOLD; background = GradientDrawable().apply { setColor(f); cornerRadius = dp(12).toFloat() }; setPadding(dp(8), dp(12), dp(8), dp(12)); stateListAnimator = null; setOnClickListener { h() } }
+    protected fun boton(t: String, f: Int, c: Int = Color.WHITE, h: () -> Unit) = Button(a).apply { text = t; isAllCaps = false; textSize = 18f; setTextColor(c); typeface = Typeface.DEFAULT_BOLD; background = Relieve.boton(a, f); setPadding(dp(8), dp(12), dp(8), dp(12)); stateListAnimator = null; setOnClickListener { h() } }
     protected fun abajo(m: Int) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(m) }
     protected fun fila(vararg v: View) = LinearLayout(a).apply { v.forEachIndexed { i, x -> addView(x, LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = dp(8) }) } }
 
@@ -37,7 +36,7 @@ abstract class Hoja(protected val a: Activity, protected val sonido: Sonido) {
     fun cerrar() { abierta = false; callar(); voz?.shutdown(); voz = null }
 
     protected fun pantalla(cab: String, sub: String, avance: Int, total: Int) {
-        val raiz = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#FBFBFC")); setPadding(dp(14), dp(10), dp(14), dp(10)) }
+        val raiz = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(14), dp(10), dp(14), dp(10)) }
         raiz.addView(LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL
             addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO) { atras() }.apply { contentDescription = "Salir de la lección" }, LinearLayout.LayoutParams(dp(54), -2))
             addView(LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0); addView(texto(cab, 21f, negrita = true)); addView(texto(sub, 15f, GRIS).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }, LinearLayout.LayoutParams(0, -2, 1f)) })

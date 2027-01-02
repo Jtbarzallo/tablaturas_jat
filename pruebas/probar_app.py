@@ -21,9 +21,13 @@ def halla(t):
     t = t.lower(); ns = [(n, (n.get('text', '') + '|' + n.get('content-desc', '')).lower()) for n in nodos()]
     ns = [n for n, x in ns if t in x.split('|')] or [n for n, x in ns if t in x and len(t) > 2]
     if ns: return list(map(int, re.findall(r'\d+', ns[-1 if t == 'más opciones' else 0].get('bounds'))))
+MENU = ('Aprender paso a paso', 'Solo acordes', 'Ritmo del rasgueo', 'Solo las notas', 'Cejilla', 'Poner la letra', 'Más lento')
 def toca(t, baja=0):
     for _ in range(baja + 1):
         b = halla(t)
+        if not b and t in MENU:
+            m = halla('Menú de la canción')
+            if m: sh(f'input tap {(m[0]+m[2])//2} {(m[1]+m[3])//2}'); time.sleep(1); b = halla(t)
         if b and b[3] - b[1] > 40: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); return True
         sh('input swipe 100 1500 100 900 400'); time.sleep(.7)
     ok(False, 'no encontré el botón: ' + t); return False
@@ -80,7 +84,7 @@ for i in range(14):
     if T('Llegaste') or T('Te sabes la'): break
     if i == 1: [toca('Siguiente ▶') for _ in range(4) if not T('Ahora todo junto')]; ok(bool(halla('Juntarlo con el pedazo anterior') or toca('Juntarlo con el pedazo anterior', 2)), 'junta con el anterior'); toca('Juntarlo con el pedazo anterior', 2); time.sleep(4); arriba(); foto('10_dos_pedazos')
     pasa()
-print('repetidos:', igual); a = tx('Pedazo '); sh('input keyevent 4'); time.sleep(1); ok(T('Nota por nota') and T('Velocidad'), 'atrás vuelve a la tablatura'); foto('11_tablatura')
+print('repetidos:', igual); a = tx('Pedazo '); sh('input keyevent 4'); time.sleep(1); ok(bool(halla('Menú de la canción')), 'atrás vuelve a la tablatura'); foto('11_tablatura')
 toca('Aprender paso a paso'); b = tx('Pedazo '); print(a, '→', b); ok(b != 'Pedazo 1 de' and 'Pedazo 1 ' not in b, 'sigue donde quedó'); sh('input keyevent 4'); time.sleep(1); toca('Solo las notas'); time.sleep(3); foto('12_sonando'); sh('input keyevent 4'); time.sleep(1); ok(T('Guitarras separadas'), 'vuelve a la lista'); toca('Aprender paso a paso', 3); ok(T('Pedazo '), 'se abre desde la lista')
 # notas correctas dentro de la app
 import json; V = json.load(open('pruebas/guitarra.json')); A = [40, 45, 50, 55, 59, 64]; N = []; L_ = txt.replace('\r', '').split('\n')
@@ -106,14 +110,14 @@ ok(T('Sting - Prueba'), 'abre la canción con el título limpio'); foto('13_flec
 toca('🐢 Lento'); vistos = set(); t0 = time.time()
 while time.time() - t0 < 25 and len(vistos) < 2: vistos |= {q for q in ('La mano baja', 'La mano sube') if T(q)}
 ok(len(vistos) == 2, 'dice cuándo baja y cuándo sube'); foto('15_practica'); toca('Con mute', 4); time.sleep(2); foto('16_mute'); toca('⏹ Parar')
-toca('Usar este ritmo'); time.sleep(1); ok(T('Velocidad') and T('mute'), 'vuelve a la canción con el ritmo'); foto('17_cancion_mute'); toca('Solo las notas'); time.sleep(4); foto('18_cancion_sonando'); toca('Parar notas')
-toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(T('Velocidad'), 'vuelve a como la grabación')
+toca('Usar este ritmo'); time.sleep(1); ok(bool(halla('Menú de la canción')) and T('mute'), 'vuelve a la canción con el ritmo'); foto('17_cancion_mute'); toca('Solo las notas'); time.sleep(4); foto('18_cancion_sonando'); toca('Tocar o pausar la canción')
+toca('Ritmo del rasgueo'); ok(T('Dejarla como la grabación'), 'recuerda el ritmo elegido'); r_ = sh('grep -h Rasgueo /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('a-xsa-xs' in r_, 'el ritmo queda con respaldo en Descargas'); toca('Dejarla como la grabación'); time.sleep(1); ok(bool(halla('Menú de la canción')), 'vuelve a como la grabación')
 # donde la guitarra calla, rasguea
 sh('input keyevent 4'); time.sleep(1); Cs = ['x02210', '320003', 'xx3211', '022100']
 def grupo(k): return [''.join('-' if q == 'x' else q for q in Cs[k // 2 % 4])[::-1]] * 4
 tab = 'Con huecos\nHecha por Tablaturas JAT\nCálculo v2 (tiempos corregidos)\n\n' + '\n\n'.join(f'0:{int(k*5):02d}\n' + '\n'.join(n + '|' + ''.join(c[r] + '----' for c in grupo(k)) for r, n in enumerate('eBGDAE')) + '\n@ ' + ' '.join(f'{k*5+i*.6:.2f}' for i in range(4)) for k in range(6)) + '\n'
 sh(f"am start -W -n {P}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{tab}'"); time.sleep(3); ok(T('Con huecos'), 'abre la canción con silencios'); foto('18b_huecos'); toca('Ritmo del rasgueo'); toca('Llenar los silencios: NO', 2); ok(bool(halla('Llenar los silencios: SÍ')), 'se prende'); foto('18c_llenar')
-toca('Bajos con el pulgar: NO', 2); ok(bool(halla('Bajos con el pulgar: SÍ')), 'bajos con el pulgar'); time.sleep(2); foto('18cc_pulgar'); ok(T('Qué cuerda toca el pulgar') or bool(toca('Qué cuerda toca el pulgar', 2)), 'dice qué cuerda toca el pulgar'); foto('18cd_cuerdas'); ok(T('La menor:  5ª al aire'), 'La menor: 5ª al aire'); arriba(); toca('Bajos con el pulgar: SÍ'); toca('Rumba flamenca', 6); time.sleep(3); foto('18d_rumba'); ok(bool(halla('Rumba flamenca')), 'suena la rumba'); toca('⏹ Parar'); sh('input keyevent 4'); time.sleep(2); l_ = logs('SILENCIOS'); print(l_[-1:]); ok(bool(l_) and int(l_[-1].split()[-2]) >= 8, 'rellena los silencios: ' + ' '.join(l_[-1:])[-25:]); toca('Solo las notas'); time.sleep(4); foto('18e_llena'); toca('Parar notas')
+toca('Bajos con el pulgar: NO', 2); ok(bool(halla('Bajos con el pulgar: SÍ')), 'bajos con el pulgar'); time.sleep(2); foto('18cc_pulgar'); ok(T('Qué cuerda toca el pulgar') or bool(toca('Qué cuerda toca el pulgar', 2)), 'dice qué cuerda toca el pulgar'); foto('18cd_cuerdas'); ok(T('La menor:  5ª al aire'), 'La menor: 5ª al aire'); arriba(); toca('Bajos con el pulgar: SÍ'); toca('Rumba flamenca', 6); time.sleep(3); foto('18d_rumba'); ok(bool(halla('Rumba flamenca')), 'suena la rumba'); toca('⏹ Parar'); sh('input keyevent 4'); time.sleep(2); l_ = logs('SILENCIOS'); print(l_[-1:]); ok(bool(l_) and int(l_[-1].split()[-2]) >= 8, 'rellena los silencios: ' + ' '.join(l_[-1:])[-25:]); toca('Solo las notas'); time.sleep(4); foto('18e_llena'); toca('Tocar o pausar la canción')
 r_ = sh('ls /sdcard/Download/ReproductorJAT/Tablaturas/'); ok('Mis rasgueos' in r_, 'la base de rasgueos queda con respaldo')
 # 🎵 solo acordes, con la misma canción
 A_ = lambda n=60: adb('logcat', '-d', '-s', 'TABJAT').split('ACORDES')[-1]
@@ -138,7 +142,7 @@ for i in range(20):
     if T('La acompañaste'): break
     time.sleep(2)
 ok(T('La acompañaste'), 'acompaña hasta el final'); foto('29_fin'); g_ = re.findall(r'AHORA (\S+) (-?[\d.]+)', A_()); print(g_); ok(len(g_) >= 8, f'avisó {len(g_)} acordes a su tiempo')
-r_ = sh('grep -h "Acordes aprendidos" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('cambios' in r_ and '-' in r_, 'el avance de acordes queda con respaldo: ' + r_.strip()); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); ok(T('Velocidad'), 'atrás vuelve a la canción'); foto('30_botones')
+r_ = sh('grep -h "Acordes aprendidos" /sdcard/Download/ReproductorJAT/Tablaturas/*.txt'); ok('cambios' in r_ and '-' in r_, 'el avance de acordes queda con respaldo: ' + r_.strip()); sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); ok(bool(halla('Menú de la canción')), 'atrás vuelve a la canción'); foto('30_botones')
 # con la guitarra grabada de verdad, y cambiando la velocidad mientras suena
 sh('input keyevent 4'); time.sleep(1); toca('Solo acordes', 4); time.sleep(2); print(A_()[:200])
 if T('Tienes un capo'): toca('No tengo')
@@ -180,5 +184,6 @@ toca('Por canción'); ok(T('📁 A '), 'por canción: una carpeta por letra'); f
 if b: sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); sh('input text perales%samerica'); time.sleep(2); ok(T('1 canción') and T('América'), 'el buscador encuentra sin tildes'); foto('41_buscar')
 if b: sh('input keyevent 4'); time.sleep(1); toca('América'); ok(T('MuseScore') and T('GProTab') and T('BitMidi'), 'muestra MuseScore y las páginas gratis'); foto('41_paginas'); toca('Cerrar'); b = halla('← Volver')
 sh('input keyevent 4'); time.sleep(2); ok(T('Mis archivos XML') or T('Otro audio'), 'atrás vuelve al inicio'); sh(f'am force-stop {P}'); sh('wm size reset; wm density reset'); abre(); time.sleep(2)
+exec(open('pruebas/probar_practica.py').read())      # 🪜 la escalera, el afinador, la pausa y el menú
 exec(open('pruebas/probar_importar.py').read())      # 📥 abrir .mxl por todas las puertas
 sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 5 1000', t=200); lg = adb('logcat', '-d', '-s', 'AndroidRuntime', 'TABJAT'); ok('FATAL' not in lg, '1000 toques al azar: no se cierra'); open('capturas/log.txt', 'w').write(lg[-9000:]); sys.exit(1 if mal else 0)

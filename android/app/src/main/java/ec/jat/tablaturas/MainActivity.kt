@@ -198,7 +198,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (paso != null) paso!!.atras() else if (pantRitmo != null) pantRitmo!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (paso != null) paso!!.atras() else if (!enLista && pantRitmo == null && menuVer?.isAttachedToWindow == true && menuVer?.visibility == View.VISIBLE) abrirMenu(false) else if (pantRitmo != null) pantRitmo!!.atras() else if (!enLista && !trabajando) volver() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---------------- Ayudas de pantalla ----------------
@@ -207,7 +207,7 @@ class MainActivity : Activity() {
 
     private fun boton(texto: String, fondo: Int, letra: Int = Color.WHITE): Button = Button(this).apply {
         text = texto; isAllCaps = false; textSize = 17f; setTextColor(letra); typeface = Typeface.DEFAULT_BOLD
-        background = GradientDrawable().apply { setColor(fondo); cornerRadius = dp(12).toFloat() }
+        background = Relieve.boton(this@MainActivity, fondo); stateListAnimator = null
         setPadding(dp(12), dp(10), dp(12), dp(10))
     }
 
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
     }
 
     private fun pantalla(titulo: String, cuerpo: LinearLayout.() -> Unit) {
-        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(14), dp(14), dp(14), dp(4)) }
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(14), dp(14), dp(14), dp(4)) }
         raiz.addView(texto(titulo, 25f, negrita = true))
         contenido = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sc = ScrollView(this).apply { addView(contenido); isFillViewport = true }
@@ -237,7 +237,7 @@ class MainActivity : Activity() {
             s.setSpan(ForegroundColorSpan(Color.parseColor("#37474F")), 3, 9, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text = s; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         })
-        addView(texto("JAT – Jorge Andrés Toledo · Cuenca, Ecuador · diciembre 2026", 12f, GRIS).apply { gravity = Gravity.CENTER })
+        addView(texto("JAT – Jorge Andrés Toledo · Cuenca, Ecuador · enero 2027", 12f, GRIS).apply { gravity = Gravity.CENTER })
     }
 
     /** Un aviso que no se va solo (el toast dura poco para leerlo). */
@@ -270,6 +270,8 @@ class MainActivity : Activity() {
             addView(boton("🎵 Carpetas de canciones", VERDE).apply { textSize = 20f; setOnClickListener { mostrarCatalogo() } }, 3,
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(texto("Por artista o por canción, de la A a la Z: las que pediste y las que ya tienes.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 4)
+            addView(boton("🎯 Afinador", AZUL).apply { textSize = 20f; setOnClickListener { enLista = false; afinar { mostrarLista() } } }, 5, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(texto("Te dice si aprietas o aflojas cada cuerda.", 15f, GRIS).apply { setPadding(0, dp(4), 0, dp(10)) }, 6)
             val canciones = canciones()
             if (canciones.isNotEmpty()) {
                 addView(texto("🎚 Canciones con sus pistas", 19f, negrita = true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -448,8 +450,7 @@ class MainActivity : Activity() {
     private var bloqueActivo = -1
     private lateinit var txtAhora: TextView
     private lateinit var txtCanto: TextView
-    private var btnGuitarra: Button? = null
-    private lateinit var btnNotas: Button
+    private lateinit var btnPlay: Button
     private lateinit var txtVel: TextView
     private lateinit var barraVel: android.widget.SeekBar
     private lateinit var lista: LinearLayout
@@ -467,7 +468,7 @@ class MainActivity : Activity() {
     private var bucleB = -1
     private val prefs by lazy { getSharedPreferences("ajustes", MODE_PRIVATE) }
     private var tamLetra: Float
-        get() = prefs.getFloat("tamLetra", 18f)
+        get() = prefs.getFloat("tamLetra", 22f)
         set(v) { prefs.edit().putFloat("tamLetra", v).apply() }
     private var colores: Boolean
         get() = prefs.getBoolean("colores", false)
@@ -500,38 +501,36 @@ class MainActivity : Activity() {
         voces = List(nv) { nombres.getOrNull(it) ?: "Guitarra ${it + 1}" }; silencio.clear()
         val conCanto = archivoActual()?.let { try { it.readText() } catch (e: Exception) { null } } ?: ""; cantos = Letra.leerCantos(conCanto); letra = Letra.leer(conCanto)
         ponerRitmo()
-        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(4)) }
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(12), dp(12), dp(12), dp(4)) }
         // ---- arriba, fijo: título, botones, velocidad y "Ahora" ----
-        raiz.addView(texto(tituloLimpio(titulo), 20f, negrita = true))
+        val menu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), 0, dp(2), dp(8)) }; val tapa = ScrollView(this).apply { addView(menu); visibility = View.GONE }; menuVer = tapa
+        raiz.addView(LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL
+            addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO).apply { contentDescription = "Volver"; setOnClickListener { @Suppress("DEPRECATION") onBackPressed() } }, LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(texto(tituloLimpio(titulo), 18f, negrita = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(6), 0) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            btnMenu = boton("☰ Menú", AZUL).apply { contentDescription = "Menú de la canción"; setOnClickListener { abrirMenu(tapa.visibility != View.VISIBLE) } }; addView(btnMenu) })
         if (re) raiz.addView(texto("🎵 Antes de tocar, baja la 6ª cuerda de Mi a Re", 16f))
-        val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(4)) }
-        fila.addView(boton("←", Color.parseColor("#EEEFF1"), TEXTO).apply { setOnClickListener { volver() } })
-        val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) } }
-        if (audio != null) {
-            btnGuitarra = boton("▶ Guitarra", VERDE).apply { setOnClickListener { alternarGuitarra() } }
-            fila.addView(btnGuitarra, lp())
-        } else btnGuitarra = null
-        btnNotas = boton("🎸 Solo las notas", AZUL).apply { setOnClickListener { alternarNotas() } }
-        fila.addView(btnNotas, lp())
-        raiz.addView(fila)
-        val filaAp = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
-        for ((i, x) in listOf(Triple("🎓 Nota por nota", VERDE, ::aprender), Triple("🎤 Solo acordes", VERDE, ::acompanar), Triple("↓↑ Ritmo", AZUL, ::abrirRitmo)).withIndex())
-            filaAp.addView(boton(x.first, x.second).apply { textSize = 15f; setPadding(dp(4), dp(10), dp(4), dp(10)); contentDescription = listOf("Aprender paso a paso", "Solo acordes", "Ritmo del rasgueo")[i]; setOnClickListener { x.third() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(6) })
-        raiz.addView(filaAp)
-        raiz.addView(TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#5F6670")); text = "Nota por nota: tocar igual que la grabación. Solo acordes: acompañar, más fácil. Ritmo: cómo mover la mano." })
+        fun rotulo(t: String, para: String = "") { menu.addView(texto(t, 18f, negrita = true).apply { setPadding(0, dp(12), 0, dp(4)) }); if (para.isNotEmpty()) menu.addView(texto(para, 14f, GRIS).apply { setPadding(0, 0, 0, dp(4)) }) }
+        fun opciones(vararg l: Triple<String, String, () -> Unit>) { menu.addView(LinearLayout(this).apply { setPadding(0, dp(3), 0, dp(3)); l.forEachIndexed { i, x -> addView(boton(x.first, VERDE).apply { textSize = 16f; setPadding(dp(4), dp(11), dp(4), dp(11)); contentDescription = x.second; setOnClickListener { abrirMenu(false); x.third() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(8) }) } }) }
+        rotulo("Aprender", "Nota por nota: igual que la grabación. Solo acordes: acompañar, más fácil. Ritmo: cómo mover la mano.")
+        opciones(Triple("🎓 Nota por nota", "Aprender paso a paso", ::aprender), Triple("🎤 Solo acordes", "Solo acordes", ::acompanar))
+        opciones(Triple("↓↑ Ritmo", "Ritmo del rasgueo", ::abrirRitmo), Triple("🎯 Afinador", "Afinador", { afinar { reabrir() } }))
+        opciones(Triple("🗜 Cejilla", "Cejilla", ::cejilla), Triple("🎤 Letra", "Poner la letra", ::pedirLetra))
+        if (audio != null) { rotulo("Qué suena al tocar"); opciones(Triple("🎧 La guitarra", "Oír la guitarra grabada", { pausaT = null; empezarGuitarra(0.0) }), Triple("🎸 Solo las notas", "Solo las notas", { pausaT = null; empezarNotas(maxOf(0, bucleA)) })) }
+        else opciones(Triple("🎸 Solo las notas", "Solo las notas", { pausaT = null; empezarNotas(maxOf(0, bucleA)) }))
+        rotulo("Sonido y vista")
         // sonido de las notas: guitarra de acero o de nylon (grabaciones reales)
         val filaTipo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
         lateinit var bAcero: Button; lateinit var bNylon: Button
         fun pintarTipo() {
             val acero = sonido.guitarra == "acero"
-            bAcero.background = GradientDrawable().apply { setColor(if (acero) VERDE else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+            bAcero.background = Relieve.boton(this, if (acero) VERDE else Color.parseColor("#EEEFF1"))
             bAcero.setTextColor(if (acero) Color.WHITE else TEXTO)
-            bNylon.background = GradientDrawable().apply { setColor(if (!acero) VERDE else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+            bNylon.background = Relieve.boton(this, if (!acero) VERDE else Color.parseColor("#EEEFF1"))
             bNylon.setTextColor(if (!acero) Color.WHITE else TEXTO)
         }
         fun elegirTipo(t: String) {
             sonido.guitarra = t; pintarTipo()
-            if (sonido.sonando) { sonido.detener(); alternarNotas() }
+            if (sonido.sonando) { pausar(); seguirTocando() }
             sonido.tocar(listOf(52, 55, 59, 64))   // un acorde para oír cómo suena
         }
         bAcero = boton("Guitarra de acero", VERDE).apply { setOnClickListener { elegirTipo("acero") } }
@@ -539,7 +538,7 @@ class MainActivity : Activity() {
         filaTipo.addView(bAcero, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
         filaTipo.addView(bNylon, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pintarTipo()
-        raiz.addView(filaTipo)
+        menu.addView(filaTipo)
         // varias guitarras juntas: 🔊/🔇 para cada una
         if (nv > 1) {
             val filaV = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(4)) }
@@ -554,7 +553,7 @@ class MainActivity : Activity() {
                 pintar()
                 filaV.addView(b, (if (nv > 3) LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) else LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)).apply { if (v < nv - 1) marginEnd = dp(6) })
             }
-            raiz.addView(if (nv > 3) android.widget.HorizontalScrollView(this).apply { addView(filaV) } else filaV)
+            menu.addView(if (nv > 3) android.widget.HorizontalScrollView(this).apply { addView(filaV) } else filaV)
         }
         // velocidad 50 % – 100 %
         val filaVel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -572,7 +571,7 @@ class MainActivity : Activity() {
         }
         filaVel.addView(barraVel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         txtVel.text = "Velocidad ${Math.round(velocidad * 100)} %"
-        raiz.addView(filaVel)
+        menu.addView(filaVel)
         // letra, colores y cuenta 1-2-3-4
         val filaAj = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(2)) }
         val lpc = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) } }
@@ -584,7 +583,7 @@ class MainActivity : Activity() {
             toast(if (cuentaEntrada) "Antes de empezar sonarán 4 tics para que entres a tiempo" else "Sin cuenta de entrada") } }
         filaAj.addView(bCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f).apply { marginEnd = dp(6) })
         filaAj.addView(bCuenta, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f))
-        raiz.addView(filaAj)
+        menu.addView(filaAj)
         // pedazo que se repite
         cajaBucle = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(6), dp(10), dp(6)); visibility = View.GONE
@@ -612,21 +611,53 @@ class MainActivity : Activity() {
         val sc = ScrollView(this).apply { addView(lista) }
         scroll = sc
         armarLista()
-        raiz.addView(sc, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        raiz.addView(firma())
+        menu.addView(firma())
+        raiz.addView(android.widget.FrameLayout(this).apply { addView(sc); addView(tapa) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // ---- abajo, siempre a la mano: desde el principio, tocar o pausar, y practicar ----
+        btnPlay = boton("▶ Tocar", VERDE).apply { textSize = 24f; contentDescription = "Tocar o pausar la canción"; setPadding(dp(4), dp(13), dp(4), dp(13)); setOnClickListener { abrirMenu(false); if (suenaAlgo()) pausar() else seguirTocando() } }
+        raiz.addView(LinearLayout(this).apply { setPadding(0, dp(6), 0, dp(4))
+            addView(boton("⏮", Color.parseColor("#EEEFF1"), TEXTO).apply { textSize = 22f; contentDescription = "Desde el principio"; setOnClickListener { abrirMenu(false); pausaT = null; tocarDesde(maxOf(0, bucleA)) } }, LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(btnPlay, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f).apply { marginStart = dp(8) })
+            addView(boton("🪜 Practicar", AZUL).apply { textSize = 18f; contentDescription = "Practicar antes de tocar"; setPadding(dp(4), dp(13), dp(4), dp(13)); setOnClickListener { practicar() } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8) }) })
         setContentView(raiz)
+    }
+    private var menuVer: View? = null; private var btnMenu: Button? = null
+    private fun abrirMenu(si: Boolean) { menuVer?.visibility = if (si) View.VISIBLE else View.GONE; scroll?.visibility = if (si) View.GONE else View.VISIBLE; btnMenu?.text = if (si) "✕ Cerrar" else "☰ Menú" }
+
+    // ---------------- 🪜 Practicar, 🎯 afinar y 🗜 cejilla ----------------
+    private fun practicar() {
+        pararMusica(); pausaT = null; val f = archivoActual(); val t = tituloActual; val clave = f?.nameWithoutExtension ?: "sin"; fun cinta(k: Int) = File(File(filesDir, "grabaciones").apply { mkdirs() }, "$clave-$k.wav")
+        paso = Practica(this, tituloLimpio(t), golpesBase, sonido, f?.let { Practicar.leer(it.readText()) } ?: Practicar.Avance(), leerDias(),
+            { v -> if (f != null) { val x = Practicar.poner(f.readText(), v); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start() } },
+            { d -> val x = "Días que toqué\n" + d.sorted().joinToString("\n") { java.time.LocalDate.ofEpochDay(it).toString() } + "\n"; File(filesDir, "dias.txt").writeText(x); Thread { copiarADescargas("Mi práctica", "días tocados.txt", "text/plain", x.toByteArray()) }.start() },
+            audioActual, { k, b -> val w = wav(b); cinta(k).writeBytes(w); Thread { copiarADescargas("Mi grabación $clave-${k + 1}", "${tituloLimpio(t)} estrofa ${k + 1}.wav", "audio/x-wav", w) }.start() }, { k -> cinta(k).takeIf { it.exists() } },
+            { paso = null; afinar { reabrir(); practicar() } }, { paso = null; reabrir() }).also { it.abrir() }
+    }
+    private fun leerDias(): MutableSet<Long> { val f = File(filesDir, "dias.txt")
+        // si se reinstaló la app, los días vuelven desde la copia en Descargas
+        val x = try { if (f.exists()) f else if (leeTodo()) File(android.os.Environment.getExternalStorageDirectory(), CARPETA_T).listFiles { q -> q.name.startsWith("Mi práctica") }?.maxByOrNull { it.lastModified() } else null } catch (e: Exception) { null }
+        return try { x?.readLines()?.mapNotNull { l -> try { java.time.LocalDate.parse(l.trim()).toEpochDay() } catch (e: Exception) { null } }?.toHashSet() ?: HashSet() } catch (e: Exception) { HashSet() } }
+    private fun wav(b: ByteArray): ByteArray { val sr = Oreja.SR; val h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN); h.put("RIFF".toByteArray()).putInt(36 + b.size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(sr).putInt(sr * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(b.size); return h.array() + b }
+    private fun afinar(volver: () -> Unit) { pararMusica(); paso = Afinador(this, sonido) { paso = null; volver() }.also { it.abrir() } }
+    /** Dónde poner la cejilla para que los acordes de la canción sean más fáciles. */
+    private fun cejilla() {
+        pararMusica(); val ts = Oido.leer(archivoActual()?.readText() ?: "")?.tramos ?: Acompanar.tramos(golpesBase.filter { it.voz == 0 && it.cuerdas.isNotEmpty() }) { Tablatura.alAire(it) }; val l = Acompanar.lista(ts); val c = if (l.isEmpty()) 0 else Acompanar.capo(ts)
+        fun con(k: Int) = l.joinToString("   ") { Acompanar.letra(Acompanar.conCapo(it, k)) }
+        val d = AlertDialog.Builder(this).setTitle(if (c > 0) "🗜 Ponla en el traste $c" else "🗜 No hace falta cejilla").setNegativeButton("Cerrar", null)
+            .setMessage("La cejilla es una pinza que aprieta todas las cuerdas. Sirve para tocar los acordes con formas más fáciles, y suena igual.\n\n" + if (l.isEmpty()) "En esta canción no encuentro acordes claros." else if (c > 0) "Sin cejilla:  ${con(0)}\n\nCon la cejilla en el traste $c:  ${con(c)}\n\nVale para acompañar con acordes. Si tocas la tablatura nota por nota, tócala sin cejilla." else "Estos acordes ya son los más fáciles:  ${con(0)}")
+        if (c > 0) d.setPositiveButton("Ver cómo se pisan") { _, _ -> acompanar() }; d.show()
     }
 
     /** «Sting__Shape_of_my_heart_1796699293318» → «Sting - Shape of my heart». */
     private fun tituloLimpio(t: String) = t.replace(Regex("_\\d{8,}$"), "").replace("__", " - ").replace('_', ' ').trim().ifEmpty { t }
 
     private fun pintarChip(b: Button, activo: Boolean) {
-        b.background = GradientDrawable().apply { setColor(if (activo) AZUL else Color.parseColor("#EEEFF1")); cornerRadius = dp(12).toFloat() }
+        b.background = Relieve.boton(this, if (activo) AZUL else Color.parseColor("#EEEFF1"))
         b.setTextColor(if (activo) Color.WHITE else TEXTO)
     }
 
     private fun cambiarLetra(d: Float) {
-        val n = (tamLetra + d).coerceIn(14f, 30f)
+        val n = (tamLetra + d).coerceIn(14f, 34f)
         if (n == tamLetra) { toast(if (d > 0) "Ya está en la letra más grande" else "Ya está en la letra más pequeña"); return }
         tamLetra = n
         armarLista()
@@ -638,26 +669,28 @@ class MainActivity : Activity() {
         val bloques = Tablatura.bloquesJuntas(golpesTodos, anchoEnLetras(tam), Tablatura.sextaRe)
         lista.removeAllViews()
         lista.addView(texto("Arriba la 1ª cuerda (Mi agudo), abajo la 6ª (Mi grave). El número es el traste; 0 = al aire. " +
-            "Toca ▶ para empezar en ese renglón y 🔁 para repetirlo." + (if (golpesTodos.any { it.mano != null }) " Flechas: ↓ la mano baja hacia el piso, ↑ sube, ✕ mute (golpe seco)." else ""), 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
-        val vs = ArrayList<TabView>()
+            "Toca ▶ para empezar en ese renglón, ⏸ para pausarlo y 🔁 para repetirlo." + (if (golpesTodos.any { it.mano != null }) " Flechas: ↓ la mano baja hacia el piso, ↑ sube, ✕ mute (golpe seco)." else ""), 14f, GRIS).apply { setPadding(0, dp(4), 0, dp(4)) })
+        val vs = ArrayList<TabView>(); val bf = ArrayList<Button>()
         for ((k, b) in bloques.withIndex()) {
             val cab = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(2)) }
-            cab.addView(chip("▶ " + Tablatura.tiempo(b.segundo)).apply { setTextColor(AZUL); setOnClickListener { tocarDesde(k) } })
+            cab.addView(chip("▶ " + Tablatura.tiempo(b.segundo)).apply { setTextColor(AZUL); setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { botonFila(k) }; bf.add(this) })
             cab.addView(chip("🔁").apply { setOnClickListener { marcarBucle(k) } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
             val v = b.golpes[0].voz
             if (voces.size > 1) cab.addView(texto("🎸 " + voces[v], 15f, if (v == 0) VERDE else AZUL, true).apply { setPadding(dp(10), 0, 0, 0) })
             lista.addView(cab)
             val hasta = bloques.drop(k + 1).firstOrNull { it.golpes[0].voz == v }?.golpes?.first()?.t ?: 1e9; val desde = if (k == 0) -1.0 else b.golpes.first().t
+            var debajo: View? = null      // la letra va debajo de la tablatura, para cantar mientras se toca
             if (cantos.isNotEmpty() && v == 0) { val l = letra.filter { it.t >= desde && it.t < hasta }.map { "🎤 " + it.texto }; val aqui = cantos[0].de.let { it >= desde && it < hasta }
-                if (aqui || l.isNotEmpty()) lista.addView(texto((if (aqui) "▼ Aquí empieza el canto (${Tablatura.tiempo(cantos[0].de)})" + (if (l.isEmpty()) "" else "\n") else "") + l.joinToString("\n"), 17f, Color.parseColor("#8E0F18"), true).apply { setPadding(dp(4), 0, 0, dp(2)) }) }
+                if (aqui) lista.addView(texto("▼ Aquí empieza el canto (${Tablatura.tiempo(cantos[0].de)})", 17f, Color.parseColor("#8E0F18"), true).apply { setPadding(dp(4), 0, 0, dp(2)) })
+                if (l.isNotEmpty()) debajo = texto(l.joinToString("\n"), 19f, Color.parseColor("#8E0F18"), true).apply { setPadding(dp(6), dp(6), 0, dp(2)) } }
             val ac = HashMap<Int, Acordes.Acorde>()
             for ((i, g) in b.golpes.withIndex()) acordesPorT[g.t]?.let { ac[i] = it }
             val tv = TabView(this, b, tam, colores, ac, { g, cuerda -> tocarNota(g, cuerda) }, { a -> tocarAcorde(a) })
             if (v in silencio) tv.alpha = 0.35f
-            lista.addView(tv)
+            lista.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(3), dp(2), dp(3), dp(6)) }); debajo?.let { lista.addView(it) }
             vs.add(tv)
         }
-        tabs = vs
+        tabs = vs; botonesFila = bf; pintado = ""
         bloqueActivo = -1
         pintarBucle()
         txtAhora.textSize = tam * 0.95f
@@ -694,59 +727,61 @@ class MainActivity : Activity() {
     /** Pulso para la cuenta de entrada: el ritmo del archivo, o 0,6 s si no se sabe. */
     private fun pulso() = ritmoActual?.let { 60.0 / it.coerceIn(30.0, 300.0) } ?: 0.6
 
-    // ---- ▶ guitarra (la grabación separada) ----
-    private fun alternarGuitarra() {
-        val r = reproductor
-        if (r != null && r.isPlaying) { r.pause(); btnGuitarra?.text = "▶ Guitarra"; return }
-        empezarGuitarra(null)
+    // ---- ▶ ⏸ tocar y pausar ----
+    /** Dónde quedó en pausa (segundo de la canción); null = desde el principio. */
+    private var pausaT: Double? = null; private var enCuenta = false; private var filaPedida = 0; private var inicioT = 0.0; private var turnoG = 0
+    private var botonesFila = listOf<Button>(); private var pintado = ""
+    private fun suenaAlgo() = enCuenta || sonido.sonando || try { reproductor?.isPlaying == true } catch (e: Exception) { false }
+    private fun filaDe(t: Double) = tabs.indexOfLast { it.bloque.golpes.isNotEmpty() && it.bloque.golpes.first().t <= t + .05 && it.bloque.golpes[0].voz !in silencio }.coerceAtLeast(0)
+    /** ▶ o ⏸ en el botón grande y en el renglón que suena. */
+    private fun pintarPlay() {
+        if (!::btnPlay.isInitialized) return; val suena = suenaAlgo(); val k = if (suena) (if (bloqueActivo < 0 || enCuenta || (sonido.segundoActual() ?: 1e9) < inicioT - .05) filaPedida else bloqueActivo) else pausaT?.let { filaDe(it) } ?: -1
+        val x = "$suena $k ${botonesFila.size}"; if (x == pintado) return; pintado = x
+        btnPlay.text = if (suena) "⏸ Pausa" else if (pausaT != null) "▶ Seguir" else "▶ Tocar"
+        for ((i, b) in botonesFila.withIndex()) { val t = (if (i != k) "▶ " else if (suena) "⏸ " else "▶ Seguir ") + Tablatura.tiempo(tabs[i].bloque.segundo); if (b.text.toString() != t) { b.text = t; b.background = Relieve.boton(this, if (i == k) VERDE else Color.parseColor("#EEEFF1")); b.setTextColor(if (i == k) Color.WHITE else AZUL) } }
     }
+    private fun pausar() {
+        val r = reproductor; if (enCuenta || r?.isPlaying == true) { turnoG++; if (r?.isPlaying == true) { pausaT = r.currentPosition / 1000.0; r.pause() } else pausaT = inicioT; enCuenta = false }
+        else if (sonido.sonando) { pausaT = maxOf(inicioT, sonido.segundoActual() ?: inicioT); sonido.detener() }
+        pintado = ""; pintarPlay()
+    }
+    private fun seguirTocando() { val t = pausaT; if (modo == "guitarra" && audioActual != null) empezarGuitarra(t ?: inicioBucle() ?: 0.0) else empezarNotas(if (t != null) filaDe(t) else maxOf(0, bucleA), t) }
 
-    /** Empieza la guitarra grabada (desde [seg] si se da), con cuenta de entrada si está elegida. */
-    private fun empezarGuitarra(seg: Double?) {
+    /** Empieza la guitarra grabada desde [seg], con cuenta de entrada si está elegida. */
+    private fun empezarGuitarra(seg: Double) {
         val uri = audioActual ?: return
-        modo = "guitarra"
-        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas" }
+        modo = "guitarra"; if (sonido.sonando) sonido.detener()
         try {
             val mp = reproductor ?: MediaPlayer().apply {
                 setDataSource(this@MainActivity, uri); prepare()
-                setOnCompletionListener { btnGuitarra?.text = "▶ Guitarra" }
+                setOnCompletionListener { pausaT = null; pintado = ""; pintarPlay() }
             }
-            reproductor = mp
-            if (seg != null) mp.seekTo(maxOf(0, ((seg - 0.15) * 1000).toInt()))
-            try { mp.playbackParams = mp.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}
-            btnGuitarra?.text = "⏸ Pausa"
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (cuentaEntrada) {
-                val sep = pulso() / velocidad
-                sonido.tocarClics(4, sep)
-                main.postDelayed({ if (reproductor === mp && btnGuitarra?.text?.toString() == "⏸ Pausa") { mp.start(); seguir() } }, (sep * 4 * 1000).toLong())
-            } else { mp.start(); seguir() }
-        } catch (e: Exception) { toast("No se pudo reproducir la guitarra") }
+            reproductor = mp; if (mp.isPlaying) mp.pause()
+            mp.seekTo(maxOf(0, ((seg - 0.15) * 1000).toInt())); pausaT = null; inicioT = seg; filaPedida = filaDe(seg)
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); val mio = ++turnoG
+            fun arranca() { if (reproductor !== mp || turnoG != mio) return; enCuenta = false; try { mp.playbackParams = mp.playbackParams.setSpeed(velocidad.toFloat()) } catch (e: Exception) {}; mp.start(); seguir(); pintado = ""; pintarPlay() }
+            if (cuentaEntrada) { val sep = pulso() / velocidad; enCuenta = true; sonido.tocarClics(4, sep); main.postDelayed({ arranca() }, (sep * 4 * 1000).toLong()) } else arranca()
+            pintado = ""; pintarPlay()
+        } catch (e: Exception) { enCuenta = false; toast("No se pudo reproducir la guitarra") }
     }
 
-    // ---- 🎸 solo las notas (la tablatura tocada con muestras reales de guitarra) ----
-    private fun alternarNotas() {
-        if (sonido.sonando) { sonido.detener(); btnNotas.text = "🎸 Solo las notas"; return }
-        empezarNotas(if (bucleA >= 0) bucleA else 0)
-    }
-
-    /** Toca las notas desde el renglón [k] (hasta el final, o hasta el fin del pedazo que se repite). */
-    private fun empezarNotas(k: Int) {
-        reproductor?.let { if (it.isPlaying) { it.pause(); btnGuitarra?.text = "▶ Guitarra" } }
-        modo = "notas"
-        val hasta = if (bucleA >= 0 && k in bucleA..bucleB) bucleB else tabs.size - 1
-        val golpes = (k..hasta).flatMap { tabs.getOrNull(it)?.bloque?.golpes ?: emptyList() }.filter { it.voz !in silencio }.sortedBy { it.t }
-        if (golpes.isEmpty()) return
-        btnNotas.text = "⏹ Parar notas"
+    /** Toca las notas desde el renglón [k], o desde el segundo [t] si venía de una pausa (hasta el final, o hasta el fin del pedazo que se repite). */
+    private fun empezarNotas(k: Int, t: Double? = null) {
+        turnoG++; enCuenta = false; reproductor?.let { if (it.isPlaying) it.pause() }
+        modo = "notas"; val enBucle = bucleA >= 0 && k in bucleA..bucleB
+        val hasta = if (enBucle) bucleB else tabs.size - 1
+        val todosG = (k..hasta).flatMap { tabs.getOrNull(it)?.bloque?.golpes ?: emptyList() }.filter { it.voz !in silencio }.sortedBy { it.t }
+        val golpes = if (t == null) todosG else todosG.dropWhile { it.t < t - .25 }.ifEmpty { todosG }
+        pausaT = null; if (golpes.isEmpty()) return
+        inicioT = golpes[0].t; filaPedida = k
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val enBucle = bucleA >= 0 && k in bucleA..bucleB
         sonido.tocarTablatura(golpes, velocidad, if (cuentaEntrada) 4 else 0, pulso()) {
             main.post {
                 if (enBucle && bucleA >= 0) { otraVuelta(); empezarNotas(bucleA) }   // se repite el pedazo
-                else btnNotas.text = "🎸 Solo las notas"
+                else { pausaT = null; pintado = ""; pintarPlay() }
             }
         }
-        seguir()
+        seguir(); pintado = ""; pintarPlay()
     }
 
     /** Al terminar una vuelta del pedazo: sube 5 % la velocidad si está elegido (hasta 100 %). */
@@ -759,14 +794,13 @@ class MainActivity : Activity() {
         toast("Bien: velocidad ${Math.round(velocidad * 100)} %")
     }
 
-    /** ▶ en la cabecera de un renglón: empieza ahí, con la guitarra o con las notas (lo último que se usó). */
+    /** El botón de un renglón: empieza ahí; si ese renglón ya suena, lo pausa; si está en pausa, sigue donde quedó. */
+    private fun botonFila(k: Int) { val t = pausaT; if (suenaAlgo() && botonesFila.getOrNull(k)?.text?.startsWith("⏸") == true) pausar() else if (!suenaAlgo() && t != null && filaDe(t) == k) seguirTocando() else tocarDesde(k) }
+    /** Empieza en el renglón [k], con la guitarra o con las notas (lo último que se usó). */
     private fun tocarDesde(k: Int) {
         val b = tabs.getOrNull(k)?.bloque ?: return
         if (bucleA >= 0 && k !in bucleA..bucleB) quitarBucle()
-        if (modo == "guitarra" && audioActual != null) {
-            reproductor?.let { if (it.isPlaying) it.pause() }
-            empezarGuitarra(b.golpes.firstOrNull()?.t ?: b.segundo)
-        } else empezarNotas(k)
+        if (modo == "guitarra" && audioActual != null) empezarGuitarra(b.golpes.firstOrNull()?.t ?: b.segundo) else empezarNotas(k)
     }
 
     // ---- 🔁 repetir un pedazo ----
@@ -833,9 +867,9 @@ class MainActivity : Activity() {
                 }
                 if (t == null) {
                     // en pausa o preparando las notas: se deja la raya donde quedó; si ya nada suena, se suelta el bucle
-                    if (!sonido.sonando && !guitarraSuena) { siguiendo = false; return }
+                    if (!sonido.sonando && !guitarraSuena && !enCuenta) { siguiendo = false; pintarPlay(); return }
                 } else marcar(t)
-                main.postDelayed(this, 40)
+                pintarPlay(); main.postDelayed(this, 40)
             }
         }
         main.post(paso)
@@ -853,7 +887,7 @@ class MainActivity : Activity() {
                 if (tituloActual == t && !enLista) { cantos = c; mostrarCanto(null); armarLista() } } } } catch (e: Throwable) { android.util.Log.w("TABJAT", "CANTO", e) } }.start()
     }
     private fun pedirLetra() {
-        val f = archivoActual() ?: return; if (cantos.isEmpty()) return; pararMusica(); val t = tituloActual
+        val f = archivoActual() ?: return; pararMusica(); val t = tituloActual; if (cantos.isEmpty() && golpesBase.isNotEmpty()) cantos = listOf(Letra.Canto(golpesBase.first().t, golpesBase.last().t + 1)).also { toast("No sé cuándo se canta en esta canción: reparto la letra por igual. Si copias una con tiempos (formato LRC), queda exacta.") }
         val e = android.widget.EditText(this).apply { hint = "Pega aquí la letra, una frase en cada línea"; textSize = 18f; minLines = 5; maxLines = 9; gravity = Gravity.TOP; setText(letra.joinToString("\n") { it.texto }) }
         val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(6), dp(20), 0) }
         c.addView(texto("1. Toca «Buscar» y copia la letra.\n2. Vuelve aquí y toca «Pegar».\n3. Toca «Listo»: la app pone cada línea donde se canta.", 17f))
@@ -862,7 +896,7 @@ class MainActivity : Activity() {
         fila.addView(boton("📋 Pegar", VERDE).apply { setOnClickListener { val x = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity); if (x.isNullOrBlank()) toast("Primero copia la letra") else e.setText(x) } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         c.addView(fila); c.addView(e)
         AlertDialog.Builder(this).setTitle("🎤 La letra").setView(ScrollView(this).apply { addView(c) }).setNegativeButton("Cancelar", null).setPositiveButton("Listo") { _, _ ->
-            letra = Letra.repartir(e.text.toString(), cantos); val x = Letra.poner(f.readText(), letra); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); mostrarCanto(null); armarLista()
+            letra = Letra.repartir(e.text.toString(), cantos); val x = Letra.poner(Letra.ponerCantos(f.readText(), cantos), letra); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); mostrarCanto(null); armarLista()
         }.show()
     }
 
@@ -892,7 +926,7 @@ class MainActivity : Activity() {
 
     private fun pararMusica() {
         try { reproductor?.release() } catch (e: Exception) {}
-        reproductor = null
+        reproductor = null; turnoG++; enCuenta = false; pausaT = null; pintado = ""
         try { sonido.detener() } catch (e: Exception) {}
         tabs.forEach { it.tiempo = null }
         bloqueActivo = -1
@@ -979,7 +1013,7 @@ class MainActivity : Activity() {
 
     /** Al volver de Chrome: un toque para elegir lo que se bajó. */
     override fun onResume() {
-        super.onResume()
+        super.onResume(); (paso as? ConOido)?.reanudar()
         if (esperaPermiso) { esperaPermiso = false; if (leeTodo()) mostrarCarpeta() }
         val url = prefs.getString("enChrome", null) ?: return
         val hace = System.currentTimeMillis() - prefs.getLong("enChromeT", 0)
@@ -1075,7 +1109,7 @@ class MainActivity : Activity() {
                 campo.setOnFocusChangeListener { _, _ -> sitio() }
                 lateinit var bA: Button; lateinit var bC: Button
                 fun pinta() {
-                    for ((b, si) in listOf(bA to porArtista, bC to !porArtista)) { b.background = GradientDrawable().apply { setColor(if (si) VERDE else gris); cornerRadius = dp(12).toFloat() }; b.setTextColor(if (si) Color.WHITE else TEXTO) }
+                    for ((b, si) in listOf(bA to porArtista, bC to !porArtista)) { b.background = Relieve.boton(this, if (si) VERDE else gris); b.setTextColor(if (si) Color.WHITE else TEXTO) }
                     res.removeAllViews(); val q = campo.text.toString(); sitio()
                     if (q.isNotBlank()) { val r = Catalogo.buscar(l, q); info.text = if (r.isEmpty()) "No está en la lista. Puedes buscarla en internet:" else cuantas(r.size); for (x in r.take(120)) res.addView(fila(x, true), ancho()); if (r.isEmpty()) res.addView(boton("🔎 Buscar «${q.trim()}»", VERDE).apply { setOnClickListener { buscarGratis(q.trim(), "") } }, ancho()); return }
                     val cs = Catalogo.carpetas(l, porArtista); info.text = "${cuantas(l.size)} en ${cs.size} carpetas. ✔ = ya la tienes."
@@ -1243,7 +1277,7 @@ class MainActivity : Activity() {
         enLista = false; enCarpeta = false; enCatalogo = false; enMesa = true; mesa = m; m.sola = -1
         val gris = Color.parseColor("#EEEFF1")
         val y = m.y
-        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(FONDO); setPadding(dp(12), dp(12), dp(12), dp(8)) }
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Relieve.fondo(); setPadding(dp(12), dp(12), dp(12), dp(8)) }
         raiz.addView(texto((m.r.titulo?.takeIf { it.isNotBlank() } ?: m.nombre.substringBeforeLast('.')), 21f, negrita = true).apply { maxLines = 2 })
         raiz.addView(texto("Escucha y oculta las que no te sirvan. Con las que queden haces tu pista.", 16f, GRIS))
         val ancho = ViewGroup.LayoutParams.MATCH_PARENT; val justo = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1424,7 +1458,7 @@ class MainActivity : Activity() {
     }
 
     /** Si el archivo trae la voz (aunque no se haya elegido), se anota cuándo se canta. */
-    private fun conVoz(r: Importar.Resultado, txt: String) = r.pistas.firstOrNull { Regex("\\bvo[zc]|vocal|cant[oa]").containsMatchIn(it.nombre.lowercase()) && it.notas.size >= 8 }?.let { Letra.ponerCantos(txt, Letra.deNotas(it.notas)) } ?: txt
+    private fun conVoz(r: Importar.Resultado, txt: String) = if (r.letra.size >= 6) Letra.deSilabas(r.letra).let { (l, c) -> Letra.poner(Letra.ponerCantos(txt, c), l) } else r.pistas.firstOrNull { Regex("\\bvo[zc]|vocal|cant[oa]").containsMatchIn(it.nombre.lowercase()) && it.notas.size >= 8 }?.let { Letra.ponerCantos(txt, Letra.deNotas(it.notas)) } ?: txt
 
     /** Varias pistas juntas: una debajo de otra, con 🔊/🔇 para cada una. */
     private fun guardarJuntas(r: Importar.Resultado, ps: List<Importar.Pista>, nombre: String) {
@@ -1497,6 +1531,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ConOido.PERMISO) { (paso as? ConOido)?.permiso(); return }
         if (enLista) mostrarLista()
     }
 }
