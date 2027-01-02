@@ -13,7 +13,8 @@ import android.graphics.drawable.StateListDrawable
  */
 object Relieve {
     /** Mezcla [c] con blanco (f > 0) o con negro (f < 0). */
-    fun tono(c: Int, f: Float): Int { val a = if (f > 0) 255 else 0; val k = Math.abs(f); fun m(x: Int) = (x + (a - x) * k).toInt(); return Color.rgb(m(Color.red(c)), m(Color.green(c)), m(Color.blue(c))) }
+    fun tono(c: Int, f: Float): Int { val a = if (f > 0) 255 else 0; val k = Math.abs(f); fun m(x: Int): Int { return (x + (a - x) * k).toInt() }
+        return Color.rgb(m(Color.red(c)), m(Color.green(c)), m(Color.blue(c))) }
     private fun cara(c: Int, r: Float, arriba: Float) = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(tono(c, arriba), c)).apply { cornerRadius = r }
     fun boton(x: Context, c: Int): Drawable { val d = x.resources.displayMetrics.density; val r = 13 * d; val alto = (3.5f * d).toInt(); val canto = tono(c, if (Color.luminance(c) > .6f) -.17f else -.32f)
         fun capa(cara: GradientDrawable, up: Int) = LayerDrawable(arrayOf(GradientDrawable().apply { setColor(canto); cornerRadius = r }, cara)).apply { setLayerInset(0, 0, alto, 0, 0); setLayerInset(1, 0, up, 0, alto - up) }
