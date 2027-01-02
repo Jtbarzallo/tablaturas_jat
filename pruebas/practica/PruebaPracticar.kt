@@ -45,5 +45,14 @@ fun main() {
         for (t in x) if (t.sitio == null) { val f = Acompanar.forma(t.acorde).cuerdas.map { (c, tr) -> (Tablatura.alAire(c) + tr) % 12 }; if (f.any { it !in es.notas }) { bien = false; println("  ${es.nombre}: ${Acompanar.letra(t.acorde)}") } } else if (t.sitio!!.midi % 12 !in es.notas) bien = false }
     ok(bien, "intercalado: en las 48 escalas, notas y acordes salen de la escala")
     val cu2 = Practicar.leer(Practicar.poner("T\n", Practicar.Avance(cuestan = hashMapOf("x.0.2.2.1.0" to 3)))); ok(cu2.cuestan == mapOf("x.0.2.2.1.0" to 3), "lo que cuesta se guarda"); ok(Practicar.leer("T\nEscalera de práctica: posturas ; cambios ; partes 1=2; escalas ; puntos 5; velocidad 70\n").partes == mapOf(0 to 2), "lee avances de antes")
+    // lo que encontró el supervisor (2 ene 2027)
+    fun di(c: String) = c.split('-').map { it.toInt() }.let { Practicar.Escala(it[0], it[1], 0) }
+    ok(di("4-0").dichas() == listOf("Mi", "Fa sostenido", "Sol sostenido", "La", "Si", "Do sostenido", "Re sostenido") && di("9-2").dichas().last() == "Sol sostenido" && di("5-0").dichas()[3] == "Si bemol" && di("1-0").nombre == "Re bemol mayor", "nombres correctos: " + di("4-0").dichas())
+    ok((0 until 48).all { q -> val es = Practicar.Escala(q % 12, q / 12, 0); es.dichas().map { it.substringBefore(' ') }.toSet().size == 7 }, "las 48 escalas, una letra por nota")
+    Tablatura.sextaRe = true; ok((0 until 48).all { q -> listOf(0, 3, 5, 7).all { z -> val d = Practicar.dibujo(Practicar.Escala(q % 12, q / 12, 100), List(20) { GolpeVista(it * .4, 0, mapOf(3 to z + it % 4)) }); val f = d.map { it.traste }.filter { it > 0 }; f.max() - (if (f.max() <= 5) 1 else f.min()) <= 4 } }, "con la 6ª en Re, todo el dibujo se ve"); Tablatura.sextaRe = false
+    val arp = List(200) { GolpeVista(it * .1, 0, mapOf(am.entries.toList()[it % 5].toPair())) }; ok(Practicar.partes(arp).all { it.golpes.size <= 45 }, "estrofas cortas: " + Practicar.partes(arp).map { it.golpes.size })
+    val vj = Letra.poner(Letra.ponerCantos(Practicar.poner("Canción\nImportada\n\n0:00\ne|--1\n", a), listOf(Letra.Canto(1.0, 2.0))), listOf(Letra.Linea(1.0, "uno"), Letra.Linea(2.0, "dos"))); val nv = Practicar.heredar(vj, "Canción\nImportada\n\n0:00\ne|--1\n")
+    ok(Practicar.leer(nv).puntos == 340 && Letra.leer(nv).map { it.texto } == listOf("uno", "dos") && Letra.leerCantos(nv).size == 1 && nv.startsWith("Canción\n") && nv.contains("0:00\ne|--1") && Practicar.heredar(nv, nv) == nv, "abrir otra vez la misma partitura conserva el avance y la letra")
+    val rh = Practicar.leer(Practicar.rehecha(vj, "C\n\n")); ok(rh.puntos == 340 && rh.escalas == a.escalas && rh.partes.isEmpty(), "rehacerla conserva puntos y escalas")
     println(if (mal == 0) "TODO BIEN" else "$mal MAL")
 }

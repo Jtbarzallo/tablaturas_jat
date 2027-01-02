@@ -31,7 +31,7 @@ class Camino(a: Activity, sonido: Sonido, private val dias: Set<Long>, private v
         if (sigue != null) pie.addView(boton("▶ Seguir con «${sigue.titulo.take(26)}»", VERDE) { cerrar(); sigue.abrir() }.apply { contentDescription = "Seguir la ruta" }, abajo(8))
         for ((i, c) in l.withIndex()) cuerpo.addView(caja(if (c === sigue) VERDE else Color.parseColor("#CFDAD5"), if (c.lista) CLARO else Color.WHITE) { cerrar(); c.abrir() }.apply {
             addView(texto((if (c.lista) "✔ " else "${i + 1}. ") + c.titulo, 18f, negrita = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
-            addView(LinearLayout(a).apply { val (n, k) = if (c.nivel < 34) "Fácil" to VERDE else if (c.nivel < 62) "Media" to ORO else "Difícil" to Color.parseColor("#C62828"); addView(texto("● $n ${c.nivel}", 16f, k, true), LinearLayout.LayoutParams(0, -2, 1f)); addView(texto(if (c.estrofas > 0) "★ ${c.estrellas} de ${c.estrofas * 3}" else "", 16f, ORO, true)) })
+            addView(LinearLayout(a).apply { val n = Practicar.nombreNivel(c.nivel); val k = when (n) { "Fácil" -> VERDE; "Intermedio" -> ORO; "Difícil" -> ROJO; else -> Color.parseColor("#9B1C1C") }; addView(texto("● $n ${c.nivel}", 16f, k, true), LinearLayout.LayoutParams(0, -2, 1f)); addView(texto(if (c.estrofas > 0) "★ ${c.estrellas} de ${c.estrofas * 3}" else "", 16f, ORO, true)) })
             if (c === sigue) addView(texto(if (c.empezada) "Vas por aquí" else "Te toca esta", 16f, VERDE, true)) }, abajo(9))
         if (l.isNotEmpty()) cuerpo.addView(texto("El número va de 1 a 100: mira qué tan rápido van las notas, cuántas posturas lleva y cuánto se estira la mano.", 15f, GRIS), abajo(10))
     }

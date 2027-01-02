@@ -57,6 +57,8 @@ class MainActivity : Activity() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    /** Los respaldos salen en fila, uno tras otro: nunca queda el viejo encima del nuevo. */
+    private val cola = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val VERDE = Color.parseColor("#1B9E5A")
     private val AZUL = Color.parseColor("#14786E")
     private val TEXTO = Color.parseColor("#1F2328")
@@ -146,9 +148,9 @@ class MainActivity : Activity() {
         val es = Ritmo.acordes(golpesBase); val i = golpesBase.indices.firstOrNull { es[it] && golpesBase[it].cuerdas.size >= 4 } ?: es.indexOfFirst { it }
         val g = golpesBase.getOrNull(i); val nom = g?.let { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) }) }
         pantRitmo = RitmoPantalla(this, g?.cuerdas, if (g == null) "La menor" else nom?.nombre ?: "el de tu canción", sonido, patron, propio?.pasos, propio?.let { Ritmo.parecido(it)?.nombre }, llena, { si ->
-                if (f != null) { val x = Ritmo.ponerSilencios(f.readText(), si); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start() }; llena = si },
+                if (f != null) { val x = Ritmo.ponerSilencios(f.readText(), si); f.writeText(x); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, x) } }; llena = si },
             ritmosDeCanciones().filter { it.first != tituloLimpio(t) }, golpesTodos.filter { it.cuerdas.size >= 4 && it.mano != 's' }.distinctBy { it.cuerdas }.mapNotNull { x -> Acordes.nombrar(x.cuerdas.map { (c, tr) -> midiDe(c, tr) })?.let { it.nombre to x.cuerdas } }.distinctBy { it.first }.take(10), firma(),
-            { p -> if (f != null) { val txt = Ritmo.poner(f.readText(), p); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } else patronSinArchivo[t] = p },
+            { p -> if (f != null) { val txt = Ritmo.poner(f.readText(), p); f.writeText(txt); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, txt) } } else patronSinArchivo[t] = p },
             { pantRitmo = null; reabrir() }).also { it.abrir() }
     }
     /** La base de rasgueos: el de cada canción que se abre. Se guarda aquí y en Descargas («Mis rasgueos.txt»). */
@@ -156,23 +158,24 @@ class MainActivity : Activity() {
     private fun recordarRitmo(t: String, p: String) {
         val l = ritmosDeCanciones(); if (t to p in l) return
         val x = ((listOf(t to p) + l.filter { it.first != t }).take(500)).joinToString("\n") { "${it.first}\t${it.second}" } + "\n"
-        File(filesDir, "rasgueos.txt").writeText(x); Thread { copiarADescargas("Mis rasgueos", "de mis canciones.txt", "text/plain", x.toByteArray()) }.start()
+        File(filesDir, "rasgueos.txt").writeText(x); cola.execute { copiarADescargas("Mis rasgueos", "de mis canciones.txt", "text/plain", x.toByteArray()) }
     }
     /** El archivo de la tablatura que se está viendo (ahí se guarda el avance, y su copia en Descargas). */
-    private fun archivoActual(): File? = audioActual?.let { u -> guitarras().firstOrNull { it.uri == u }?.let { archivoInterno(it.clave) } }?.takeIf { it.exists() }
+    private var archivoAbierto: File? = null
+    private fun archivoActual(): File? = archivoAbierto?.takeIf { it.exists() } ?: audioActual?.let { u -> guitarras().firstOrNull { it.uri == u }?.let { archivoInterno(it.clave) } }?.takeIf { it.exists() }
         ?: importadas().firstOrNull { f -> try { f.bufferedReader().use { it.readLine() } == tituloActual } catch (e: Exception) { false } }
     private fun aprender() {
         pararMusica(); if (golpesTodos.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
         paso = Paso(this, tituloLimpio(t), Ritmo.auto(golpesBase, ritmoActual), audioActual, sonido, f?.let { Leccion.leerAvance(it.readText()) } ?: emptySet(),
-            { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() } }, { paso = null; reabrir() }).also { it.abrir() }
+            { s -> if (f != null) { val txt = Leccion.ponerAvance(f.readText(), s); f.writeText(txt); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, txt) } } }, { paso = null; reabrir() }).also { it.abrir() }
     }
 
     /** 🎤 Solo los acordes, para acompañar. Si el Separador ya sacó las 6 pistas, los busca en el piano y el bajo (una sola vez). */
     private fun acompanar() {
         pararMusica(); if (golpesBase.isEmpty()) return
         val f = archivoActual(); val t = tituloActual
-        fun guarda(txt: String) { f!!.writeText(txt); Thread { guardarEnDescargas(f.nameWithoutExtension, t, txt) }.start() }
+        fun guarda(txt: String) { f!!.writeText(txt); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, txt) } }
         val o = f?.let { Oido.leer(it.readText()) }; val p = if (f != null) audioActual?.let { u -> guitarras().firstOrNull { it.uri == u } }?.let { pistasDe(it) } else null
         fun abre(o: Oido.Oidos?) { paso = AcordesPaso(this, tituloLimpio(t), golpesBase, audioActual, sonido, f?.let { Acompanar.leer(it.readText()) } ?: Acompanar.Avance(), patron, ritmoActual, o, p?.let { u -> { av, no -> Analizador(this).banda(u, f!!.nameWithoutExtension, av, no) } },
             { v -> if (f != null) guarda(Acompanar.poner(f.readText(), v)) }, { paso = null; aprender() }, { paso = null; reabrir() }).also { it.canto = { t -> Letra.guia(t, cantos, letra) }; it.abrir() } }
@@ -192,7 +195,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) { null }
     }
 
-    override fun onStop() { super.onStop(); paso?.callar(); pantRitmo?.callar() }
+    override fun onStop() { super.onStop(); paso?.dormir(); pantRitmo?.callar() }
 
     override fun onDestroy() { cerrarPaso(); pararMusica(); try { sonido.liberar() } catch (e: Exception) {}; cancelar = true; super.onDestroy() }
 
@@ -267,7 +270,7 @@ class MainActivity : Activity() {
     /** La última canción que se abrió y cómo volver a abrirla. */
     private fun ultima(): Pair<String, () -> Unit>? = try { val f = File(prefs.getString("ultima", "") ?: ""); if (!f.isFile) null else if (f.parentFile == carpetaImportadas()) f.bufferedReader().use { it.readLine() } to { verImportada(f) } else if (!tienePermiso()) null else guitarras().firstOrNull { archivoInterno(it.clave) == f }?.let { g -> g.titulo to { verGuardada(g) } } } catch (e: Exception) { null }
     private fun menuPrincipal() {
-        val l = listOf<Pair<String, () -> Unit>>("➕ Agregar una canción" to { agregando = true; mostrarLista() }, "🎯 Afinador" to { enLista = false; afinar { mostrarInicio() } }, "⬇ Actualizar la app (tienes la ${versionMia()})" to { actualizar() })
+        val l = listOf<Pair<String, () -> Unit>>("➕ Agregar una canción" to { agregando = true; mostrarLista() }, "🎯 Afinador" to { enLista = false; Tablatura.sextaRe = false; afinar { mostrarInicio() } }, "⬇ Actualizar la app (tienes la ${versionMia()})" to { actualizar() })
         AlertDialog.Builder(this).setTitle("☰ Menú").setItems(l.map { it.first }.toTypedArray()) { _, i -> l[i].second() }.setNegativeButton("Cerrar", null).show()
     }
     private var agregando = false
@@ -305,7 +308,7 @@ class MainActivity : Activity() {
                     val titulo = try { f.bufferedReader().use { it.readLine() } ?: f.name } catch (e: Exception) { f.name }
                     addView(boton("🎼 $titulo", Color.parseColor("#E1F5EE"), Color.parseColor("#085041")).apply {
                         gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt)) }
+                        setOnClickListener { val txt = f.readText(); ver(titulo, null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt), f) }
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
                 }
             }
@@ -402,13 +405,13 @@ class MainActivity : Activity() {
                 val r = Analizador(this).analizar(g.uri, { p, t -> main.post { barra.progress = (p * 1000).toInt(); estado.text = t } }, { cancelar })
                 if (r.golpes.isEmpty()) throw Exception("No encontré notas claras en esta guitarra.")
                 val bloques = Tablatura.bloques(r.golpes, r.posiciones, ancho)
-                val txt = Tablatura.texto(g.titulo, bloques).let { n -> archivoInterno(g.clave).let { if (it.exists()) Oido.heredar(it.readText(), n) else n } }
+                val txt = Tablatura.texto(g.titulo, bloques).let { n -> archivoInterno(g.clave).let { if (it.exists()) it.readText().let { v -> Practicar.rehecha(v, Oido.heredar(v, n)) } else n } }
                 archivoInterno(g.clave).writeText(txt)
                 val guardada = guardarEnDescargas(g, txt)
                 main.post {
                     trabajando = false
                     toast(if (guardada) "Tablatura guardada en Descargas/ReproductorJAT/Tablaturas" else "Tablatura lista (no se pudo copiar a Descargas)")
-                    ver(g.titulo, g.uri, bloques); if (alTerminar) { alTerminar = false; aprender() }
+                    ver(g.titulo, g.uri, bloques, archivo = archivoInterno(g.clave)); if (alTerminar) { alTerminar = false; aprender() }
                 }
             } catch (e: Throwable) {
                 main.post {
@@ -454,7 +457,7 @@ class MainActivity : Activity() {
         val txt = archivoInterno(g.clave).readText()
         val bs = Tablatura.leer(txt)
         if (bs.isEmpty()) { crear(g); return }
-        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt))
+        ver(g.titulo, g.uri, bs, Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt), archivoInterno(g.clave))
     }
 
     // ---------------- Pantalla 2: ver la tablatura (con línea de tiempo) ----------------
@@ -501,9 +504,9 @@ class MainActivity : Activity() {
 
     private var voces = listOf<String>()
     private val silencio = HashSet<Int>()
-    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false) {
+    private fun ver(titulo: String, audio: Uri?, bloques: List<Tablatura.Bloque>, ritmo: Double? = null, nombres: List<String> = emptyList(), re: Boolean = false, archivo: File? = null) {
         enLista = false; enMesa = false; enCarpeta = false; enCatalogo = false; cerrarPaso()
-        tituloActual = titulo; reabrir = { ver(titulo, audio, bloques, ritmo, nombres, re) }
+        tituloActual = titulo; archivoAbierto = archivo; reabrir = { ver(titulo, audio, bloques, ritmo, nombres, re, archivo) }
         pararMusica()
         Tablatura.sextaRe = re
         audioActual = audio
@@ -643,9 +646,9 @@ class MainActivity : Activity() {
     private fun practicar() {
         pararMusica(); pausaT = null; val f = archivoActual(); val t = tituloActual; val clave = f?.nameWithoutExtension ?: "sin"; fun cinta(k: Int) = File(File(filesDir, "grabaciones").apply { mkdirs() }, "$clave-$k.wav")
         paso = Practica(this, tituloLimpio(t), golpesBase, sonido, f?.let { Practicar.leer(it.readText()) } ?: Practicar.Avance(), leerDias(),
-            { v -> if (f != null) { val x = Practicar.poner(f.readText(), v); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start() } },
-            { d -> val x = "Días que toqué\n" + d.sorted().joinToString("\n") { java.time.LocalDate.ofEpochDay(it).toString() } + "\n"; File(filesDir, "dias.txt").writeText(x); Thread { copiarADescargas("Mi práctica", "días tocados.txt", "text/plain", x.toByteArray()) }.start() },
-            audioActual, { k, b -> val w = wav(b); cinta(k).writeBytes(w); Thread { copiarADescargas("Mi grabación $clave-${k + 1}", "${tituloLimpio(t)} estrofa ${k + 1}.wav", "audio/x-wav", w) }.start() }, { k -> cinta(k).takeIf { it.exists() } },
+            { v -> if (f != null) { val x = Practicar.poner(f.readText(), v); f.writeText(x); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, x) } } },
+            { d -> val x = "Días que toqué\n" + d.sorted().joinToString("\n") { java.time.LocalDate.ofEpochDay(it).toString() } + "\n"; File(filesDir, "dias.txt").writeText(x); cola.execute { copiarADescargas("Mi práctica", "días tocados.txt", "text/plain", x.toByteArray()) } },
+            audioActual, { k, b -> val w = wav(b); cinta(k).writeBytes(w); cola.execute { copiarADescargas("Mi grabación $clave-${k + 1}", "${tituloLimpio(t)} estrofa ${k + 1}.wav", "audio/x-wav", w) } }, { k -> cinta(k).takeIf { it.exists() } },
             { paso = null; afinar { reabrir(); practicar() } }, { paso = null; reabrir() }).also { it.abrir() }
     }
     /** 🧭 📈 Todas las canciones guardadas, con su nivel y su avance. */
@@ -655,11 +658,11 @@ class MainActivity : Activity() {
         fun una(f: File, t: String, abre: () -> Unit): Cancion? = try { val txt = f.readText(); val b = Tablatura.leer(txt).flatMap { it.golpes }.sortedBy { it.t }; val ps = Practicar.partes(b); val av = Practicar.leer(txt); val re = Tablatura.esSextaRe(txt)
             if (ps.isEmpty()) null else Cancion(tituloLimpio(t), Practicar.nivel(b, ps), ps.size, av, Acompanar.leer(txt).acordes.map { Acompanar.letra(it) }, av.posturas.filter { it !in av.cuestan }.mapNotNull { Practicar.nombreDe(it, re) }.distinct(), av.cuestan.mapNotNull { (k, v) -> Practicar.nombreDe(k, re)?.let { it to v } }) { paso = null; abre() } } catch (e: Exception) { null }
         return gs.mapNotNull { g -> archivoInterno(g.clave).takeIf { it.exists() }?.let { f -> una(f, g.titulo) { verGuardada(g) } } } + importadas().mapNotNull { f -> val t = try { f.bufferedReader().use { it.readLine() } } catch (e: Exception) { null } ?: f.name; una(f, t) { verImportada(f) } } }
-    private fun verImportada(f: File) { val txt = f.readText(); ver(txt.lineSequence().first(), null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt)) }
+    private fun verImportada(f: File) { val txt = f.readText(); ver(txt.lineSequence().first(), null, Tablatura.leer(txt), Tablatura.ritmo(txt), Tablatura.voces(txt), Tablatura.esSextaRe(txt), f) }
     private fun leerDias(): MutableSet<Long> { val f = File(filesDir, "dias.txt")
         // si se reinstaló la app, los días vuelven desde la copia en Descargas
-        val x = try { if (f.exists()) f else if (leeTodo()) File(android.os.Environment.getExternalStorageDirectory(), CARPETA_T).listFiles { q -> q.name.startsWith("Mi práctica") }?.maxByOrNull { it.lastModified() } else null } catch (e: Exception) { null }
-        return try { x?.readLines()?.mapNotNull { l -> try { java.time.LocalDate.parse(l.trim()).toEpochDay() } catch (e: Exception) { null } }?.toHashSet() ?: HashSet() } catch (e: Exception) { HashSet() } }
+        val l = ArrayList<File>(); if (f.exists()) l.add(f); try { if (leeTodo()) File(android.os.Environment.getExternalStorageDirectory(), CARPETA_T).listFiles { q -> q.name.startsWith("Mi práctica") }?.let { l.addAll(it) } } catch (e: Exception) {}
+        return l.flatMap { x -> try { x.readLines().mapNotNull { q -> try { java.time.LocalDate.parse(q.trim()).toEpochDay() } catch (e: Exception) { null } } } catch (e: Exception) { emptyList() } }.toHashSet() }
     private fun wav(b: ByteArray): ByteArray { val sr = Oreja.SR; val h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN); h.put("RIFF".toByteArray()).putInt(36 + b.size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(sr).putInt(sr * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(b.size); return h.array() + b }
     private fun afinar(volver: () -> Unit) { pararMusica(); paso = Afinador(this, sonido) { paso = null; volver() }.also { it.abrir() } }
     /** Dónde poner la cejilla para que los acordes de la canción sean más fáciles. */
@@ -906,11 +909,11 @@ class MainActivity : Activity() {
         val u = audioActual ?: return; val f = archivoActual() ?: return; if (Letra.tieneCantos(f.readText())) return
         val g = guitarras().firstOrNull { it.uri == u } ?: return; val t = tituloActual
         Thread { try { val p = pistasDe(g) ?: return@Thread; val c = Analizador(this).cantos(p) { isDestroyed }
-            main.post { if (f.exists()) { val x = Letra.ponerCantos(f.readText(), c); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); android.util.Log.i("TABJAT", "CANTO ${c.size} frases, empieza en ${c.firstOrNull()?.de}")
+            main.post { if (f.exists()) { val x = Letra.ponerCantos(f.readText(), c); f.writeText(x); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, x) }; android.util.Log.i("TABJAT", "CANTO ${c.size} frases, empieza en ${c.firstOrNull()?.de}")
                 if (tituloActual == t && !enLista) { cantos = c; mostrarCanto(null); armarLista() } } } } catch (e: Throwable) { android.util.Log.w("TABJAT", "CANTO", e) } }.start()
     }
     private fun pedirLetra() {
-        val f = archivoActual() ?: return; pararMusica(); val t = tituloActual; if (cantos.isEmpty() && golpesBase.isNotEmpty()) cantos = listOf(Letra.Canto(golpesBase.first().t, golpesBase.last().t + 1)).also { toast("No sé cuándo se canta en esta canción: reparto la letra por igual. Si copias una con tiempos (formato LRC), queda exacta.") }
+        val f = archivoActual() ?: return; pararMusica(); val t = tituloActual; if (golpesBase.isEmpty()) return; val cs = cantos.ifEmpty { listOf(Letra.Canto(golpesBase.first().t, golpesBase.last().t + 1)).also { toast("No sé cuándo se canta en esta canción: reparto la letra por igual. Si copias una con tiempos (formato LRC), queda exacta.") } }
         val e = android.widget.EditText(this).apply { hint = "Pega aquí la letra, una frase en cada línea"; textSize = 18f; minLines = 5; maxLines = 9; gravity = Gravity.TOP; setText(letra.joinToString("\n") { it.texto }) }
         val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(6), dp(20), 0) }
         c.addView(texto("1. Toca «Buscar» y copia la letra.\n2. Vuelve aquí y toca «Pegar».\n3. Toca «Listo»: la app pone cada línea donde se canta.", 17f))
@@ -919,7 +922,7 @@ class MainActivity : Activity() {
         fila.addView(boton("📋 Pegar", VERDE).apply { setOnClickListener { val x = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity); if (x.isNullOrBlank()) toast("Primero copia la letra") else e.setText(x) } }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         c.addView(fila); c.addView(e)
         AlertDialog.Builder(this).setTitle("🎤 La letra").setView(ScrollView(this).apply { addView(c) }).setNegativeButton("Cancelar", null).setPositiveButton("Listo") { _, _ ->
-            letra = Letra.repartir(e.text.toString(), cantos); val x = Letra.poner(Letra.ponerCantos(f.readText(), cantos), letra); f.writeText(x); Thread { guardarEnDescargas(f.nameWithoutExtension, t, x) }.start(); mostrarCanto(null); armarLista()
+            if (cantos.isEmpty() && e.text.isBlank()) return@setPositiveButton; cantos = cs; letra = Letra.repartir(e.text.toString(), cs); val x = Letra.poner(Letra.ponerCantos(f.readText(), cantos), letra); f.writeText(x); cola.execute { guardarEnDescargas(f.nameWithoutExtension, t, x) }; mostrarCanto(null); armarLista()
         }.show()
     }
 
@@ -1108,7 +1111,7 @@ class MainActivity : Activity() {
             val mias = ArrayList<Catalogo.Mia>(); val ya = HashSet<String>()
             fun mia(t: String, f: () -> Unit) { val x = Carpeta.titulo("$t."); if (ya.add(Catalogo.llano(x))) mias.add(Catalogo.Mia(x, f)) }
             for (d in canciones()) try { val l = File(d, "datos.txt").readLines(); mia(l.getOrElse(1) { d.name }) { abrirCancion(d, l[0]); deCatalogo = true } } catch (e: Exception) {}
-            for (f in importadas()) try { val t = f.bufferedReader().use { it.readLine() } ?: f.name; mia(t) { val x = f.readText(); ver(t, null, Tablatura.leer(x), Tablatura.ritmo(x), Tablatura.voces(x), Tablatura.esSextaRe(x)); deCatalogo = true } } catch (e: Exception) {}
+            for (f in importadas()) try { val t = f.bufferedReader().use { it.readLine() } ?: f.name; mia(t) { val x = f.readText(); ver(t, null, Tablatura.leer(x), Tablatura.ritmo(x), Tablatura.voces(x), Tablatura.esSextaRe(x), f); deCatalogo = true } } catch (e: Exception) {}
             @Suppress("DEPRECATION") if (leeTodo()) for (m in Carpeta.buscar(android.os.Environment.getExternalStorageDirectory())) mia(m.titulo) { abrirDeCarpeta(m.archivo); deCatalogo = true }
             val l = Catalogo.juntar(assets.open("pedidas.txt").bufferedReader().use { it.readText() }, mias)
             main.post {
@@ -1466,12 +1469,12 @@ class MainActivity : Activity() {
                 val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + (if (unida) " · ${ps.joinToString(" + ") { it.nombre }.takeIf { it.length <= 40 } ?: "Mi pista final"} (${nivel.nombre})" else " · Guitarra (${nivel.nombre})")
                 val resumen = (if (unida) listOf("Pistas: " + ps.joinToString(" + ") { it.nombre }, "Melodía: ${ps[melodia].nombre}") else emptyList()) + a.resumen()
                 val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · Arreglo automático ${nivel.nombre}: " + resumen.joinToString(" · ")
-                val txt = conVoz(r, Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe))
+                val nuevo = conVoz(r, Tablatura.texto(titulo, Tablatura.bloquesDe(a.golpes, anchoEnLetras(), a.sextaRe), origen, r.ritmo, re = a.sextaRe))
                 main.post {
                     val clave = (nombre + "|arreglo" + nivel.name + (if (unida) ps.joinToString("+") { it.nombre + it.golpes.size } + melodia else if (r.pistas.size > 1) ps[0].nombre else "")).hashCode().toUInt().toString(16).padStart(8, '0')
-                    File(carpetaImportadas(), "$clave.txt").writeText(txt)
+                    val txt = escribir(clave, nuevo)
                     val respaldo = guardarEnDescargas(clave, titulo, txt)
-                    ver(titulo, null, Tablatura.leer(txt), r.ritmo, re = a.sextaRe)
+                    ver(titulo, null, Tablatura.leer(txt), r.ritmo, re = a.sextaRe, archivo = File(carpetaImportadas(), "$clave.txt"))
                     AlertDialog.Builder(this).setTitle(if (unida) "Tu pista final está lista" else "Lista para guitarra")
                         .setMessage(resumen.joinToString("\n") { "• $it" } + (if (respaldo) "\n\nGuardada en Descargas/ReproductorJAT/Tablaturas" else ""))
                         .setPositiveButton("Ver", null).show()
@@ -1490,28 +1493,33 @@ class MainActivity : Activity() {
             val gs = ps.flatMapIndexed { v, p -> p.golpes.map { it.copy(voz = v) } }.sortedBy { it.t }
             val titulo = (r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')) + " · Juntas"
             val nombres = ps.map { it.nombre }
-            val txt = Tablatura.texto(titulo, Tablatura.bloquesJuntas(gs, anchoEnLetras()),
+            val nuevo = Tablatura.texto(titulo, Tablatura.bloquesJuntas(gs, anchoEnLetras()),
                 "Importada de «$nombre» (${r.formato}) por Tablaturas JAT · " + nombres.joinToString(" + "), r.ritmo, nombres)
             main.post {
                 val clave = "$nombre|juntas".hashCode().toUInt().toString(16).padStart(8, '0')
-                File(carpetaImportadas(), "$clave.txt").writeText(txt)
+                val txt = escribir(clave, nuevo)
                 toast(if (guardarEnDescargas(clave, titulo, txt)) "Guardada en Descargas/ReproductorJAT/Tablaturas" else "Lista (no se pudo copiar a Descargas)")
-                ver(titulo, null, Tablatura.leer(txt), r.ritmo, nombres)
+                ver(titulo, null, Tablatura.leer(txt), r.ritmo, nombres, archivo = File(carpetaImportadas(), "$clave.txt"))
             }
         }.start()
     }
+
+    /** Guarda la importada. Si ya estaba la misma canción (igual título y cantidad de notas), conserva lo aprendido, la letra y el ritmo. */
+    private fun escribir(clave: String, nuevo: String): String { val f = File(carpetaImportadas(), "$clave.txt"); val viejo = try { if (f.exists()) f.readText() else null } catch (e: Exception) { null }
+        fun notas(t: String): Int { return Tablatura.leer(t).sumOf { it.golpes.size } }
+        val txt = if (viejo != null && viejo.lineSequence().first() == nuevo.lineSequence().first() && notas(viejo) == notas(nuevo)) Practicar.heredar(viejo, nuevo) else nuevo; f.writeText(txt); return txt }
 
     private fun guardarImportada(r: Importar.Resultado, p: Importar.Pista, nombre: String) {
         val base = r.titulo?.takeIf { it.isNotBlank() } ?: nombre.substringBeforeLast('.')
         val titulo = if (r.pistas.size > 1) "$base · ${p.nombre}" else base
         val bloques = Tablatura.bloquesDe(p.golpes, anchoEnLetras())
         val origen = "Importada de «$nombre» (${r.formato}) por Tablaturas JAT" + (p.aviso?.let { " · $it" } ?: "")
-        val txt = conVoz(r, Tablatura.texto(titulo, bloques, origen, r.ritmo))
+        val nuevo = conVoz(r, Tablatura.texto(titulo, bloques, origen, r.ritmo))
         val clave = (nombre + "|" + p.nombre).hashCode().toUInt().toString(16).padStart(8, '0')
-        File(carpetaImportadas(), "$clave.txt").writeText(txt)
+        val txt = escribir(clave, nuevo)
         val respaldo = guardarEnDescargas(clave, titulo, txt)
         toast((p.aviso?.let { "$it\n" } ?: "") + if (respaldo) "Guardada en Descargas/ReproductorJAT/Tablaturas" else "Lista (no se pudo copiar a Descargas)")
-        ver(titulo, null, Tablatura.leer(txt), r.ritmo)
+        ver(titulo, null, Tablatura.leer(txt), r.ritmo, archivo = File(carpetaImportadas(), "$clave.txt"))
     }
 
     // ---------------- Abrir archivos ----------------

@@ -43,5 +43,19 @@ fun main(a: Array<String>) {
             while (i + Oreja.H < Oreja.SR) { o.oir(ShortArray(Oreja.H) { ((v(i + it) * .4f + r.nextGaussian().toFloat() * .001f) * 32767).toInt().toShort() }); i += Oreja.H; if (i > Oreja.SR / 2) o.tono()?.let { l.add(it) } }
             if (l.isNotEmpty()) { oidas++; val c = 1200 * Math.log(l.sorted()[l.size / 2] / (440 * Math.pow(2.0, (m - 69) / 12.0))) / Math.log(2.0) - cent; if (Math.abs(c) > Math.abs(peor)) peor = c } }
         ok(oidas == 49 && Math.abs(peor) < 20, "afinador $g: oye $oidas de 49, la mayor diferencia ${"%.1f".format(peor)} centésimas (incluye lo que traiga la grabación)") }
+    // al ritmo, tocando perfecto: la nota esperada cambia a mitad de camino, como en la app
+    for (g in listOf("acero", "nylon")) for ((paso, tarde, minimo) in listOf(Triple(.45, 0.0, 9), Triple(.45, .1, 9), Triple(.6, .0, 9), Triple(.6, .15, 9), Triple(1.0, .1, 10))) { val ns = listOf(60, 62, 64, 65, 67, 65, 64, 62, 60, 55); val o = Oreja(); val x = FloatArray(((ns.size + 3) * paso * Oreja.SR).toInt() + Oreja.SR * 2)
+        ns.forEachIndexed { i, m -> val s = lee(File(a[0], "$g/$m.pcm")); val ini = ((1 + i * paso + tarde) * Oreja.SR).toInt(); for (q in s.indices) if (ini + q < x.size) x[ini + q] += s[q] * .5f * (if (q > paso * Oreja.SR) Math.exp(-(q - paso * Oreja.SR) / 1500.0).toFloat() else 1f) }
+        for (i in x.indices) x[i] += (r.nextGaussian() * .001).toFloat(); val bien = HashSet<Int>(); val rojas = HashSet<Int>(); var ped = -1; var i = 0
+        while (i + Oreja.H <= x.size) { val t = i.toDouble() / Oreja.SR; val q = Math.floor((t - .07 - 1) / paso + .5).toInt().coerceIn(0, ns.size - 1); if (q != ped) { ped = q; o.poner(listOf(ns[q]), q, true) }
+            o.oir(ShortArray(Oreja.H) { (x[i + it] * 32767).toInt().coerceIn(-32768, 32767).toShort() })?.let { if (it.bien) bien.add(it.id) else rojas.add(it.id) }; i += Oreja.H }
+        ok(bien.size >= minimo, "$g al ritmo, una nota cada $paso s, $tarde s tarde: ${bien.size} de 10 a tiempo (${(rojas - bien).size} rojas)") }
+    // esperando cada nota, tocadas seguidas
+    for (g in listOf("acero", "nylon")) for (paso in listOf(.5, .4)) { val ns = listOf(57, 59, 60, 62, 64, 65, 67, 69, 67, 65); val o = Oreja(); val x = FloatArray(Oreja.SR * 7); ns.forEachIndexed { i, m -> val s = lee(File(a[0], "$g/$m.pcm")); val ini = ((1 + i * paso) * Oreja.SR).toInt(); for (q in s.indices) if (ini + q < x.size) x[ini + q] += s[q] * .5f * (if (q > paso * Oreja.SR) Math.exp(-(q - paso * Oreja.SR) / 1500.0).toFloat() else 1f) }
+        for (i in x.indices) x[i] += (r.nextGaussian() * .001).toFloat(); var k = 0; var rojo = 0; var espera = -1; var i = 0; o.poner(listOf(ns[0]))
+        while (i + Oreja.H <= x.size && k < ns.size) { if (espera > 0 && --espera == 0) o.poner(listOf(ns[k])); o.oir(ShortArray(Oreja.H) { (x[i + it] * 32767).toInt().coerceIn(-32768, 32767).toShort() })?.let { if (it.bien) { k++; o.poner(emptyList()); espera = 3 } else rojo++ }; i += Oreja.H }
+        ok(k >= 9 && rojo <= 1, "$g esperando, una nota cada $paso s: avanza $k de 10, $rojo rojas") }
+    // afinador con zumbido de la corriente
+    for (z in listOf(.01f, .04f)) { var b2 = 0; for (m in listOf(40, 45, 50, 55, 59, 64)) { val s = lee(File(a[0], "acero/$m.pcm")); val o = Oreja(); val l = ArrayList<Double>(); var i = 0; while (i + Oreja.H < Oreja.SR) { o.oir(ShortArray(Oreja.H) { ((s[i + it] * .4f + z * Math.sin(2 * Math.PI * 60 * (i + it) / Oreja.SR).toFloat()) * 32767).toInt().toShort() }); i += Oreja.H; if (i > Oreja.SR / 2) o.tono()?.let { l.add(it) } }; if (l.isNotEmpty() && Math.abs(12 * Math.log(l.sorted()[l.size / 2] / (440 * Math.pow(2.0, (m - 69) / 12.0))) / Math.log(2.0)) < .15) b2++ }; ok(b2 == 6, "afinador con zumbido $z: $b2 de 6") }
     println(if (mal == 0) "TODO BIEN" else "$mal MAL")
 }

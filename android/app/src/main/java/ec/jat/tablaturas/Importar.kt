@@ -408,7 +408,7 @@ object Importar {
                             val ini = if (acorde) ultimaIni else q
                             val ligada = hijos(e, "tie").any { it.getAttribute("type") == "stop" }
                             val silencio = hijo(e, "rest") != null
-                            if (!silencio && !ligada && !gracia && !acorde) hijos(e, "lyric").let { l -> l.firstOrNull { it.getAttribute("number") == "$vez" } ?: l.firstOrNull() }?.let { l -> val x = hijos(l, "text").joinToString(" ") { it.textContent.trim() }.trim(); if (x.isNotEmpty()) letra.add(Letra.Silaba(q, q + dur, x, texto(l, "syllabic") in setOf("begin", "middle"))) }
+                            if (!silencio && !ligada && !gracia && !acorde) hijos(e, "lyric").let { l -> l.firstOrNull { it.getAttribute("number") == "$vez" } ?: if (vez > 1 || l.size == 1 && l[0].getAttribute("number").let { n -> n.isEmpty() || n == "1" || n.toIntOrNull() == null }) l.firstOrNull() else null }?.let { l -> val x = hijos(l, "text").joinToString(" ") { it.textContent.trim() }.trim(); if (x.isNotEmpty() && letra.none { z -> abs(z.t - q) < .01 }) letra.add(Letra.Silaba(q, q + dur, x, texto(l, "syllabic") in setOf("begin", "middle"))) }
                             if (!silencio && !ligada && !gracia) {
                                 val tec = e.getElementsByTagName("technical").let { if (it.length > 0) it.item(0) as Element else null }
                                 val cuerda = texto(tec, "string")?.toIntOrNull()

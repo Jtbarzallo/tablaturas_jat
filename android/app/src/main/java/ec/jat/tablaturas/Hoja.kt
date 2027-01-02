@@ -33,6 +33,8 @@ abstract class Hoja(protected val a: Activity, protected val sonido: Sonido) {
 
     abstract fun atras()
     open fun callar() { main.removeCallbacksAndMessages(null); voz?.stop(); sonido.detener() }
+    /** La app se va al fondo. */
+    open fun dormir() = callar()
     fun cerrar() { abierta = false; callar(); voz?.shutdown(); voz = null }
 
     protected fun pantalla(cab: String, sub: String, avance: Int, total: Int) {
